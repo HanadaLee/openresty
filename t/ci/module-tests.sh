@@ -84,6 +84,21 @@ grep -Fxq "SKIP: $module/t/eval.t (requires nginx-eval-module, tested by its own
 echo 'PASS: tests requiring extra nginx modules are excluded without skipping compatible tests'
 unset MOCK_HEADERS_MODULE
 
+module=ngx_lua_config_module
+mkdir -p "$MOCK_MODULE_ROOT/$module/t/fixtures"
+touch "$MOCK_MODULE_ROOT/$module/t/fixtures/marker"
+for test in ffi parse sanity; do
+    printf 'use Test::More;\n' > "$MOCK_MODULE_ROOT/$module/t/$test.t"
+done
+export MOCK_LUA_CONFIG_MODULE=1
+run
+grep -Fxq "SKIP: $module/t/parse.t (requires ngx_lua_config_parse_test_module)" "$work/output"
+grep -Fxq "$module|ffi.t" "$MOCK_MODULE_CALLS"
+grep -Fxq "$module|sanity.t" "$MOCK_MODULE_CALLS"
+grep -Fxq $'ngx_lua_config_module\tofficial\t2\t0' "$TEST_MODULE_OUTPUT/results.tsv"
+echo 'PASS: Lua configuration regressions run without the parser test module'
+unset MOCK_LUA_CONFIG_MODULE
+
 export MOCK_EXPR=1 MOCK_EXPECT_EXPR=1
 run
 echo 'PASS: both harnesses select expr tests from the built nginx configuration'

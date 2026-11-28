@@ -165,6 +165,11 @@ while IFS= read -r module_dir; do
                     continue
                 fi
                 ;;
+            ngx_lua_config_module/t/parse.t)
+                # Only the standalone module CI compiles the parser test directive.
+                echo "SKIP: $name/t/parse.t (requires ngx_lua_config_parse_test_module)"
+                continue
+                ;;
             ngx_http_headers_control_module/t/eval.t)
                 # nginx-eval-module is only built by this module's own CI.
                 echo "SKIP: $name/t/eval.t (requires nginx-eval-module, tested by its own GitHub Actions workflow)"

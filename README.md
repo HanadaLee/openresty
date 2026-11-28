@@ -314,7 +314,7 @@ The following nginx module projects are added to the official OpenResty bundle. 
 | [ngx_http_ua_parser_module](https://git.hanada.info/hanada/ngx_http_ua_parser_module) | Parses User-Agent values into browser, operating system, and device information. |
 | [ngx_http_upstream_log_module](https://git.hanada.info/hanada/ngx_http_upstream_log_module) | Writes a separate log entry for each upstream attempt, with conditional logging and sampling. |
 | [ngx_http_weserv_module](https://github.com/weserv/images) | Resizes, transforms, and converts images using libvips. |
-| [ngx_lua_config_module](https://git.hanada.info/hanada/ngx_lua_config_module) | Exposes HTTP and Stream configuration values and upstream definitions through Lua APIs and nginx variables. |
+| [ngx_lua_config_module](https://git.hanada.info/hanada/ngx_lua_config_module) | Declares typed HTTP and Stream directives and named upstream groups for Lua to read through `resty.config`. |
 | [ngx_lua_events_module](https://github.com/Kong/lua-resty-events) | Supports publish/subscribe event delivery between nginx worker processes. |
 | [ngx_lua_load_var_index_module](https://git.hanada.info/hanada/ngx_lua_load_var_index_module) | Enables indexed access to HTTP and Stream nginx variables from Lua. |
 | [ngx_lua_upstream_state_module](https://git.hanada.info/hanada/ngx_lua_upstream_state_module) | Lets Lua populate HTTP and Stream upstream state, timing, and peer information. |
