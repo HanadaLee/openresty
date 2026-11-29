@@ -49,7 +49,7 @@ http {{
  access_log off;
  cache_purge_index_store {root}/store;
  cache_purge_state_zone zone=purge:1m state={root}/purge.zone;
- proxy_cache_path {root}/cache levels=1:2 keys_zone=proxycache:100m keys_state={root}/cache.zone;
+ proxy_cache_path {root}/cache levels=1:2 keys_zone=proxycache:100m use_temp_path=off keys_state={root}/cache.zone;
  cache_key_host example.test;
  cache_key_uri $uri;
  server {{ listen 127.0.0.1:{origin}; location / {{ return 200 v1; }} }}
@@ -177,7 +177,8 @@ def stop():
 
 def unchanged():
     assert req("/warm") == (200, "v1", "HIT")
-    assert req("/invalid")[0:2] == (500, "origin-failed")
+    invalid = req("/invalid")
+    assert invalid[0:2] == (500, "origin-failed"), invalid
     status, body, _ = req("/management/operations/upgrade-1")
     assert status == 200 and json.loads(body)["cleanup"]["state"] == "done", (
         status,
@@ -209,6 +210,8 @@ try:
             == "done"
         )
     )
+    status, body, _ = req("/management/operations/upgrade-1")
+    assert status == 200 and json.loads(body)["cleanup"]["affected"] == 1, body
     stop()
     (root / "nginx.conf").write_text(
         conf.replace("return 200 v1;", "return 500 origin-failed;")
