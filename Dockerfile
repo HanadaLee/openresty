@@ -112,8 +112,8 @@ ARG RESTY_NGX_HTTP_UPSTREAM_LOG_MODULE_VERSION="1.0.3"
 ARG RESTY_NGX_HTTP_WESERV_MODULE_VERSION="v5.1.2"
 ARG RESTY_NGX_LUA_CONFIG_MODULE_VERSION="2.0.1"
 ARG RESTY_NGX_LUA_EVENTS_MODULE_VERSION="0.3.1"
-ARG RESTY_NGX_LUA_LOAD_VAR_INDEX_MODULE_VERSION="1.0.1"
 ARG RESTY_NGX_LUA_UPSTREAM_STATE_MODULE_VERSION="1.0.4"
+ARG RESTY_NGX_LUA_VAR_MODULE_VERSION="2.0.0"
 ARG RESTY_NGX_SSL_FINGERPRINT_MODULE_VERSION="1.0.2"
 ARG RESTY_NGX_STAT_MODULE_VERSION="1.0.0"
 ARG RESTY_NGX_STREAM_ACCESS_CONTROL_MODULE_VERSION="1.0.0"
@@ -305,8 +305,8 @@ ARG RESTY_NGX_HTTP_UPSTREAM_LOG_MODULE_VERSION
 ARG RESTY_NGX_HTTP_WESERV_MODULE_VERSION
 ARG RESTY_NGX_LUA_CONFIG_MODULE_VERSION
 ARG RESTY_NGX_LUA_EVENTS_MODULE_VERSION
-ARG RESTY_NGX_LUA_LOAD_VAR_INDEX_MODULE_VERSION
 ARG RESTY_NGX_LUA_UPSTREAM_STATE_MODULE_VERSION
+ARG RESTY_NGX_LUA_VAR_MODULE_VERSION
 ARG RESTY_NGX_SSL_FINGERPRINT_MODULE_VERSION
 ARG RESTY_NGX_STAT_MODULE_VERSION
 ARG RESTY_NGX_STREAM_ACCESS_CONTROL_MODULE_VERSION
@@ -405,7 +405,7 @@ ARG RESTY_CONFIG_OPTIONS="\
     --add-module=/build/modules/ngx_http_weserv_module \
     --add-module=/build/modules/ngx_lua_config_module \
     --add-module=/build/modules/ngx_lua_events_module \
-    --add-module=/build/modules/ngx_lua_load_var_index_module \
+    --add-module=/build/modules/ngx_lua_var_module \
     --add-module=/build/modules/ngx_lua_upstream_state_module \
     --add-module=/build/modules/ngx_ssl_fingerprint_module \
     --add-module=/build/modules/ngx_stream_access_control_module \
@@ -553,7 +553,7 @@ RUN mkdir -p /build/modules \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_ERROR_LOG_WRITE_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_error_log_write_module.git ngx_http_error_log_write_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_EXTRA_VARIABLES_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_extra_variables_module.git ngx_http_extra_variables_module \
     && git clone --depth=1 --branch "${RESTY_NGX_LUA_CONFIG_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_lua_config_module.git ngx_lua_config_module \
-    && git clone --depth=1 --branch "${RESTY_NGX_LUA_LOAD_VAR_INDEX_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_lua_load_var_index_module.git ngx_lua_load_var_index_module \
+    && git clone --depth=1 --branch "${RESTY_NGX_LUA_VAR_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_lua_var_module.git ngx_lua_var_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_CACHE_DECHUNK_FILTER_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_cache_dechunk_filter_module.git ngx_http_cache_dechunk_filter_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_DELAY_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_delay_module.git ngx_http_delay_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_SERVER_REDIRECT_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_server_redirect_module.git ngx_http_server_redirect_module \
@@ -811,7 +811,7 @@ RUN mkdir -p /usr/local/openresty/share \
     && make -j${RESTY_J} build \
     && make -j${RESTY_J} install \
     && cd /build/modules \
-    && cp -r ngx_lua_load_var_index_module/lualib/* /usr/local/openresty/lualib/ \
+    && cp -r ngx_lua_var_module/lualib/* /usr/local/openresty/lualib/ \
     && cp -r ngx_lua_events_module/lualib/* /usr/local/openresty/lualib/ \
     && cp -r ngx_lua_upstream_state_module/lualib/* /usr/local/openresty/lualib/ \
     && cp -r ngx_lua_config_module/lualib/* /usr/local/openresty/lualib/ \

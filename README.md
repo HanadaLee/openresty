@@ -316,8 +316,8 @@ The following nginx module projects are added to the official OpenResty bundle. 
 | [ngx_http_weserv_module](https://github.com/weserv/images) | Resizes, transforms, and converts images using libvips. |
 | [ngx_lua_config_module](https://git.hanada.info/hanada/ngx_lua_config_module) | Declares typed HTTP and Stream directives and named upstream groups for Lua to read through `resty.config`. |
 | [ngx_lua_events_module](https://github.com/Kong/lua-resty-events) | Supports publish/subscribe event delivery between nginx worker processes. |
-| [ngx_lua_load_var_index_module](https://git.hanada.info/hanada/ngx_lua_load_var_index_module) | Enables indexed access to HTTP and Stream nginx variables from Lua. |
 | [ngx_lua_upstream_state_module](https://git.hanada.info/hanada/ngx_lua_upstream_state_module) | Lets Lua populate HTTP and Stream upstream state, timing, and peer information. |
+| [ngx_lua_var_module](https://git.hanada.info/hanada/ngx_lua_var_module) | Registers writable HTTP and Stream variables and variable prefixes for Lua, and provides indexed access through `resty.var`. |
 | [ngx_ssl_fingerprint_module](https://git.hanada.info/hanada/ngx_ssl_fingerprint_module) | Exposes JA3 and JA4 TLS client fingerprints for HTTP and Stream, including HTTP/3. |
 | [ngx_stat_module](https://git.hanada.info/hanada/ngx_stat_module) | Aggregates configurable HTTP and Stream metrics by group and time window. |
 | [ngx_stream_access_control_module](https://git.hanada.info/hanada/ngx_stream_access_control_module) | Applies variable-based access rules to Stream sessions. |
