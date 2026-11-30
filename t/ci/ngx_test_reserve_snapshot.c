@@ -1,15 +1,18 @@
 /* Reserve legacy snapshot ranges without replacing live process mappings. */
+
 #define _GNU_SOURCE
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
-static const char *files[] = { "cache.zone", "purge.zone" };
+static void ngx_test_reserve_snapshots(void) __attribute__((constructor));
 
-__attribute__((constructor)) static void
-reserve_snapshots(void)
+
+static void
+ngx_test_reserve_snapshots(void)
 {
     int            n;
     char           path[4096];
@@ -18,6 +21,8 @@ reserve_snapshots(void)
     size_t         i;
     const char    *dir;
     unsigned long  base, size;
+
+    static const char *const files[] = { "cache.zone", "purge.zone" };
 
     dir = getenv("SNAPSHOT_TEST_DIR");
     if (dir == NULL) {
@@ -34,13 +39,13 @@ reserve_snapshots(void)
         if (f == NULL || fscanf(f, "%*[^;];%lx;%lx;", &base, &size) != 2) {
             _exit(92);
         }
+
         fclose(f);
 
         p = mmap((void *) base, size, PROT_NONE,
-                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
-        if ((p == MAP_FAILED && errno != EEXIST)
-            || (p != MAP_FAILED && p != (void *) base))
-        {
+                 MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE, -1, 0);
+
+        if (p != (void *) base && !(p == MAP_FAILED && errno == EEXIST)) {
             _exit(93);
         }
 

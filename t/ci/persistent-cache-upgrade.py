@@ -71,7 +71,7 @@ run(
     "-fPIC",
     "-o",
     str(root / "reserve.so"),
-    str(Path(__file__).with_name("reserve-snapshot-address.c")),
+    str(Path(__file__).with_name("ngx_test_reserve_snapshot.c")),
 )
 name = "shm-upgrade-" + uuid.uuid4().hex[:12]
 proc = None
