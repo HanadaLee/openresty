@@ -754,7 +754,7 @@ index b83915b..2fb70ea 100644
  #include <ngx_open_file_cache.h>
  #include <ngx_os.h>
 diff --git a/src/core/ngx_cycle.c b/src/core/ngx_cycle.c
-index 0d591a4..190f5fd 100644
+index 0d591a4..3e8207b 100644
 --- a/src/core/ngx_cycle.c
 +++ b/src/core/ngx_cycle.c
 @@ -1,5 +1,6 @@
@@ -863,7 +863,7 @@ index 0d591a4..190f5fd 100644
      shm_zone->data = NULL;
      shm_zone->shm.log = cf->cycle->log;
      shm_zone->shm.addr = NULL;
-@@ -1489,3 +1547,562 @@ ngx_shutdown_timer_handler(ngx_event_t *ev)
+@@ -1489,3 +1547,565 @@ ngx_shutdown_timer_handler(ngx_event_t *ev)
          c[i].read->handler(c[i].read);
      }
  }
@@ -1124,7 +1124,8 @@ index 0d591a4..190f5fd 100644
 +        return NGX_ERROR;
 +    }
 +
-+    if (hdr->offset < 0 || ngx_file_size(&fi) <= hdr->offset
++    if (hdr->offset < 0
++        || ngx_file_size(&fi) <= hdr->offset
 +        || (uint64_t) ngx_file_size(&fi) > NGX_MAX_SIZE_T_VALUE
 +        || (uint64_t) (ngx_file_size(&fi) - hdr->offset) > hdr->size)
 +    {
@@ -1140,12 +1141,14 @@ index 0d591a4..190f5fd 100644
 +    }
 +
 +    rc = NGX_ERROR;
++
 +    snap.base = (uintptr_t) hdr->addr;
 +    snap.image.data = mapping + hdr->offset;
 +    snap.image.len = len - (size_t) hdr->offset;
 +
 +    if (snap.image.len >= sizeof(ngx_slab_pool_t)) {
 +        ngx_memcpy(&pool, snap.image.data, sizeof(ngx_slab_pool_t));
++
 +        if (pool.addr == hdr->addr) {
 +            rc = zone->state->import_zone(zone, &snap, (uintptr_t) pool.data);
 +        }
@@ -1427,7 +1430,7 @@ index 0d591a4..190f5fd 100644
 +
 +#endif
 diff --git a/src/core/ngx_cycle.h b/src/core/ngx_cycle.h
-index 4ec9d55..ab1275e 100644
+index 4ec9d55..9a2b5e3 100644
 --- a/src/core/ngx_cycle.h
 +++ b/src/core/ngx_cycle.h
 @@ -1,5 +1,6 @@
@@ -1437,18 +1440,13 @@ index 4ec9d55..ab1275e 100644
   * Copyright (C) Igor Sysoev
   * Copyright (C) Nginx, Inc.
   */
-@@ -28,6 +29,42 @@
- #define HAVE_INTERCEPT_ERROR_LOG_PATCH
+@@ -30,6 +31,36 @@
  
+ typedef struct ngx_shm_zone_s  ngx_shm_zone_t;
  
 +#if (NGX_EXT)
 +
-+#define NGX_RESTY_SHM_PERSISTENCE  1
-+#define NGX_SHM_ZONE_IMPORT        1
-+
-+struct ngx_shm_zone_s;
-+
-+typedef ngx_int_t (*ngx_shm_zone_import_pt)(struct ngx_shm_zone_s *zone,
++typedef ngx_int_t (*ngx_shm_zone_import_pt)(ngx_shm_zone_t *zone,
 +    ngx_slab_snapshot_t *snap, uintptr_t root);
 +
 +
@@ -1476,11 +1474,10 @@ index 4ec9d55..ab1275e 100644
 +
 +#endif
 +
-+
- typedef struct ngx_shm_zone_s  ngx_shm_zone_t;
- 
  typedef ngx_int_t (*ngx_shm_zone_init_pt) (ngx_shm_zone_t *zone, void *data);
-@@ -41,6 +78,12 @@ struct ngx_shm_zone_s {
+ typedef ngx_int_t (*ngx_log_intercept_pt) (ngx_log_t *log, ngx_uint_t level,
+     u_char *buf, size_t len);
+@@ -41,6 +72,12 @@ struct ngx_shm_zone_s {
      void                     *tag;
      void                     *sync;
      ngx_uint_t                noreuse;  /* unsigned  noreuse:1; */
@@ -1493,7 +1490,7 @@ index 4ec9d55..ab1275e 100644
  };
  
  
-@@ -151,6 +194,12 @@ ngx_shm_zone_t *ngx_shared_memory_add(ngx_conf_t *cf, ngx_str_t *name,
+@@ -151,6 +188,12 @@ ngx_shm_zone_t *ngx_shared_memory_add(ngx_conf_t *cf, ngx_str_t *name,
      size_t size, void *tag);
  void ngx_set_shutdown_timer(ngx_cycle_t *cycle);
  
@@ -6910,7 +6907,7 @@ index b8577ce..4b2dbd5 100644
 +
 +#endif
 diff --git a/src/core/ngx_slab.h b/src/core/ngx_slab.h
-index d1876bb..c39cf13 100644
+index d1876bb..3aee0b8 100644
 --- a/src/core/ngx_slab.h
 +++ b/src/core/ngx_slab.h
 @@ -1,5 +1,6 @@
@@ -6920,10 +6917,10 @@ index d1876bb..c39cf13 100644
   * Copyright (C) Igor Sysoev
   * Copyright (C) Nginx, Inc.
   */
-@@ -59,6 +60,43 @@ typedef struct {
+@@ -59,6 +60,44 @@ typedef struct {
  } ngx_slab_pool_t;
- 
- 
++
++
 +#if (NGX_EXT)
 +
 +typedef struct {
@@ -6935,8 +6932,8 @@ index d1876bb..c39cf13 100644
 +
 +
 +typedef struct {
-+    uintptr_t    base;
-+    ngx_str_t    image;
++    uintptr_t         base;
++    ngx_str_t         image;
 +} ngx_slab_snapshot_t;
 +
 +
@@ -6948,7 +6945,8 @@ index d1876bb..c39cf13 100644
 +
 +    off = addr - snap->base;
 +
-+    if (addr < snap->base || off > snap->image.len
++    if (addr < snap->base
++        || off > snap->image.len
 +        || size > snap->image.len - off)
 +    {
 +        return NULL;
@@ -6959,12 +6957,12 @@ index d1876bb..c39cf13 100644
 +
 +
 +#endif
-+
-+
+
+
  void ngx_slab_sizes_init(void);
  void ngx_slab_init(ngx_slab_pool_t *pool);
  void *ngx_slab_alloc(ngx_slab_pool_t *pool, size_t size);
-@@ -69,4 +107,11 @@ void ngx_slab_free(ngx_slab_pool_t *pool, void *p);
+@@ -69,4 +108,11 @@ void ngx_slab_free(ngx_slab_pool_t *pool, void *p);
  void ngx_slab_free_locked(ngx_slab_pool_t *pool, void *p);
  
  
@@ -30407,7 +30405,7 @@ index 21af1eb..8d36761 100644
  
  ngx_int_t ngx_http_subrequest(ngx_http_request_t *r,
 diff --git a/src/http/ngx_http_file_cache.c b/src/http/ngx_http_file_cache.c
-index d3d0f03..3cde916 100644
+index d3d0f03..0b16de3 100644
 --- a/src/http/ngx_http_file_cache.c
 +++ b/src/http/ngx_http_file_cache.c
 @@ -1,5 +1,6 @@
@@ -30579,8 +30577,8 @@ index d3d0f03..3cde916 100644
      ngx_string("BYPASS"),
 @@ -79,6 +219,90 @@ ngx_str_t  ngx_http_cache_status[] = {
  static u_char  ngx_http_file_cache_key[] = { LF, 'K', 'E', 'Y', ':', ' ' };
- 
- 
++
++
 +#if (NGX_EXT && !(NGX_WIN32))
 +static ngx_http_cache_early_wait_t
 +    *ngx_http_cache_early_waits[NGX_HTTP_EARLY_SLOTS];
@@ -30595,6 +30593,7 @@ index d3d0f03..3cde916 100644
 +    uintptr_t root)
 +{
 +    u_char                      *p;
++    size_t                       offset;
 +    uintptr_t                    q, head, prev;
 +    ngx_uint_t                   i;
 +    ngx_http_file_cache_t       *cache;
@@ -30612,18 +30611,17 @@ index d3d0f03..3cde916 100644
 +    }
 +
 +    cache = zone->data;
++    offset = offsetof(ngx_http_file_cache_node_t, queue);
 +    head = root + offsetof(ngx_http_file_cache_sh_t, queue);
 +    prev = head;
 +    q = (uintptr_t) sh.queue.next;
 +
 +    for (i = 0; i < sh.count; i++) {
-+        if (q == head || q < offsetof(ngx_http_file_cache_node_t, queue)) {
++        if (q == head || q < offset) {
 +            return NGX_ERROR;
 +        }
 +
-+        p = ngx_slab_snapshot_at(snap,
-+                                q - offsetof(ngx_http_file_cache_node_t, queue),
-+                                sizeof(*node));
++        p = ngx_slab_snapshot_at(snap, q - offset, sizeof(*node));
 +        if (p == NULL) {
 +            return NGX_ERROR;
 +        }
@@ -30663,8 +30661,8 @@ index d3d0f03..3cde916 100644
 +}
 +
 +#endif
-+
-+
+
+
  static ngx_int_t
  ngx_http_file_cache_init(ngx_shm_zone_t *shm_zone, void *data)
  {
