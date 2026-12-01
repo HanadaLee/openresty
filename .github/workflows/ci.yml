@@ -45,6 +45,10 @@ jobs:
         shell: bash
         run: bash t/ci/module-tests.sh
 
+      - name: Check release asset fallback
+        shell: bash
+        run: bash t/ci/fetch-release.sh
+
       - name: Check regression result recording
         shell: bash
         run: bash t/ci/test-run.sh

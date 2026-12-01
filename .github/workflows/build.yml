@@ -19,6 +19,7 @@ on:
 env:
   HARBOR_IMAGE: registry.hanada.info/openresty/openresty
   DOCKERHUB_IMAGE: docker.io/hanadalee/openresty
+  RESTY_RELEASE_FALLBACK: fastgh.hanada.info
   GHCR_IMAGE: ghcr.io/hanadalee/openresty
 
 jobs:
@@ -56,6 +57,7 @@ jobs:
           build-args: |
             RESTY_VERSION=${{ inputs.resty_version }}
             RESTY_RELEASE=${{ inputs.resty_release }}
+            RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
             RESTY_DEBUG_OPTIONS=--with-debug
           tags: openresty-c-test:${{ inputs.version }}-${{ matrix.suffix }}
 
@@ -92,6 +94,7 @@ jobs:
           build-args: |
             RESTY_VERSION=${{ inputs.resty_version }}
             RESTY_RELEASE=${{ inputs.resty_release }}
+            RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
             RESTY_DEBUG_OPTIONS=--with-debug
           tags: openresty-patch-test:${{ inputs.version }}-${{ matrix.suffix }}
 
@@ -122,6 +125,7 @@ jobs:
           build-args: |
             RESTY_VERSION=${{ inputs.resty_version }}
             RESTY_RELEASE=${{ inputs.resty_release }}
+            RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
           tags: |
             ${{ env.HARBOR_IMAGE }}:${{ inputs.version }}-${{ matrix.suffix }}
             ${{ env.DOCKERHUB_IMAGE }}:${{ inputs.version }}-${{ matrix.suffix }}
