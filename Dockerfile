@@ -853,6 +853,7 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-ipmatcher "${RESTY_LUA_RESTY_IPMATCHER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-expr "${RESTY_LUA_RESTY_EXPR_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install api7-lua-resty-redis-connector "${RESTY_API7_LUA_RESTY_REDIS_CONNECTOR_VERSION}" \
+    && patch --force -p1 -d /usr/local/openresty/luajit/share/lua/5.1 < /build/patches/api7-lua-resty-redis-connector-on_client_0.13.0-0+.patch \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-redis-cluster "${RESTY_LUA_RESTY_REDIS_CLUSTER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-timer-ng "${RESTY_LUA_RESTY_TIMER_NG_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-maxminddb "${RESTY_LUA_RESTY_MAXMINDDB_VERSION}" \

@@ -1,0 +1,30 @@
+diff --git a/resty/redis/connector.lua b/resty/redis/connector.lua
+--- a/resty/redis/connector.lua
++++ b/resty/redis/connector.lua
+@@ -249,7 +249,7 @@
+ end
+ 
+ 
+-function _M.new(config)
++function _M.new(config, on_client)
+     config = apply_dsn(config)
+     apply_fallback_send_timeout(config)
+ 
+@@ -265,6 +265,7 @@
+         end
+ 
+         return setmetatable({
++            on_client = on_client or false,
+             config = setmetatable(config, fixed_field_metatable)
+         }, mt)
+     end
+@@ -444,6 +445,9 @@
+ 
+ function _M.connect_to_host(self, host)
+     local r = redis.new()
++    if self.on_client then
++        self.on_client(r)
++    end
+ 
+     -- config options in 'host' should override the global defaults
+     -- host contains keys that aren't in config
