@@ -9,20 +9,27 @@ fetch() {
         --output "$file" --write-out '%{http_code}' "$1"
 }
 
-if status=$(fetch "$url"); then
-    exit 0
-else
-    rc=$?
-fi
+attempt=0
+source=$url
+while :; do
+    if status=$(fetch "$source"); then
+        exit 0
+    else
+        rc=$?
+    fi
 
-case "$status:$url" in
-    618:https://github.com/*)
-        if [ -n "${RESTY_RELEASE_FALLBACK:-}" ]; then
-            echo "Retrying $file via $RESTY_RELEASE_FALLBACK after HTTP 618" >&2
-            fetch "https://$RESTY_RELEASE_FALLBACK/${url#https://github.com/}" >/dev/null
-            exit 0
-        fi
-        ;;
-esac
+    case "$status:$url" in
+        618:https://github.com/*) ;;
+        *) exit "$rc" ;;
+    esac
 
-exit "$rc"
+    [ "$attempt" -lt 4 ] || exit "$rc"
+    attempt=$((attempt + 1))
+    source=$url
+    if [ -n "${RESTY_RELEASE_FALLBACK:-}" ] && [ $((attempt % 2)) -eq 1 ]; then
+        source="https://$RESTY_RELEASE_FALLBACK/${url#https://github.com/}"
+    fi
+    echo "Retrying $file after HTTP 618 (attempt $attempt of 4)" >&2
+    sleep "$attempt"
+    source="$source?download=$(date +%s)-$attempt"
+done
