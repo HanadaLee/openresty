@@ -1,0 +1,69 @@
+diff --git a/src/ngx_stream_lua_socket_tcp.h b/src/ngx_stream_lua_socket_tcp.h
+--- a/src/ngx_stream_lua_socket_tcp.h
++++ b/src/ngx_stream_lua_socket_tcp.h
+@@ -167,6 +167,9 @@
+     unsigned                         ssl_verify:1;
+     unsigned                         ssl_session_reuse:1;
+ #endif
++
++    off_t                            bytes_sent;
++    off_t                            bytes_received;
+ };
+ 
+ 
+diff --git a/src/ngx_stream_lua_socket_tcp.c b/src/ngx_stream_lua_socket_tcp.c
+--- a/src/ngx_stream_lua_socket_tcp.c
++++ b/src/ngx_stream_lua_socket_tcp.c
+@@ -443,6 +443,8 @@
+     lua_createtable(L, 0 /* narr */, 1 /* nrec */); /* metatable */
+     lua_pushcfunction(L, ngx_stream_lua_socket_tcp_upstream_destroy);
+     lua_setfield(L, -2, "__gc");
++    lua_pushvalue(L, -1);
++    lua_setfield(L, LUA_REGISTRYINDEX, "__tcp_upstream_userdata_mt");
+     lua_rawset(L, LUA_REGISTRYINDEX);
+     /* }}} */
+ 
+@@ -3394,6 +3396,10 @@
+             return NGX_ERROR;
+         }
+ 
++        if (!u->raw_downstream && !u->body_downstream) {
++            u->bytes_received += n;
++        }
++
+         b->last += n;
+ 
+     }
+@@ -4361,6 +4367,10 @@
+         n = c->send(c, b->pos, b->last - b->pos);
+ 
+         if (n >= 0) {
++            if (!u->raw_downstream && !u->body_downstream) {
++                u->bytes_sent += n;
++            }
++
+             b->pos += n;
+ 
+             if (b->pos == b->last) {
+@@ -7289,6 +7299,21 @@
+ 
+ 
+ int
++ngx_stream_lua_ffi_socket_tcp_getbytes(ngx_stream_lua_request_t *r,
++    ngx_stream_lua_socket_tcp_upstream_t *u, int64_t *bytes)
++{
++    if (u->request != r) {
++        return NGX_ERROR;
++    }
++
++    bytes[0] = u->bytes_sent;
++    bytes[1] = u->bytes_received;
++
++    return NGX_OK;
++}
++
++
++int
+ ngx_stream_lua_ffi_socket_tcp_getfd(ngx_stream_lua_request_t *r,
+ ngx_stream_lua_socket_tcp_upstream_t *u, const char **errmsg)
+ {

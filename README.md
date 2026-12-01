@@ -28,6 +28,7 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
     - [client](#client)
   - [ngx\_http\_lua\_module](#ngx_http_lua_module)
     - [balancer\_ssl\_session\_cache](#balancer_ssl_session_cache)
+    - [tcpsock:getbytes](#tcpsockgetbytes)
     - [ngx.fs](#ngxfs)
     - [preaccess\_by\_lua\_block](#preaccess_by_lua_block)
     - [preaccess\_by\_lua\_file](#preaccess_by_lua_file)
@@ -534,6 +535,10 @@ The proxy destination uses the URL scheme and host. `$is_request_port$request_po
 * **Context:** *upstream*
 
 Sets the maximum number of upstream TLS sessions each worker caches for peers selected by `ngx.balancer.set_current_peer()`. Entries are allocated on demand and the least recently used entry is evicted when the cache is full. A value of zero disables the cache. Upstream TLS session reuse must be enabled. Sessions are isolated by peer, TLS name, ALPN offer and configuration context. Connections using client certificates or Lua upstream certificate or verification callbacks perform a full handshake.
+
+### tcpsock:getbytes
+
+`local sent, received = sock:getbytes()` returns the bytes written to and read from an upstream TCP cosocket in HTTP or Stream. Counts start at zero on each `connect()`, including reuse from the keepalive pool. They include partial transfers and buffered reads, and remain available after `close()` or `setkeepalive()` until the same socket object reconnects. For TLS connections the counts are plaintext protocol bytes. Counts above `2^53` are returned as LuaJIT `int64_t` values to preserve precision.
 
 ### ngx.fs
 

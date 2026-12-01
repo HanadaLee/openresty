@@ -712,6 +712,7 @@ RUN RESTY_VERSION="$(cat /build/openresty-version)" \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-async_fs_0.0.20rc4+.patch \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-http_client_0.0.20rc4+.patch \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-balancer_ssl_session_0.0.20rc4+.patch \
+    && patch --force -p1 < /build/patches/ngx_stream_lua_module-cosocket_getbytes_0.0.20rc4+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/lua-resty-websocket-* \
     && echo "patching lua-resty-websocket" \
     && patch --force -p1 < /build/patches/lua-resty-websocket-fix_stream_0.13+.patch \
@@ -720,6 +721,7 @@ RUN RESTY_VERSION="$(cat /build/openresty-version)" \
     && patch --force -p1 < /build/patches/lua-resty-core-preaccess_by_lua_0.1.34rc1+.patch \
     && patch --force -p1 < /build/patches/lua-resty-core-resolve_0.1.33RC1+.patch \
     && patch --force -p1 < /build/patches/lua-resty-core-http_client_0.1.35rc3+.patch \
+    && patch --force -p1 < /build/patches/lua-resty-core-cosocket_getbytes_0.1.35rc3+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_lua-* \
     && echo "patching ngx_http_lua_module for preaccess_by_lua" \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-preaccess_by_lua_0.10.31rc1+.patch \
@@ -764,6 +766,7 @@ RUN RESTY_VERSION="$(cat /build/openresty-version)" \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-async_fs_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-http_client_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-balancer_ssl_session_0.10.32rc8+.patch \
+    && patch --force -p1 < /build/patches/ngx_http_lua_module-cosocket_getbytes_0.10.32rc8+.patch \
     && cd "${NGINX_DIR}" \
     && echo "patching nginx-${NGINX_VERSION} for ngx_http_upstream_log_module" \
     && patch --force -p1 < /build/modules/ngx_http_upstream_log_module/ngx_http_upstream_log_1.25.3+.patch \
