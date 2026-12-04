@@ -16,6 +16,8 @@ ARG RESTY_LUA_RESTY_BALANCER_VERSION="0.05"
 ARG RESTY_LUA_RESTY_MLCACHE_VERSION="2.8.0"
 ARG RESTY_LUA_RESTY_COOKIE_VERSION="0.5.0"
 ARG RESTY_LIBMAXMINDDB_VERSION="1.14.1"
+ARG RESTY_SREGEX_VERSION="v0.0.1"
+ARG RESTY_UAP_CPP_COMMIT="bc4494ccd1a7ff474d13b5c3e3cf37a6d2c72f52"
 ARG RESTY_OPENSSL_VERSION="3.5.9"
 ARG RESTY_OPENSSL_PATCH_VERSION="3.5.5"
 ARG RESTY_PCRE_VERSION="10.49"
@@ -188,6 +190,8 @@ ARG RESTY_LUA_RESTY_BALANCER_VERSION
 ARG RESTY_LUA_RESTY_MLCACHE_VERSION
 ARG RESTY_LUA_RESTY_COOKIE_VERSION
 ARG RESTY_LIBMAXMINDDB_VERSION
+ARG RESTY_SREGEX_VERSION
+ARG RESTY_UAP_CPP_COMMIT
 ARG RESTY_OPENSSL_VERSION
 ARG RESTY_OPENSSL_PATCH_VERSION
 ARG RESTY_OPENSSL_BUILD_OPTIONS="\
@@ -502,7 +506,7 @@ RUN mkdir -p /build/lib \
     && cd /build/lib \
     && fetch-release "https://${RESTY_GIT_MIRROR}/maxmind/libmaxminddb/releases/download/${RESTY_LIBMAXMINDDB_VERSION}/libmaxminddb-${RESTY_LIBMAXMINDDB_VERSION}.tar.gz" \
     && tar xzf libmaxminddb-${RESTY_LIBMAXMINDDB_VERSION}.tar.gz \
-    && git clone --depth=1 https://${RESTY_GIT_MIRROR}/openresty/sregex.git sregex \
+    && git clone --depth=1 --branch "${RESTY_SREGEX_VERSION}" https://${RESTY_GIT_MIRROR}/openresty/sregex.git sregex \
     && fetch-release "https://${RESTY_GIT_MIRROR}/madler/zlib/releases/download/v${RESTY_ZLIB_VERSION}/zlib-${RESTY_ZLIB_VERSION}.tar.gz" \
     && tar xzf zlib-${RESTY_ZLIB_VERSION}.tar.gz \
     && fetch-release "https://${RESTY_GIT_MIRROR}/openssl/openssl/releases/download/openssl-${RESTY_OPENSSL_VERSION}/openssl-${RESTY_OPENSSL_VERSION}.tar.gz" \
@@ -514,7 +518,12 @@ RUN mkdir -p /build/lib \
     && git clone --depth=1 --branch "v${RESTY_BROTLI_VERSION}" https://${RESTY_GIT_MIRROR}/google/brotli.git brotli \
     && fetch-release "https://${RESTY_GIT_MIRROR}/libvips/libvips/releases/download/v${RESTY_LIBVIPS_VERSION}/vips-${RESTY_LIBVIPS_VERSION}.tar.xz" \
     && tar xf vips-${RESTY_LIBVIPS_VERSION}.tar.xz \
-    && git clone --depth=1 --recurse-submodules https://${RESTY_GIT_MIRROR}/ua-parser/uap-cpp.git uap-cpp \
+    && git init uap-cpp \
+    && git -C uap-cpp remote add origin https://${RESTY_GIT_MIRROR}/ua-parser/uap-cpp.git \
+    && git -C uap-cpp fetch --depth=1 origin "${RESTY_UAP_CPP_COMMIT}" \
+    && test "$(git -C uap-cpp rev-parse FETCH_HEAD)" = "${RESTY_UAP_CPP_COMMIT}" \
+    && git -C uap-cpp checkout --detach FETCH_HEAD \
+    && git -C uap-cpp submodule update --init --recursive \
     && git clone --depth=1 --recurse-submodules --branch v${RESTY_MODSECURITY_VERSION} https://${RESTY_GIT_MIRROR}/owasp-modsecurity/ModSecurity.git modsecurity
 
 # Fetch nginx modules.
