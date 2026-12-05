@@ -1,0 +1,2640 @@
+Changes with OpenResty bundle 1.31.10.1.405                      05 Dec 2026
+
+    *) Feature: sock:getbytes() reports bytes sent and received on outgoing
+       HTTP and Stream TCP cosockets. Counts reset on each connect, include
+       partial transfers and remain readable after close or keepalive. TLS
+       counts measure plaintext bytes.
+
+    *) Feature: api7-lua-resty-redis-connector accepts an on_client callback
+       before connecting to each peer, so callers can account for I/O even
+       when authentication or database selection fails.
+
+    *) Feature: proxy-auth-basic 1.0.3 can set the Authorization header on
+       outgoing gRPC requests.
+
+    *) Feature: proxy-auth-internal 1.0.4 can sign outgoing gRPC requests
+       with the internal authentication fingerprint.
+
+    *) Bugfix: lua-resty-openidc 1.9.4 revokes the session cookie presented
+       at logout without first rotating its session ID.
+
+    *) Bugfix: lua-resty-openidc rejects ID tokens whose audience claim has
+       an unsupported type.
+
+    *) Change: lua-resty-openidc resolves the introspection endpoint once
+       per introspection request, including when discovery fails.
+
+    *) Change: lua-resty-session 4.3.0 caches session revocation lookups per
+       worker. The default cache lifetime is five seconds; setting
+       revocation_cache_ttl to zero disables it. A revocation made by the
+       same worker takes effect immediately.
+
+    *) Change: weserv 5.1.3 generates thumbnails faster for RGBA images.
+
+    *) Build: cache-purge 5.1.10 and the nginx core use the same NGX_EXT
+       flag for persistent state imports. The cache and purge snapshot
+       formats are unchanged.
+
+    *) Build: amd64 and arm64 now test cold recovery on ordinary builds as
+       well as releases, using nonempty 404 cache and purge snapshots with
+       their original memory addresses occupied.
+
+    *) Build: the cache reload regression waits for the replacement purge
+       index to be ready before allowing the in-flight fill to finish.
+
+    *) Build: downloads of GitHub release assets retry with a fresh redirect
+       and can use the configured mirror after an HTTP 618 response.
+
+    *) Build: pinned sregex to v0.0.1 and uap-cpp to commit bc4494cc.
+
+    *) Change: updated OpenSSL to 3.5.10 and libvips to 8.19.0.
+
+    *) Build: updated the Rust toolchain to 1.100.1.
+
+
+Changes with OpenResty bundle 1.31.10.1.404                      30 Nov 2026
+
+    *) Change: updated cache-purge to 5.1.9.
+
+    *) Bugfix: on cold startup, compatible cache entries and purge rules can
+       be restored into fresh shared-memory pools if the previous addresses
+       are occupied. Warm entries remain usable and invalidated entries stay
+       invalidated.
+
+    *) Build: image publication now requires a cold upgrade test using
+       nonempty state and occupied snapshot addresses.
+
+
+Changes with OpenResty bundle 1.31.10.1.403                      30 Nov 2026
+
+    *) Change: updated lua-var to 2.0.0.
+
+    *) Feature: Lua can write individual nginx variables in HTTP and Stream.
+
+    *) Feature: Lua can bind a set of values under a variable prefix for
+       native nginx directives to read.
+
+    *) Change: updated lua-config to 2.0.1.
+
+    *) Feature: Lua can read configuration during the TLS handshake.
+
+
+Changes with OpenResty bundle 1.31.10.1.402                      29 Nov 2026
+
+    *) Change: updated lua-config to 2.0.0.
+
+    *) Feature: lua_config_schema declares typed directives in HTTP and
+       Stream. Lua reads their values through resty.config.
+
+    *) Feature: lua_config_schema can also declare named upstream
+       directives.
+
+    *) Change: removed lua_init_config in favor of schema declarations.
+
+    *) Change: resty.config replaces the legacy Lua getters.
+
+    *) Change: lua-config no longer generates $lua_config_ variables.
+
+
+Changes with OpenResty bundle 1.31.10.1.401                      28 Nov 2026
+
+    *) Feature: CDN-Cache-Control takes precedence over Cache-Control,
+       Expires and Pragma when the cache processes an upstream response.
+
+    *) Feature: an upstream Pragma: no-cache requires revalidation.
+
+    *) Feature: upstream ignore-header directives also accept
+       CDN-Cache-Control and Pragma.
+
+    *) Bugfix: replacing a cache file with one containing a longer header
+       could turn subsequent hits into misses.
+
+    *) Change: updated lua-resty-mlcache to 2.8.0.
+
+    *) Bugfix: lua-resty-mlcache isolates shared-cache keys by namespace.
+
+    *) Bugfix: lua-resty-mlcache serializes deletion of shared-cache
+       entries.
+
+    *) Change: switched request schema validation to lua-resty-ljsonschema
+       1.2.0-2.
+
+    *) Change: built-in HTML, JSON and XML error pages now use the same
+       error descriptions.
+
+    *) Change: built-in error pages display the status together with the
+       title.
+
+
+Changes with OpenResty bundle 1.31.10.1.400                      25 Nov 2026
+
+    *) Change: the bundle builds nginx 1.31.10 on the OpenResty 1.31.9.1
+       release sources. Only nginx is overlaid; the other components still
+       come from the pinned OpenResty revision.
+
+    *) Bugfix: the nginx 1.31.10 write filters avoid repeatedly posting
+       writable events when no bytes were sent, including on stalled TLS
+       upstream connections.
+
+    *) Feature: proxy_cache_lock_poll_interval sets how often a waiting
+       request checks a cache fill.
+
+    *) Feature: proxy_cache_lock_expired lets concurrent requests share one
+       refresh of an expired entry.
+
+    *) Bugfix: background cache updates preserve the requested slice range.
+
+    *) Bugfix: expired entries are not warmed before the purge index is
+       ready.
+
+    *) Change: updated internal-redirect to 2.0.0.
+
+    *) Change: internal_redirect now runs in precontent by default, after
+       access checks. Use phase=preaccess to select the previous phase.
+
+    *) Change: a matching internal_redirect rule stops its rule chain by
+       default. The -n parameter continues with the next rule using the
+       rewritten URI.
+
+    *) Change: internal_redirect no longer accepts flag=break.
+
+    *) Feature: internal_redirect accepts flag=redirect for HTTP 302 and
+       flag=permanent for HTTP 301.
+
+    *) Change: unrecognized internal_redirect parameters now cause a
+       configuration error instead of being ignored.
+
+    *) Change: updated var to 1.2.1.
+
+    *) Feature: var supports symmetric encryption and decryption with AES
+       and ChaCha20.
+
+    *) Feature: var supports RSA encryption and decryption.
+
+    *) Feature: var supports RSA signing and signature verification.
+
+    *) Change: updated lua-resty-openidc to 1.9.3.
+
+    *) Feature: lua-resty-openidc distinguishes invalid tokens from
+       introspection endpoint failures.
+
+    *) Bugfix: lua-resty-redis-cluster 1.3.5-0 preserves TLS and
+       authentication settings in health checks.
+
+    *) Bugfix: lua-resty-redis-cluster honors connect_timeout on every
+       connection attempt.
+
+    *) Change: updated lyaml to 6.2.10-1, Zstandard to 1.6.0 and zlib to
+       1.4.
+
+    *) Change: updated the OWASP Core Rule Set to 4.31.0.
+
+
+Changes with OpenResty bundle 1.31.9.1.399                       24 Nov 2026
+
+    *) Feature: proxy_cache_lock_early_read lets a waiting request start
+       reading an eligible response while another worker is still filling
+       the cache. It is off by default.
+
+    *) Change: updated cache-purge to 5.1.8.
+
+    *) Feature: cache-purge can invalidate an in-flight fill, as introduced
+       in 5.1.7. The fill cannot be published and a follower cannot serve it
+       to completion.
+
+    *) Change: cache-purge forwards cache misses to the origin during a
+       purge index handoff and accepts purge commands while the index is
+       recovering.
+
+
+Changes with OpenResty bundle 1.31.9.1.398                       23 Nov 2026
+
+    *) Change: updated the HTTP and Stream extra-variables modules to 1.1.0.
+
+    *) Feature: HTTP and Stream expose TLS details for individual upstream
+       attempts.
+
+    *) Feature: HTTP and Stream expose the local endpoint for each upstream
+       attempt.
+
+    *) Feature: HTTP variables report whether downstream and upstream
+       connections were reused.
+
+    *) Change: updated lua-upstream-state to 1.0.4.
+
+    *) Change: lua-upstream-state uses the timing hooks for the
+       corresponding subsystem.
+
+    *) Build: image builds apply the pinned patches directly.
+
+    *) Build: compression 1.0.2 regroups the compile-time guards for
+       Accept-Encoding normalization.
+
+    *) Build: grpc-filter 1.0.4 regroups the compile-time guards for gRPC
+       request hooks.
+
+    *) Build: limit-traffic-rate 2.1.2 regroups the compile-time guards for
+       conditional rate rules.
+
+    *) Build: proxy-auth-aws 2.1.5 regroups the compile-time guards for
+       proxy filter configuration.
+
+    *) Build: proxy-auth-internal 1.0.3 regroups the compile-time guards for
+       proxy filter configuration.
+
+    *) Build: proxy-filter 1.0.4 regroups the compile-time guards for HTTP/2
+       proxy hooks.
+
+    *) Build: security-headers-filter 0.1.3 regroups the compile-time guards
+       for conditional headers.
+
+
+Changes with OpenResty bundle 1.31.9.1.397                       22 Nov 2026
+
+    *) Feature: HTTP and Stream can staple OCSP responses for certificates
+       loaded at runtime.
+
+    *) Feature: TLS certificate compression with Brotli or Zstandard can be
+       used with OCSP stapling.
+
+    *) Feature: peers selected by ngx.balancer.set_current_peer() can reuse
+       upstream TLS sessions.
+
+    *) Feature: balancer_ssl_session_cache sets the per-worker TLS session
+       capacity for an upstream group; zero disables it.
+
+    *) Bugfix: the internal HTTP client retains terminating requests through
+       upstream cleanup.
+
+    *) Bugfix: posted subrequests resume after asynchronous file I/O in
+       internal HTTP client requests.
+
+    *) Change: updated lua-load-var-index to 1.0.1.
+
+    *) Bugfix: lua-load-var-index allows variable access in internal client
+       requests.
+
+    *) Change: updated ssl-fingerprint to 1.0.2.
+
+    *) Bugfix: ssl-fingerprint shares TLS message callbacks with other users
+       of the callback.
+
+    *) Build: limit-traffic-rate 2.1.1 fixes an intermittent timing
+       assertion for inherited limits; the rate policy is unchanged.
+
+
+Changes with OpenResty bundle 1.31.9.1.396                       22 Nov 2026
+
+    *) Feature: ngx.http provides a buffered HTTP client for HTTP and Stream
+       Lua through request_uri().
+
+    *) Feature: ngx.http.request() supports streaming request and response
+       bodies.
+
+    *) Feature: OCSP can use the internal HTTP transport.
+
+    *) Feature: ngx.fs provides asynchronous file I/O in HTTP and Stream
+       Lua.
+
+    *) Change: the core and bundled modules use the NGX_EXT build flag and
+       an extension ABI signature.
+
+    *) Build: cache-purge 5.1.6 selects the cache patches for the extension
+       core.
+
+    *) Build: expr 1.0.3 uses NGX_EXT to select core time-value support.
+
+    *) Build: HTTP extra-variables 1.0.3 uses NGX_EXT to detect support for
+       upstream cache policy variables.
+
+    *) Build: Stream extra-variables 1.0.3 uses NGX_EXT to detect support
+       for upstream status.
+
+    *) Bugfix: grpc-filter 1.0.3 runs its request hooks even when nginx
+       extensions are disabled.
+
+    *) Bugfix: proxy-filter 1.0.3 runs its request hooks even when nginx
+       extensions are disabled.
+
+    *) Build: upstream-log 1.0.3 detects whether the build includes the
+       extended upstream configuration.
+
+    *) Bugfix: lua-upstream-state 1.0.3 reads native HTTP upstream fields
+       when nginx extensions are disabled.
+
+
+Changes with OpenResty bundle 1.31.9.1.395                       19 Nov 2026
+
+    *) Change: updated the OpenResty source to 8f1a374d.
+
+    *) Bugfix: echo-nginx-module 0.66 rejects counts that would overflow the
+       output size of echo_duplicate.
+
+    *) Bugfix: echo_foreach_split rejects an empty delimiter.
+
+    *) Bugfix: echo_sleep handles consecutive sleeps after a zero delay.
+
+    *) Bugfix: array-var-nginx-module 0.07 checks that a variable holds an
+       array before reading it.
+
+    *) Change: encrypted-session-nginx-module 0.11 authenticates session
+       tokens and generates a random IV for each token. Tokens issued by
+       earlier versions are rejected.
+
+    *) Bugfix: drizzle-nginx-module 0.1.15 resumes streaming large SQL
+       results after backpressure.
+
+    *) Bugfix: Drizzle keepalive connections preserve IPv6 peer addresses.
+
+    *) Bugfix: ngx_postgres 1.2 fixes the evaluation of postgres_escape
+       values containing variables on nginx 1.31.3 and later.
+
+    *) Bugfix: in lua-resty-lock 0.10, an owner whose lock expired can no
+       longer release or renew a lock acquired by another owner.
+
+    *) Change: lua-resty-openssl 1.10.0 supports SM2 keys and uses
+       lua-resty-core to access the request SSL and SSL_CTX objects.
+       LuaRocks and bundled copies now use the same version.
+
+    *) Bugfix: adapted the conditional upstream patch to Drizzle 0.1.15,
+       retaining retries before SQL is submitted.
+
+
+Changes with OpenResty bundle 1.31.9.1.394                       19 Nov 2026
+
+    *) Change: rebased the bundle on OpenResty's 1.31.9.1 source with nginx
+       1.31.9.
+
+    *) Feature: named DNS server groups support failover with configurable
+       timeouts and retry counts.
+
+    *) Feature: resolver cache settings control positive, negative and stale
+       DNS answers.
+
+    *) Feature: ngx.resolve supports address and reverse DNS lookups in HTTP
+       and Stream Lua.
+
+    *) Change: removed the separately bundled lua-resty-dns-client.
+
+    *) Bugfix: headers-more 0.42 fixes media type matching and charset
+       replacement.
+
+    *) Bugfix: in replace-only mode, headers-more skips absent multi-value
+       request headers.
+
+    *) Bugfix: lua-nginx-module 0.10.32rc8 rejects an invalid local balancer
+       address without crashing the worker.
+
+    *) Bugfix: HTTP Lua resumes queued connects when several connection pool
+       slots become available at once.
+
+    *) Bugfix: stream-lua-nginx-module 0.0.20rc4 preserves unread delimiters
+       when a cosocket switches readers.
+
+    *) Bugfix: Stream Lua resumes queued connects when several connection
+       pool slots become available at once.
+
+    *) Feature: lua-resty-core 0.1.35rc3 adds a pool_size argument to
+       ngx.balancer.enable_keepalive().
+
+    *) Feature: ngx.ssl.get_req_ssl_ctx() exposes the SSL_CTX for the
+       current request.
+
+    *) Feature: bundled lua-resty-openssl-aux-module 0.3.0 for access to
+       OpenResty SSL objects from lua-resty-openssl.
+
+
+Changes with OpenResty bundle 1.31.8.1.393                       17 Nov 2026
+
+    *) Change: updated compression to 1.0.1.
+
+    *) Change: the compression filter supplies the response length to
+       Zstandard when known.
+
+    *) Change: the compression filter allocates fewer input-chain buffers.
+
+    *) Change: compression encoders are initialized only when needed.
+
+
+Changes with OpenResty bundle 1.31.8.1.392                       17 Nov 2026
+
+    *) Change: switched to compression 1.0.0 in place of the separate
+       compression filters and their core extensions. The module handles
+       gzip, Brotli, Zstandard and deflate.
+
+    *) Change: the same module handles precompressed files, Accept-Encoding
+       normalization and Vary instead of the separate implementations.
+
+    *) Bugfix: headers-control 1.0.1 skips request_header_control append
+       when its value is empty, so a later add rule can still set the
+       header.
+
+    *) Change: the HTTP variables_hash_max_size default is now 2048.
+
+    *) Change: the HTTP variables_hash_bucket_size default is now 128.
+
+    *) Feature: added secure-link-sign 1.0.0 for verifying RSA, RSA-PSS,
+       ECDSA and Ed25519 signatures using configurable PEM keys.
+
+    *) Change: updated var to 1.1.0.
+
+    *) Feature: the var tr operation translates bytes in HTTP and Stream
+       variables.
+
+
+Changes with OpenResty bundle 1.31.8.1.391                       14 Nov 2026
+
+    *) Feature: ssl_reject_handshake can reject a ClientHello conditionally
+       in HTTP and Stream.
+
+    *) Feature: ssl_delay_handshake accepts a variable delay in HTTP and
+       Stream.
+
+    *) Change: renamed the HMAC authentication module and its directives to
+       secure-link-hmac in version 0.4.0.
+
+    *) Change: renamed the hash authentication module and its directives to
+       secure-link-hash in version 2.0.0.
+
+    *) Change: removed the standalone Akamai G2O module; secure-link-hmac
+       can verify G2O requests.
+
+    *) Bugfix: secure-link-hmac rejects empty HMAC keys.
+
+    *) Bugfix: secure-link-hmac rejects malformed configured time bounds.
+
+    *) Change: updated limit-traffic-rate to 2.1.0.
+
+    *) Change: limit-traffic-rate uses the first matching local policy,
+       falling back to inherited rules when none match. Policies support
+       when conditions.
+
+    *) Change: limit_traffic_rate_zone now takes key zone=name:size;
+       limit_traffic_rate takes zone=name rate=rate.
+
+    *) Change: limit-traffic-rate selects the policy in the response header
+       filter. Policies can use upstream response headers and also apply to
+       bodies generated by return or error handling.
+
+    *) Change: var 1.0.2 indexes definitions, shares inherited configuration
+       and compiles literal JSON paths at configuration time. Cycle
+       detection uses the active evaluation stack.
+
+    *) Bugfix: var preserves UTF-8 character boundaries during regex
+       substitutions.
+
+    *) Change: expr 1.0.2 indexes definitions, shares inherited
+       configuration and precompiles static membership lists. Expressions
+       are still evaluated on use.
+
+    *) Feature: expr accepts complex time values on stock nginx.
+
+    *) Bugfix: ssl-strict-server-name 1.0.3 evaluates ssl_verify_client
+       consistently in auto mode with or without the module's core patch.
+
+    *) Build: pinned weserv to its 5.1.2 release. It updates the Catch2 test
+       dependency; the runtime changes were already in the bundle.
+
+    *) Build: pinned tcp-fingerprint to 0.2.0. Only its changelog differs
+       from the previously bundled commit.
+
+    *) Build: cache-purge 5.1.4 supplies its own strict-invalidation support
+       and requires static linkage.
+
+    *) Build: HTTP extra-variables 1.0.2 provides its request and upstream
+       timing hooks as standalone patches.
+
+    *) Build: Stream extra-variables 1.0.2 provides its upstream timing
+       hooks as a standalone patch.
+
+    *) Build: grpc-filter 1.0.2 provides standalone patches for stock nginx
+       and no longer needs the shared module API patch.
+
+    *) Build: proxy-filter 1.0.2 provides standalone patches for stock nginx
+       and no longer needs the shared module API patch.
+
+    *) Bugfix: trim 3.1.5 supports conditional trimming on stock nginx.
+
+    *) Bugfix: upstream-log 1.0.2 supports conditional logging on stock
+       nginx.
+
+    *) Build: lua-upstream-state 1.0.2 detects its upstream timing hooks
+       independently.
+
+    *) Build: grpc-set 1.0.2 rejects dynamic builds at configure time.
+
+    *) Build: proxy-auth-aws 2.1.4 rejects dynamic builds at configure time.
+
+    *) Build: proxy-auth-basic 1.0.2 rejects dynamic builds at configure
+       time.
+
+    *) Build: proxy-auth-internal 1.0.2 rejects dynamic builds at configure
+       time.
+
+    *) Build: proxy-auth-netstorage 1.0.2 rejects dynamic builds at
+       configure time.
+
+    *) Build: proxy-set 1.0.2 rejects dynamic builds at configure time.
+
+    *) Build: ssl-fingerprint 1.0.1 rejects dynamic builds at configure
+       time.
+
+    *) Build: grpc-headers-control 1.0.1 verifies integration with the
+       standalone gRPC filter.
+
+    *) Build: proxy-args-control 1.0.1 verifies integration with the
+       standalone proxy filter.
+
+    *) Build: proxy-headers-control 1.0.1 verifies integration with the
+       standalone proxy filter.
+
+    *) Build: proxy-request-cookies 1.1.1 verifies integration with the
+       standalone proxy filter.
+
+
+Changes with OpenResty bundle 1.31.8.1.390                       04 Nov 2026
+
+    *) Change: updated cache-purge to 5.1.2.
+
+    *) Bugfix: a request marked to bypass the cache could enter the cache
+       update path after a purge and crash a worker.
+
+
+Changes with OpenResty bundle 1.31.8.1.389                       02 Nov 2026
+
+    *) Change: updated cache-purge to 5.1.1.
+
+    *) Bugfix: cache-purge reads operation parameters from the configured
+       request header names instead of assuming the default names.
+
+
+Changes with OpenResty bundle 1.31.8.1.388                       02 Nov 2026
+
+    *) Change: updated OpenResty to 1.31.8.1.
+
+    *) Feature: cache zones can retain their shared state across restarts.
+
+    *) Change: updated cache-purge to 5.1.0.
+
+    *) Feature: cache-purge can persist purge state across restarts.
+
+    *) Change: cache-purge scopes selectors, tag associations and operation
+       identifiers to the cache namespace.
+
+    *) Feature: cache-purge accepts multiple tags in one purge operation.
+
+    *) Change: removed lua-resty-lmdb from the bundle.
+
+    *) Feature: sliced responses support multipart byte ranges, including
+       ranges requested out of order. Requests that do not use slicing
+       retain the normal range filter behavior.
+
+    *) Feature: added phase-control 1.0.0 for conditionally skipping request
+       processing phases.
+
+    *) Change: updated geoip2 to 3.5.0.
+
+    *) Feature: geoip2 variables can apply URI escaping individually.
+
+    *) Bugfix: geoip2 rejects duplicate variable definitions.
+
+    *) Bugfix: response cookie rewrite, expiry and hide rules agree on
+       cookies without a name.
+
+    *) Bugfix: proxy-request-cookies 1.1.0 preserves nameless cookies when
+       filtering proxy requests.
+
+    *) Change: the lua-resty-cookie 0.5.0 fork handles nameless and
+       duplicate cookies and supports the Partitioned attribute.
+
+    *) Change: updated lua-resty-multipart-parser to 1.2.0.
+
+    *) Feature: lua-resty-multipart-parser exposes ordered part headers,
+       including repeated fields.
+
+    *) Feature: lua-lolhtml 1.1.0 can rename elements, preserve attribute
+       name case and remove DOCTYPE declarations.
+
+    *) Bugfix: Lua attribute iteration uses a snapshot, so modifying the
+       element does not invalidate the iterator.
+
+    *) Change: updated Brotli to 1.2.1.
+
+    *) Build: ngx_devel_kit 0.3.6 detects whether nginx provides
+       complex-value script support.
+
+    *) Bugfix: lua-nginx-module 0.10.32rc7 reuses upstream keepalive
+       connections with proxy_bind.
+
+    *) Bugfix: server_rewrite_by_lua uses the correct Lua VM when
+       lua_code_cache is off.
+
+    *) Feature: lua-resty-core 0.1.35rc2 exposes ngx.ssl.compress_certs()
+       for certificates set by ssl_certificate_by_lua.
+
+    *) Bugfix: lua-resty-dns 0.24 rejects incomplete DNS resource records.
+
+    *) Bugfix: lua-resty-websocket 0.16 validates handshake headers and can
+       resume a partially received frame after a timeout.
+
+
+Changes with OpenResty bundle 1.31.7.1.386                       21 Oct 2026
+
+    *) Feature: access_log accepts sample=N with a literal or variable
+       denominator. Zero disables the destination, one logs every eligible
+       entry, and larger values sample with probability 1/N.
+
+    *) Feature: upstream_log accepts the same sample=N parameter, including
+       a variable denominator.
+
+    *) Feature: added TCP fingerprinting in HTTP and Stream. This build does
+       not collect TCP or TLS round-trip times.
+
+    *) Bugfix: the standalone trim 3.1.4 filter preserves significant
+       whitespace in streamed HTML and inline scripts.
+
+    *) Change: trim no longer accepts the query-string debug override.
+
+    *) Change: trim weakens the ETag when it filters a response.
+
+    *) Feature: sysguard 0.2.0 adds a CPU usage threshold.
+
+    *) Bugfix: sysguard corrects how it samples response times.
+
+    *) Build: pinned cache-purge to 4.0.0-rc2. Changes since the previous
+       pin are confined to tests, benchmarks, CI and documentation.
+
+    *) Build: pinned the nginx module versions in the Dockerfile.
+
+    *) Build: pinned the LuaRocks package versions in the Dockerfile.
+
+    *) Build: installed lua-lolhtml 1.0.1 from LuaRocks.
+
+    *) Bugfix: lua-resty-multipart-parser 1.1.0 handles quoted multipart
+       parameters and rejects malformed messages. The bundle now installs it
+       from LuaRocks.
+
+    *) Bugfix: lua-resty-mlcache 2.7.1 recovers from missed invalidation
+       events and processes gaps in bounded batches.
+
+    *) Build: pinned jsonschema to 0.9.13.
+
+
+Changes with OpenResty bundle 1.31.7.1.385                       19 Oct 2026
+
+    *) Change: updated OpenResty to 1.31.7.1.
+
+    *) Change: renamed the HTTP ssl_dyn_rec* directives to
+       ssl_dynamic_record*. The old names are no longer accepted.
+
+    *) Change: by default the upstream cache accepts any MIME type. An
+       explicit cache type list restricts the eligible types.
+
+    *) Bugfix: proxy cookie rewrite rules can supply a value for a cookie
+       without an equals sign and leave unmatched cookies intact.
+
+    *) Bugfix: multiple real-IP header sources are tried in configuration
+       order.
+
+    *) Bugfix: invalid inherited request IDs fall back to a generated value.
+
+    *) Bugfix: conditional log entries fall back to parent entries when no
+       local condition matches.
+
+    *) Bugfix: conditional error pages fall back to parent entries when no
+       local condition matches.
+
+    *) Bugfix: conditional substitution pairs fall back to parent pairs when
+       no local condition matches.
+
+    *) Bugfix: upstream cookie filters fall back to parent rules when no
+       local condition matches.
+
+    *) Bugfix: conditional proxy redirects retain their order and implicit
+       defaults.
+
+    *) Feature: trim supports on and off inside when blocks.
+
+    *) Bugfix: cache refreshes honor conditional proxy settings.
+
+    *) Change: updated OpenSSL to 3.5.9, PCRE2 to 10.49 and libvips to
+       8.18.7.
+
+    *) Change: updated ModSecurity to 3.0.17.
+
+    *) Change: updated the OWASP Core Rule Set to 4.30.0.
+
+    *) Build: releases require the standalone module and patch regressions
+       on both amd64 and arm64.
+
+    *) Bugfix: lua-nginx-module 0.10.32rc6 keeps a separate local address
+       for each balancer bind.
+
+    *) Feature: lua-cjson 2.1.0.20 adds encode_sort_keys() for encoding
+       object keys in lexical order.
+
+    *) Feature: lua-resty-redis 0.34 accepts the database, credentials and
+       TCP keepalive settings in connect().
+
+    *) Feature: lua-resty-redis hmget() accepts a table of fields.
+
+    *) Bugfix: lua-resty-websocket 0.15 rejects handshake responses whose
+       status is not 101.
+
+
+Changes with OpenResty bundle 1.31.6.1.384                       30 Sep 2026
+
+    *) Feature: ssl_certificate_load controls when HTTP and Stream servers
+       load certificates for incoming TLS connections.
+
+    *) Feature: proxy_ssl_certificate_load controls when HTTP and Stream
+       proxies load certificates for upstream TLS connections.
+
+
+Changes with OpenResty bundle 1.31.6.1.383                       26 Sep 2026
+
+    *) Change: switched the core and bundled conditional upstream modules
+       from ngx_condition_module to ngx_expr_module. The build and
+       regression tests now use the expr API.
+
+
+Changes with OpenResty bundle 1.31.6.1.382                       22 Sep 2026
+
+    *) Change: restored jemalloc to reduce peak memory use while old and new
+       workers overlap during reload.
+
+
+Changes with OpenResty bundle 1.31.6.1.381                       22 Sep 2026
+
+    *) Bugfix: restored the curl command to the runtime image.
+
+
+Changes with OpenResty bundle 1.31.6.1.380                       21 Sep 2026
+
+    *) Change: switched the image to Debian 13.
+
+    *) Build: stripped debug symbols from production binaries.
+
+    *) Build: releases are published to GitLab and GitHub with versioned
+       container references.
+
+
+Changes with OpenResty bundle 1.31.6.1.378                       21 Sep 2026
+
+    *) Change: the bundle is assembled from pinned upstream OpenResty
+       sources with nginx 1.31.6, instead of downloading a preassembled
+       source archive.
+
+    *) Bugfix: lua-nginx-module 0.10.32rc5 prevents retries from continuing
+       indefinitely when the balancer retry count wraps.
+
+    *) Bugfix: stream-lua-nginx-module 0.0.20rc3 drains buffered output
+       before finalizing a failed stream and fixes cleanup after a
+       receiveuntil iterator is collected.
+
+
+Changes with OpenResty bundle 1.31.4.1.377                       21 Sep 2026
+
+    *) Bugfix: corrected buffer resizing for gRPC request headers.
+
+    *) Bugfix: HTTP Lua subrequests can be issued in the preaccess phase.
+
+    *) Build: separated debug testing from production image builds.
+
+    *) Build: expanded regression coverage for the bundle's patches.
+
+
+Changes with OpenResty bundle 1.31.4.1.376                       18 Sep 2026
+
+    *) Change: updated OpenSSL to 3.5.8, PCRE2 to 10.48, jemalloc to 5.4.0,
+       libmaxminddb to 1.14.1 and libvips to 8.18.6.
+
+    *) Change: updated ModSecurity to 3.0.16.
+
+    *) Change: updated the OWASP Core Rule Set to 4.29.0.
+
+
+Changes with OpenResty bundle 1.31.4.1.375                       18 Sep 2026
+
+    *) Feature: lua-resty-dns-client supports the HTTP preaccess phase.
+
+    *) Feature: lua-resty-lmdb supports the HTTP preaccess phase.
+
+    *) Change: updated the Stream compatibility patch for
+       lua-resty-websocket.
+
+
+Changes with OpenResty bundle 1.31.4.1.374                       16 Sep 2026
+
+    *) Change: HTTP and Stream Lua configuration now share one module.
+
+    *) Feature: the resty.config FFI API reads configured values from Lua.
+
+
+Changes with OpenResty bundle 1.31.4.1.373                       15 Sep 2026
+
+    *) Feature: added the stat module to collect and group metrics for HTTP
+       requests and Stream sessions.
+
+
+Changes with OpenResty bundle 1.31.4.1.372                       05 Sep 2026
+
+    *) Bugfix: corrected stack sizing and parsing for compound rewrite
+       conditions.
+
+    *) Bugfix: Stream accepts access_log off in conditional configuration.
+
+
+Changes with OpenResty bundle 1.31.4.1.371                       31 Aug 2026
+
+    *) Bugfix: switched lua-resty-lmdb to a fork that handles worker exit
+       safely.
+
+
+Changes with OpenResty bundle 1.31.4.1.370                       29 Aug 2026
+
+    *) Feature: added a filter framework for outgoing gRPC requests.
+
+    *) Feature: added a module for controlling outgoing gRPC request
+       headers.
+
+    *) Feature: added a module for assigning variables during gRPC request
+       processing.
+
+    *) Feature: the $grpc_http_ variable prefix exposes outgoing gRPC
+       request headers.
+
+
+Changes with OpenResty bundle 1.31.4.1.369                       27 Aug 2026
+
+    *) Change: updated the nginx core to 1.31.4.
+
+
+Changes with OpenResty bundle 1.31.3.1.368                       26 Aug 2026
+
+    *) Feature: Stream proxy directives can be selected with when
+       conditions.
+
+
+Changes with OpenResty bundle 1.31.3.1.367                       25 Aug 2026
+
+    *) Bugfix: corrected registration of the Stream Lua module.
+
+
+Changes with OpenResty bundle 1.31.3.1.366                       25 Aug 2026
+
+    *) Feature: proxy_cookie_* rewrite rules can be selected with when
+       conditions.
+
+
+Changes with OpenResty bundle 1.31.3.1.365                       24 Aug 2026
+
+    *) Feature: extended conditional upstream configuration to Redis,
+       Redis2, Drizzle and Postgres.
+
+    *) Feature: rewrite conditions support numeric equality (build
+       1.31.3.1.363).
+
+    *) Bugfix: conditional upstream settings preserve nginx's native
+       configuration fields (build 1.31.3.1.364).
+
+
+Changes with OpenResty bundle 1.31.3.1.362                       23 Aug 2026
+
+    *) Feature: the var module supports regex_gsub for regular expression
+       substitutions.
+
+
+Changes with OpenResty bundle 1.31.3.1.361                       22 Aug 2026
+
+    *) Change: the HTTP and Stream variable modules are built from one
+       ngx_var_module source tree.
+
+
+Changes with OpenResty bundle 1.31.3.1.360                       21 Aug 2026
+
+    *) Change: removed the FLV live module from the bundle.
+
+
+Changes with OpenResty bundle 1.31.3.1.359                       21 Aug 2026
+
+    *) Change: built-in JSON and XML error pages use a compact
+       representation (build 1.31.3.1.357).
+
+    *) Change: error_page_field cannot override the standard fields on
+       built-in error pages (build 1.31.3.1.358).
+
+    *) Change: the error description field on built-in error pages is now
+       named reason.
+
+
+Changes with OpenResty bundle 1.31.3.1.356                       21 Aug 2026
+
+    *) Feature: error_page_format selects HTML, JSON or XML for built-in
+       errors.
+
+    *) Feature: error_page_field adds fields taken from request variables.
+
+
+Changes with OpenResty bundle 1.31.3.1.355                       20 Aug 2026
+
+    *) Build: rebuilt the bundled modules. This revision recorded no
+       individual module versions or fixes in the bundle sources.
+
+
+Changes with OpenResty bundle 1.31.3.1.354                       19 Aug 2026
+
+    *) Bugfix: finalizing an error page no longer produces a spurious
+       upstream error.
+
+
+Changes with OpenResty bundle 1.31.3.1.353                       18 Aug 2026
+
+    *) Bugfix: downstream connection failures are no longer reported as
+       upstream failures.
+
+
+Changes with OpenResty bundle 1.31.3.1.352                       18 Aug 2026
+
+    *) Bugfix: responses finalized by a filter no longer register a spurious
+       upstream error.
+
+
+Changes with OpenResty bundle 1.31.3.1.351                       18 Aug 2026
+
+    *) Feature: upstream error reporting distinguishes invalid cache
+       headers.
+
+
+Changes with OpenResty bundle 1.31.3.1.350                       17 Aug 2026
+
+    *) Feature: the $slice_error variable reports slice processing errors.
+
+
+Changes with OpenResty bundle 1.31.3.1.349                       17 Aug 2026
+
+    *) Bugfix: corrected the upstream error reported when a response header
+       is too large.
+
+
+Changes with OpenResty bundle 1.31.3.1.348                       17 Aug 2026
+
+    *) Feature: $upstream_error reports the result of each upstream attempt.
+
+    *) Feature: $upstream_last_error reports the result of the last upstream
+       attempt.
+
+
+Changes with OpenResty bundle 1.31.3.1.347                       16 Aug 2026
+
+    *) Change: the AWS proxy authentication filter reads the outgoing Host
+       header when signing a request.
+
+
+Changes with OpenResty bundle 1.31.3.1.346                       12 Aug 2026
+
+    *) Feature: $session_error_code reports why a Stream session ended,
+       including failures after an upstream connection was established.
+
+
+Changes with OpenResty bundle 1.31.3.1.345                       12 Aug 2026
+
+    *) Bugfix: adapted upstream logging to the updated nginx log callback
+       ABI.
+
+
+Changes with OpenResty bundle 1.31.3.1.344                       12 Aug 2026
+
+    *) Feature: sorted_args supports conditional configuration.
+
+
+Changes with OpenResty bundle 1.31.3.1.343                       10 Aug 2026
+
+    *) Change: backported upstream Host and HTTP/2 :authority handling from
+       nginx 1.31.4 to the 1.31.3 core.
+
+
+Changes with OpenResty bundle 1.31.3.1.342                       10 Aug 2026
+
+    *) Feature: grpc_pass accepts a URI.
+
+    *) Feature: grpc_method overrides the method sent to the upstream
+       server.
+
+
+Changes with OpenResty bundle 1.31.3.1.341                       10 Aug 2026
+
+    *) Change: updated the nginx core to 1.31.3.
+
+    *) Build: image builds moved to GitHub Actions.
+
+
+Changes with OpenResty bundle 1.31.1.1.340                       31 Jul 2026
+
+    *) Feature: when conditions can select gzip settings.
+
+    *) Feature: security header directives support conditional
+       configuration.
+
+    *) Feature: when conditions can select request authentication settings.
+
+    *) Feature: when conditions can select credentials for outgoing proxy
+       requests.
+
+
+Changes with OpenResty bundle 1.31.1.1.339                       30 Jul 2026
+
+    *) Feature: slice, slice_size and slice_bypass support conditional
+       configuration (build 1.31.1.1.338).
+
+    *) Feature: slice_verify_etag and slice_verify_last_modified control
+       validator checks across slices (build 1.31.1.1.338).
+
+    *) Feature: substitution settings can be selected by condition.
+
+    *) Feature: decompression settings can be selected by condition.
+
+    *) Feature: auto_redirect controls the trailing-slash redirect for
+       prefix locations.
+
+
+Changes with OpenResty bundle 1.31.1.1.337                       25 Jul 2026
+
+    *) Feature: access control directives support conditional configuration.
+
+    *) Feature: CORS directives support conditional configuration.
+
+
+Changes with OpenResty bundle 1.31.1.1.336                       23 Jul 2026
+
+    *) Change: sub_filter accepts replacement pairs in when blocks,
+       replacing the separate bypass setting.
+
+
+Changes with OpenResty bundle 1.31.1.1.335                       23 Jul 2026
+
+    *) Feature: error_page entries can be selected with when blocks.
+
+    *) Feature: access_log entries can be selected with when blocks.
+
+
+Changes with OpenResty bundle 1.31.1.1.334                       22 Jul 2026
+
+    *) Change: extended integration of the bundled modules with the shared
+       condition module.
+
+
+Changes with OpenResty bundle 1.31.1.1.333                       21 Jul 2026
+
+    *) Feature: added ngx_condition_module for named conditions shared by
+       nginx directives.
+
+
+Changes with OpenResty bundle 1.31.1.1.332                       09 Jul 2026
+
+    *) Change: shared caches can store no-cache and zero max-age or s-maxage
+       responses as immediately stale. By default, no-store and private
+       still prevent storage.
+
+    *) Change: expired entries retain the upstream requirement for
+       revalidation before they can be reused.
+
+
+Changes with OpenResty bundle 1.31.1.1.331                       29 Jun 2026
+
+    *) Feature: the rewrite goto directive performs an internal redirect to
+       a named location.
+
+
+Changes with OpenResty bundle 1.31.1.1.330                       26 Jun 2026
+
+    *) Change: replaced the previous HTTP WAF module with the ModSecurity
+       connector (build 1.31.1.1.329).
+
+    *) Change: updated ModSecurity to 3.0.15 (build 1.31.1.1.329).
+
+    *) Build: installed the YAJL runtime dependency for ModSecurity.
+
+    *) Build: omitted ModSecurity examples and unneeded symbols from the
+       runtime image.
+
+
+Changes with OpenResty bundle 1.31.1.1.328                       22 Jun 2026
+
+    *) Bugfix: restoring the HTTP Lua execution context after a body or
+       header filter could truncate its phase flags.
+
+
+Changes with OpenResty bundle 1.31.1.1.327                       22 Jun 2026
+
+    *) Bugfix: corrected CAPTCHA generation in the bundled Lua library.
+
+
+Changes with OpenResty bundle 1.31.1.1.326                       20 Jun 2026
+
+    *) Feature: HTTP Lua handlers can run in the preaccess phase with
+       preaccess_by_lua*.
+
+
+Changes with OpenResty bundle 1.31.1.1.325                       20 Jun 2026
+
+    *) Feature: Stream Lua handlers can run in the access phase with
+       access_by_lua*.
+
+
+Changes with OpenResty bundle 1.31.1.1.324                       15 Jun 2026
+
+    *) Change: the Lua configuration module no longer uses a separate
+       unix_socket flag for upstream servers.
+
+
+Changes with OpenResty bundle 1.31.1.1.323                       15 Jun 2026
+
+    *) Feature: Lua upstream server configuration accepts Unix-domain
+       sockets.
+
+
+Changes with OpenResty bundle 1.31.1.1.322                       10 Jun 2026
+
+    *) Feature: bundled lua-resty-captcha.
+
+
+Changes with OpenResty bundle 1.31.1.1.321                       06 Jun 2026
+
+    *) Feature: sorted_args_keep_args and sorted_args_remove_args filter
+       query parameter names, including names matched by wildcards.
+
+
+Changes with OpenResty bundle 1.31.1.1.320                       05 Jun 2026
+
+    *) Feature: added a module for controlling query arguments sent to a
+       proxy upstream.
+
+    *) Feature: added a module for controlling cookies sent to a proxy
+       upstream.
+
+
+Changes with OpenResty bundle 1.31.1.1.319                       05 Jun 2026
+
+    *) Feature: the var module's keep_params and remove_params operations
+       filter query parameters.
+
+
+Changes with OpenResty bundle 1.31.1.1.318                       04 Jun 2026
+
+    *) Change: replaced the cookies filter with the proxy request cookies
+       control module.
+
+
+Changes with OpenResty bundle 1.31.1.1.317                       04 Jun 2026
+
+    *) Change: the Akamai NetStorage proxy authentication module uses the
+       outgoing method and URI from the proxy filter when preparing a
+       request.
+
+
+Changes with OpenResty bundle 1.31.1.1.316                       03 Jun 2026
+
+    *) Feature: proxy filters can rewrite the upstream request URI.
+
+    *) Feature: proxy filters can rewrite the upstream request method.
+
+
+Changes with OpenResty bundle 1.31.1.1.315                       02 Jun 2026
+
+    *) Bugfix: the user-agent parser now checks the request header before
+       reading it.
+
+
+Changes with OpenResty bundle 1.31.1.1.314                       02 Jun 2026
+
+    *) Feature: added directives to enable TLS fingerprint collection
+       explicitly.
+
+
+Changes with OpenResty bundle 1.31.1.1.313                       02 Jun 2026
+
+    *) Bugfix: proxy internal authentication reads configuration from the
+       correct location context.
+
+
+Changes with OpenResty bundle 1.31.1.1.312                       01 Jun 2026
+
+    *) Change: split internal authentication into separate modules for
+       verifying incoming requests and authenticating outgoing proxy
+       requests.
+
+
+Changes with OpenResty bundle 1.31.1.1.311                       01 Jun 2026
+
+    *) Bugfix: the proxy filter's header hook runs before nginx processes
+       the upstream header.
+
+
+Changes with OpenResty bundle 1.31.1.1.310                       31 May 2026
+
+    *) Feature: added proxy Basic authentication for outgoing requests.
+
+
+Changes with OpenResty bundle 1.31.1.1.309                       31 May 2026
+
+    *) Feature: the *_cache_hide_cookies directives control cookie handling
+       on cached responses.
+
+    *) Change: removed the unused *_cache_force_invalidate and
+       *_cache_force_expire directives.
+
+
+Changes with OpenResty bundle 1.31.1.1.308                       31 May 2026
+
+    *) Change: incorporated the nginx-style refactoring of the AWS proxy
+       authentication module.
+
+
+Changes with OpenResty bundle 1.31.1.1.307                       31 May 2026
+
+    *) Build: refreshed the OpenResty 1.31.1.1 bundle. The build did not
+       record new component revisions.
+
+
+Changes with OpenResty bundle 1.31.1.1.306                       31 May 2026
+
+    *) Feature: introduced a proxy filter framework for modules that modify
+       outgoing requests.
+
+    *) Bugfix: rewrite conditions correctly match parentheses when
+       expressions contain escaped characters or quoted strings.
+
+
+Changes with OpenResty bundle 1.31.1.1.305                       29 May 2026
+
+    *) Feature: the $proxy_http_ variable prefix exposes headers of the
+       outgoing proxy request.
+
+
+Changes with OpenResty bundle 1.31.1.1.304                       26 May 2026
+
+    *) Change: updated the nginx core to 1.31.1.
+
+
+Changes with OpenResty bundle 1.31.0.1.303                       22 May 2026
+
+    *) Change: the request and response header control module replaces
+       headers-more.
+
+
+Changes with OpenResty bundle 1.31.0.1.302                       18 May 2026
+
+    *) Change: updated OpenSSL to 3.5.6, PCRE2 to 10.47, libvips to 8.18.2
+       and zlib to 1.3.2.
+
+    *) Change: updated the OWASP Core Rule Set to 4.26.0.
+
+    *) Change: the image no longer sets its timezone to Asia/Shanghai.
+
+
+Changes with OpenResty bundle 1.31.0.1.301                       14 May 2026
+
+    *) Feature: bundled lua-resty-redis-cluster (build 1.29.8.1.300).
+
+    *) Feature: bundled the API7 Redis connector (build 1.29.8.1.300).
+
+    *) Change: switched the nginx core to 1.31.0.
+
+
+Changes with OpenResty bundle 1.29.8.1.299                       10 May 2026
+
+    *) Feature: added variables for the HTTP request header and body
+       lengths.
+
+
+Changes with OpenResty bundle 1.29.8.1.298                       09 May 2026
+
+    *) Feature: the bundle's lua-resty-mlcache fork provides renew() to
+       refresh an existing cache entry.
+
+    *) Feature: bundled lua-resty-m3u8.
+
+    *) Feature: bundled lua-resty-ctx.
+
+
+Changes with OpenResty bundle 1.29.8.1.297                       05 May 2026
+
+    *) Feature: added a variable for the number of upstream attempts.
+
+    *) Feature: added variables for the total bytes sent to and received
+       from upstreams.
+
+
+Changes with OpenResty bundle 1.29.8.1.296                       03 May 2026
+
+    *) Bugfix: corrected how the upstream-state Lua API represents a Stream
+       upstream address.
+
+
+Changes with OpenResty bundle 1.29.8.1.295                       03 May 2026
+
+    *) Change: removed the HTTP and Stream traffic status modules.
+
+
+Changes with OpenResty bundle 1.29.8.1.294                       03 May 2026
+
+    *) Bugfix: corrected the value of $upstream_status in Stream (build
+       1.29.2.3.290).
+
+    *) Change: switched the nginx core to 1.29.8 and rebased the bundle
+       extensions (build 1.29.8.1.291).
+
+    *) Feature: added lua-upstream-state for reading upstream attempts from
+       Lua (build 1.29.8.1.293).
+
+    *) Bugfix: install the Lua libraries for indexed variables, events and
+       upstream state using their module directories.
+
+
+Changes with OpenResty bundle 1.29.2.3.289                       25 Apr 2026
+
+    *) Feature: $upstream_status is available in Stream as well as HTTP.
+
+
+Changes with OpenResty bundle 1.29.2.3.288                       23 Apr 2026
+
+    *) Feature: added the Stream Lua upstream module (build 1.29.2.3.287).
+
+    *) Feature: added indexed nginx variable access from Stream Lua.
+
+
+Changes with OpenResty bundle 1.29.2.3.286                       22 Apr 2026
+
+    *) Feature: added access control for Stream sessions.
+
+    *) Feature: added error-log writing for Stream sessions.
+
+    *) Feature: added the Stream variable module.
+
+    *) Feature: added labels for Stream sessions.
+
+    *) Feature: variables can be assigned during Stream logging.
+
+    *) Feature: added Lua configuration in Stream.
+
+    *) Feature: added Stream traffic status reporting.
+
+
+Changes with OpenResty bundle 1.29.2.3.284                       18 Apr 2026
+
+    *) Change: removed the LDAP authentication module.
+
+    *) Change: internal_redirect renamed redirect flags from status_CODE to
+       http_CODE for status codes 301, 302, 303, 307 and 308.
+
+    *) Change: internal_redirect appends inherited rules after the local
+       rules for the same phase.
+
+    *) Feature: Lua configuration directives support a separator.
+
+    *) Bugfix: ua-parser saves its parser context on the request.
+
+
+Changes with OpenResty bundle 1.29.2.3.283                       10 Apr 2026
+
+    *) Bugfix: corrected ClientHello processing in the SSL fingerprint
+       module.
+
+
+Changes with OpenResty bundle 1.29.2.3.282                       31 Mar 2026
+
+    *) Change: upgraded OpenResty from 1.29.2.1 to 1.29.2.3.
+
+
+Changes with OpenResty bundle 1.29.2.1.281                       31 Mar 2026
+
+    *) Bugfix: corrected command key validation in the Lua configuration
+       module.
+
+
+Changes with OpenResty bundle 1.29.2.1.280                       30 Mar 2026
+
+    *) Feature: added lua_init_config for initializing Lua configuration.
+
+
+Changes with OpenResty bundle 1.29.2.1.279                       29 Mar 2026
+
+    *) Change: lua_upstream no longer validates the upstream group name at
+       declaration.
+
+
+Changes with OpenResty bundle 1.29.2.1.278                       28 Mar 2026
+
+    *) Feature: lua_upstream declares upstream groups that Lua can read
+       through get_upstream().
+
+
+Changes with OpenResty bundle 1.29.2.1.277                       27 Mar 2026
+
+    *) Bugfix: initialize the main-level Lua configuration key table while
+       merging location configuration (build 1.29.2.1.276).
+
+    *) Bugfix: when a Lua configuration key was declared twice, a command
+       could be appended to the wrong entry.
+
+
+Changes with OpenResty bundle 1.29.2.1.275                       24 Mar 2026
+
+    *) Bugfix: corrected error handling in the TLS fingerprint module.
+
+
+Changes with OpenResty bundle 1.29.2.1.273                       21 Mar 2026
+
+    *) Feature: lua_config accepts values containing variables and can
+       select values conditionally.
+
+    *) Bugfix: corrected error handling in the TLS fingerprint module's
+       ClientHello callback.
+
+    *) Build: the Zstandard compression filter update changes source
+       formatting only.
+
+    *) Change: the Zstandard decompression filter allocates decoder memory
+       from the request pool.
+
+    *) Bugfix: the cookie filter reports the offending parameter for invalid
+       configuration options.
+
+
+Changes with OpenResty bundle 1.29.2.1.272                       07 Mar 2026
+
+    *) Feature: restored the Zstandard decompression filter (build
+       1.29.2.1.270).
+
+    *) Bugfix: corrected the filter order for Zstandard decompression (build
+       1.29.2.1.271).
+
+    *) Bugfix: corrected the position of the raw deflate decompression
+       filter in the output chain.
+
+
+Changes with OpenResty bundle 1.29.2.1.269                       04 Mar 2026
+
+    *) Feature: the bundle's Brotli fork adds brotli_max_length to limit the
+       response size eligible for compression and brotli_bypass to skip
+       compression conditionally.
+
+
+Changes with OpenResty bundle 1.29.2.1.268                       03 Mar 2026
+
+    *) Change: moved raw deflate decoding from the gunzip patch into a
+       separate undeflate filter (build 1.29.2.1.266).
+
+    *) Change: pinned lua-resty-jwt to 0.2.3-0.
+
+
+Changes with OpenResty bundle 1.29.2.1.265                       27 Feb 2026
+
+    *) Bugfix: indexed Lua variable reads now respect nginx's no_cacheable
+       flag, so a new read can reevaluate a variable.
+
+
+Changes with OpenResty bundle 1.29.2.1.264                       25 Feb 2026
+
+    *) Feature: the gunzip extension accepts raw deflate in addition to
+       gzip.
+
+
+Changes with OpenResty bundle 1.29.2.1.263                       09 Feb 2026
+
+    *) Bugfix: corrected the ALPN component of the JA4 fingerprint (build
+       1.29.2.1.258).
+
+    *) Feature: cookie filtering supports append, clear_all and keep
+       operations (build 1.29.2.1.260).
+
+    *) Feature: access control supports a block action and accepts on in
+       access_rules_inherit (build 1.29.2.1.260).
+
+    *) Change: the HTTP var operation extract_param replaces get_arg,
+       get_cookie and get_upstream_cookie (build 1.29.2.1.262).
+
+    *) Change: updated OpenSSL to 3.5.5 and LuaRocks to 3.13.0.
+
+    *) Build: adapted the TLS fingerprint patch to OpenSSL 3.5.5.
+
+    *) Change: updated the OWASP Core Rule Set to 4.23.0.
+
+
+Changes with OpenResty bundle 1.29.2.1.257                       17 Jan 2026
+
+    *) Change: proxy authentication modules now provide outgoing credentials
+       through variables instead of changing the incoming request headers.
+
+
+Changes with OpenResty bundle 1.29.2.1.256                       15 Jan 2026
+
+    *) Feature: lua-resty-dns-client can wait on semaphores in server
+       rewrite and precontent handlers.
+
+
+Changes with OpenResty bundle 1.29.2.1.255                       14 Jan 2026
+
+    *) Feature: added precontent_by_lua* directives for running Lua before
+       the HTTP content handler.
+
+
+Changes with OpenResty bundle 1.29.2.1.254                       07 Jan 2026
+
+    *) Build: enabled -O3 for the build (build 1.29.2.1.253).
+
+    *) Build: updated the ACME module build (build 1.29.2.1.253).
+
+    *) Change: removed the ACME module from the bundle.
+
+    *) Feature: server_redirect accepts variables in the target virtual
+       server name.
+
+
+Changes with OpenResty bundle 1.29.2.1.252                       28 Dec 2025
+
+    *) Feature: bundled ngx_ssl_fingerprint_module and its OpenSSL
+       integration (build 1.29.2.1.249).
+
+    *) Bugfix: corrected JA4 fingerprint generation for QUIC connections
+       (build 1.29.2.1.251).
+
+    *) Change: reduced the severity of fingerprint diagnostic messages to
+       info.
+
+
+Changes with OpenResty bundle 1.29.2.1.248                       25 Dec 2025
+
+    *) Feature: added the get_cookie operator to the HTTP var module (build
+       1.27.1.2.242).
+
+    *) Change: updated libvips for weserv (build 1.27.1.2.242).
+
+    *) Feature: bundled the nginx ACME module (build 1.27.1.2.243).
+
+    *) Change: updated the lol-html dependency to 2.6.0 (build
+       1.27.1.2.243).
+
+    *) Build: set the ACME state prefix to /usr/local/openresty/var/acme
+       (build 1.27.1.2.244).
+
+    *) Change: installed lua-resty-maxminddb through LuaRocks (build
+       1.27.1.2.245).
+
+    *) Change: upgraded OpenResty to 1.29.2.1 (build 1.29.2.1.246).
+
+    *) Change: updated OpenSSL to 3.5.4 (build 1.29.2.1.246).
+
+    *) Build: adapted the headers-more patch to the new OpenResty bundle
+       (build 1.29.2.1.246).
+
+    *) Change: switched from PCRE 8.45 to PCRE2 10.46 (build 1.29.2.1.247).
+
+    *) Build: installed jsonschema from its source repository (build
+       1.29.2.1.247).
+
+    *) Change: set the PCRE2 match limit to 200000.
+
+    *) Change: updated LuaRocks to 3.12.2.
+
+    *) Change: updated the OWASP Core Rule Set to 4.21.0.
+
+
+Changes with OpenResty bundle 1.27.1.2.241                       30 Oct 2025
+
+    *) Bugfix: proxy_method takes precedence over the upstream request
+       method (build 1.27.1.2.240).
+
+    *) Change: renamed $upstream_method to $upstream_request_method (build
+       1.27.1.2.240).
+
+    *) Change: renamed the compression normalization module to
+       ngx_http_compression_normalize_module.
+
+    *) Change: renamed the Vary filter to
+       ngx_http_compression_vary_filter_module.
+
+
+Changes with OpenResty bundle 1.27.1.2.239                       11 Aug 2025
+
+    *) Feature: proxy_cookie_value can rewrite the value of an upstream
+       response cookie (build 1.27.1.2.238).
+
+    *) Feature: proxy_cookie_max_age can change the Max-Age of an upstream
+       response cookie (build 1.27.1.2.238).
+
+    *) Feature: proxy_hide_cookie can hide selected upstream response
+       cookies (build 1.27.1.2.238).
+
+    *) Build: fixed compiler warnings in the QR code module.
+
+    *) Build: fixed compiler warnings in the traffic rate module.
+
+
+Changes with OpenResty bundle 1.27.1.2.237                       06 Aug 2025
+
+    *) Feature: added a request cookie filter.
+
+
+Changes with OpenResty bundle 1.27.1.2.236                       30 Jul 2025
+
+    *) Bugfix: $redirected_uri and $redirected_path now refer to the correct
+       URI in subrequests.
+
+
+Changes with OpenResty bundle 1.27.1.2.235                       30 Jul 2025
+
+    *) Feature: cookie and argument variable lookup can also ignore dots in
+       field names.
+
+
+Changes with OpenResty bundle 1.27.1.2.234                       29 Jul 2025
+
+    *) Build: switched the QR code module to the system libqrencode package
+       (build 1.27.1.2.233).
+
+    *) Feature: added user-agent parsing using uap-cpp and the uap-core
+       rules; the image installs regexes.yaml for runtime use.
+
+
+Changes with OpenResty bundle 1.27.1.2.232                       27 Jul 2025
+
+    *) Feature: added proxy authentication for Akamai NetStorage (build
+       1.27.1.2.231).
+
+    *) Feature: added verification of incoming Akamai G2O authentication
+       headers.
+
+
+Changes with OpenResty bundle 1.27.1.2.230                       25 Jul 2025
+
+    *) Feature: proxy_cache_min_length and proxy_cache_max_length restrict
+       caching by response length. The equivalent directives are available
+       for FastCGI, SCGI and uwsgi (build 1.27.1.2.228).
+
+    *) Feature: bundled the Lua binding for lol-html for streaming HTML
+       rewriting (build 1.27.1.2.229).
+
+    *) Feature: added variables for the original request arguments.
+
+    *) Feature: added variables exposing the redirected path and URI.
+
+    *) Feature: added a variable indicating whether the unparsed URI is
+       valid.
+
+
+Changes with OpenResty bundle 1.27.1.2.227                       29 Jun 2025
+
+    *) Bugfix: corrected nginx prefix handling in the bundle build (build
+       1.27.1.2.226).
+
+    *) Feature: added lua-resty-timer-ng.
+
+
+Changes with OpenResty bundle 1.27.1.2.225                       19 Jun 2025
+
+    *) Feature: lua_config accepts HTTP main-level configuration and
+       initializes its key table there.
+
+
+Changes with OpenResty bundle 1.27.1.2.224                       10 Jun 2025
+
+    *) Feature: added LDAP authentication and its client libraries.
+
+    *) Change: renamed the hash authentication module to
+       ngx_http_auth_hash_module.
+
+    *) Change: renamed the HMAC authentication module to
+       ngx_http_auth_hmac_module.
+
+    *) Change: renamed the internal authentication module to
+       ngx_http_auth_internal_module.
+
+    *) Change: renamed the outgoing AWS authentication module to
+       ngx_http_proxy_auth_aws_module.
+
+
+Changes with OpenResty bundle 1.27.1.2.223                       07 Jun 2025
+
+    *) Feature: the $lua_config_ variable prefix exposes configured Lua
+       values to nginx directives.
+
+
+Changes with OpenResty bundle 1.27.1.2.222                       07 Jun 2025
+
+    *) Feature: added the Lua configuration module.
+
+
+Changes with OpenResty bundle 1.27.1.2.221                       01 Jun 2025
+
+    *) Feature: bundled lua-resty-lmdb with its native module.
+
+
+Changes with OpenResty bundle 1.27.1.2.220                       01 Jun 2025
+
+    *) Bugfix: fixed the return value when evaluating a configured upstream
+       cache Vary value (build 1.27.1.2.219).
+
+    *) Feature: added proxy_cache_force_invalidate and equivalent directives
+       for other cache upstreams.
+
+    *) Feature: added proxy_cache_force_expire and equivalent directives for
+       other cache upstreams.
+
+
+Changes with OpenResty bundle 1.27.1.2.218                       31 May 2025
+
+    *) Change: made the security header option names for XSS and frame
+       handling consistent.
+
+    *) Build: pinned LuaJIT library dependencies in the image build.
+
+
+Changes with OpenResty bundle 1.27.1.2.217                       31 May 2025
+
+    *) Feature: proxy_cache_vary controls which Vary value is used when
+       caching an upstream response (build 1.27.1.2.216).
+
+    *) Bugfix: corrected accepted values for
+       security_headers_x_content_type_options.
+
+
+Changes with OpenResty bundle 1.27.1.2.215                       28 May 2025
+
+    *) Feature: gRPC requests can override the :method and :path
+       pseudo-headers (build 1.27.1.2.214).
+
+    *) Bugfix: corrected header and parameter inheritance for proxy, gRPC,
+       FastCGI, SCGI and uwsgi upstreams.
+
+
+Changes with OpenResty bundle 1.27.1.2.213                       27 May 2025
+
+    *) Feature: gRPC upstream requests accept configured pseudo-headers
+       (build 1.27.1.2.212).
+
+    *) Bugfix: gRPC pseudo-headers are emitted before regular headers.
+
+
+Changes with OpenResty bundle 1.27.1.2.211                       25 May 2025
+
+    *) Change: updated the OWASP Core Rule Set to 4.14.0 (build
+       1.27.1.2.210).
+
+    *) Change: updated the bundled backtrace implementation.
+
+    *) Bugfix: corrected buffer limit handling in the backtrace module.
+
+    *) Build: included libunwind for the backtrace module.
+
+
+Changes with OpenResty bundle 1.27.1.2.209                       24 May 2025
+
+    *) Build: advanced the image revision; no separate runtime change was
+       recorded in the bundle repository.
+
+
+Changes with OpenResty bundle 1.27.1.2.208                       23 May 2025
+
+    *) Build: enabled the nginx HTTP addition module by default (build
+       1.27.1.2.206).
+
+    *) Build: enabled the nginx secure link module by default (build
+       1.27.1.2.206).
+
+    *) Change: renamed the on option of not_modified_check to any (build
+       1.27.1.2.207).
+
+    *) Change: revised the layout and messages on built-in HTTP error pages.
+
+    *) Change: reworked request ID generation and lookup.
+
+
+Changes with OpenResty bundle 1.27.1.2.205                       25 Apr 2025
+
+    *) Feature: not_modified_check accepts prefer_if_none_match.
+
+    *) Build: image tags now separate the bundle revision from the upstream
+       version with a dot instead of a hyphen.
+
+
+Changes with OpenResty bundle 1.27.1.2-204                       25 Apr 2025
+
+    *) Feature: cookie and argument variables can match names without
+       distinguishing hyphens from underscores (build 1.27.1.2-203).
+
+    *) Change: updated LuaRocks to 3.11.1.
+
+    *) Change: updated libmaxminddb to 1.12.2, Zstandard to 1.5.7 and
+       libvips to 8.16.1.
+
+
+Changes with OpenResty bundle 1.27.1.2-202                       22 Apr 2025
+
+    *) Change: renamed the sorted query string module to
+       ngx_http_sorted_args_module.
+
+
+Changes with OpenResty bundle 1.27.1.2-201                       20 Apr 2025
+
+    *) Feature: bundled the OWASP Core Rule Set 4.13.0 for ModSecurity.
+
+
+Changes with OpenResty bundle 1.27.1.2-200                       19 Apr 2025
+
+    *) Feature: added HTTP request labels.
+
+    *) Feature: added controls for If-Match, If-Unmodified-Since and other
+       conditional request checks.
+
+
+Changes with OpenResty bundle 1.27.1.2-199                       17 Apr 2025
+
+    *) Change: upgraded OpenResty to 1.27.1.2.
+
+
+Changes with OpenResty bundle 1.27.1.1-198                       12 Apr 2025
+
+    *) Feature: ssl_strict_server_name can enforce strict SNI validation,
+       including an mtls_only mode (build 1.27.1.1-196).
+
+    *) Feature: FastCGI, SCGI and uwsgi parameter lists support configurable
+       inheritance (build 1.27.1.1-197).
+
+    *) Change: renamed timing variables, including $ssl_handshake_start_msec
+       and $ssl_handshake_end_msec, in HTTP and Stream.
+
+
+Changes with OpenResty bundle 1.27.1.1-195                       11 Apr 2025
+
+    *) Bugfix: initialized the optional headers-more filter when the
+       directive has no condition, and corrected handling of the condition
+       argument.
+
+
+Changes with OpenResty bundle 1.27.1.1-193                       10 Apr 2025
+
+    *) Feature: headers-more directives accept conditional filters.
+
+
+Changes with OpenResty bundle 1.27.1.1-192                       09 Apr 2025
+
+    *) Feature: error_page accepts an if parameter.
+
+
+Changes with OpenResty bundle 1.27.1.1-191                       05 Apr 2025
+
+    *) Feature: extended expires argument handling (build 1.27.1.1-190).
+
+    *) Bugfix: corrected $request_id generation (build 1.27.1.1-190).
+
+    *) Feature: added a request loop detection module.
+
+
+Changes with OpenResty bundle 1.27.1.1-189                       31 Mar 2025
+
+    *) Change: renamed operators in the HTTP var module (build
+       1.27.1.1-187).
+
+    *) Feature: added if_in and if_str_in membership operations to the var
+       module (build 1.27.1.1-188).
+
+    *) Feature: added a module for writing request information to the error
+       log.
+
+
+Changes with OpenResty bundle 1.27.1.1-186                       11 Mar 2025
+
+    *) Change: the var module uses variable indices for definition lookup
+       and circular-reference checks.
+
+
+Changes with OpenResty bundle 1.27.1.1-185                       10 Mar 2025
+
+    *) Bugfix: corrected request ID debug logging so it no longer writes
+       binary data (build 1.27.1.1-183).
+
+    *) Change: updated request ID generation (build 1.27.1.1-183).
+
+    *) Change: switched to the bundle's fork of the backtrace module (build
+       1.27.1.1-184).
+
+    *) Bugfix: corrected the Zstandard filter order.
+
+    *) Change: removed the separate Zstandard decompression filter.
+
+
+Changes with OpenResty bundle 1.27.1.1-182                       16 Feb 2025
+
+    *) Feature: variable index declarations are also accepted at server and
+       location level; their indices remain global.
+
+
+Changes with OpenResty bundle 1.27.1.1-181                       16 Feb 2025
+
+    *) Change: RTMP and HTTP-FLV identify the server as OpenResty in their
+       metadata (build 1.27.1.1-180).
+
+    *) Change: replaced the Lua var module with lua-load-var-index for
+       indexed nginx variable access.
+
+
+Changes with OpenResty bundle 1.27.1.1-179                       25 Jan 2025
+
+    *) Change: integrated request ID handling into the HTTP core instead of
+       a separate module.
+
+
+Changes with OpenResty bundle 1.27.1.1-178                       21 Jan 2025
+
+    *) Feature: added ignore_invalid_range to control handling of invalid
+       Range headers.
+
+
+Changes with OpenResty bundle 1.27.1.1-177                       20 Jan 2025
+
+    *) Feature: added a module for assigning variables during upstream
+       proxying (build 1.27.1.1-176).
+
+    *) Feature: added a module for assigning variables during logging (build
+       1.27.1.1-176).
+
+    *) Change: extra-variables no longer registers $location_name, which is
+       already provided by coolkit.
+
+
+Changes with OpenResty bundle 1.27.1.1-175                       19 Jan 2025
+
+    *) Feature: added secure link verification using hashes.
+
+    *) Feature: added secure link verification using HMAC.
+
+
+Changes with OpenResty bundle 1.27.1.1-174                       14 Jan 2025
+
+    *) Feature: bundled a dedicated CORS filter.
+
+    *) Feature: bundled a dedicated security headers filter.
+
+
+Changes with OpenResty bundle 1.27.1.1-173                       10 Jan 2025
+
+    *) Feature: HTTP access and upstream logs accept a negated if!=
+       condition (build 1.27.1.1-172).
+
+    *) Feature: auth_basic_user can specify the user for Basic
+       authentication.
+
+
+Changes with OpenResty bundle 1.27.1.1-171                       07 Jan 2025
+
+    *) Feature: added the internal redirect module.
+
+
+Changes with OpenResty bundle 1.27.1.1-170                       30 Dec 2024
+
+    *) Feature: limit_req accepts key and rate parameters.
+
+
+Changes with OpenResty bundle 1.27.1.1-169                       28 Dec 2024
+
+    *) Change: removed the first SSL fingerprint integration from the image
+       (build 1.27.1.1-167).
+
+    *) Feature: added sysguard for load-based request handling (build
+       1.27.1.1-168).
+
+    *) Feature: the server redirect module accepts multiple redirects.
+
+
+Changes with OpenResty bundle 1.27.1.1-165                       25 Dec 2024
+
+    *) Feature: access_rules_inherit controls whether parent access rules
+       run before or after local rules (build 1.27.1.1-164).
+
+    *) Feature: server-redirect adds schedule_redirect (build 1.27.1.1-164).
+
+    *) Feature: added shared traffic rate limiting.
+
+    *) Feature: added the SSL fingerprint module.
+
+    *) Change: scheduled redirects are processed only when schedule_redirect
+       is enabled.
+
+
+Changes with OpenResty bundle 1.27.1.1-163                       22 Dec 2024
+
+    *) Bugfix: corrected the registration order of the bundled HTTP filters.
+
+    *) Change: switched to the cache dechunk filter module.
+
+
+Changes with OpenResty bundle 1.27.1.1-162                       21 Dec 2024
+
+    *) Feature: added the HTTP trim filter.
+
+
+Changes with OpenResty bundle 1.27.1.1-161                       21 Dec 2024
+
+    *) Feature: added the server redirect module.
+
+
+Changes with OpenResty bundle 1.27.1.1-160                       17 Dec 2024
+
+    *) Bugfix: corrected the WAF's default denial page.
+
+
+Changes with OpenResty bundle 1.27.1.1-159                       16 Dec 2024
+
+    *) Bugfix: corrected variable references in the bundled WAF patch.
+
+
+Changes with OpenResty bundle 1.27.1.1-158                       16 Dec 2024
+
+    *) Feature: bundled the HTTP WAF module with its libcurl dependency.
+
+
+Changes with OpenResty bundle 1.27.1.1-157                       14 Dec 2024
+
+    *) Feature: HTTP var operations accept -i for case-insensitive
+       comparisons (build 1.27.1.1-156).
+
+    *) Feature: the var find and replace operations also accept -i.
+
+
+Changes with OpenResty bundle 1.27.1.1-155                       09 Dec 2024
+
+    *) Feature: exposed upstream cacheability through variables.
+
+    *) Build: published the 1.27.1.1-155 image on Docker Hub.
+
+
+Changes with OpenResty bundle 1.27.1.1-154                       02 Dec 2024
+
+    *) Feature: the cache takes the upstream Pragma header into account when
+       deciding whether a response can be stored.
+
+
+Changes with OpenResty bundle 1.27.1.1-153                       02 Dec 2024
+
+    *) Build: reduced the contents of the runtime image (build
+       1.27.1.1-152).
+
+    *) Build: incorporated additional nginx core patches (build
+       1.27.1.1-152).
+
+    *) Change: removed the standalone upstream cache variables module and
+       switched to the extra variables module.
+
+
+Changes with OpenResty bundle 1.27.1.1-151                       28 Nov 2024
+
+    *) Build: installed the additional runtime libraries used by image
+       processing (build 1.27.1.1-149).
+
+    *) Change: image processing failures now return HTTP 500 (build
+       1.27.1.1-150).
+
+    *) Build: corrected libvips dependencies and the Debian packages needed
+       to build the image processing module.
+
+
+Changes with OpenResty bundle 1.27.1.1-148                       28 Nov 2024
+
+    *) Feature: added weserv for image processing using libvips.
+
+
+Changes with OpenResty bundle 1.27.1.1-147                       26 Nov 2024
+
+    *) Build: rebuilt the bundle and documented the core patches and
+       included modules; no new runtime change was recorded in this
+       revision.
+
+
+Changes with OpenResty bundle 1.27.1.1-146                       26 Nov 2024
+
+    *) Change: removed the upstream ignore-header variables (build
+       1.27.1.1-144).
+
+    *) Feature: rewrite if conditions support multiple tests (build
+       1.27.1.1-145).
+
+    *) Feature: the rewrite module supports elif and else branches (build
+       1.27.1.1-145).
+
+
+Changes with OpenResty bundle 1.27.1.1-143                       23 Nov 2024
+
+    *) Feature: added authentication for AWS upstream requests.
+
+
+Changes with OpenResty bundle 1.27.1.1-142                       21 Nov 2024
+
+    *) Bugfix: corrected the if_find operation in the HTTP var module.
+
+
+Changes with OpenResty bundle 1.27.1.1-141                       21 Nov 2024
+
+    *) Feature: added a module for normalizing compression negotiation.
+
+
+Changes with OpenResty bundle 1.27.1.1-140                       20 Nov 2024
+
+    *) Feature: added request-side internal authentication (build
+       1.27.1.1-139).
+
+    *) Feature: internal authentication can accept multiple request secrets
+       and use a separate secret for proxy requests.
+
+
+Changes with OpenResty bundle 1.27.1.1-138                       18 Nov 2024
+
+    *) Feature: added a response filter for rewriting status codes (build
+       1.27.1.1-137).
+
+    *) Feature: added variables exposing upstream cache state.
+
+
+Changes with OpenResty bundle 1.27.1.1-136                       16 Nov 2024
+
+    *) Feature: added the HTTP access control module (build 1.27.1.1-135).
+
+    *) Bugfix: fixed operator dispatch in HTTP var. The if_str_ne operation
+       tests for unequal strings.
+
+
+Changes with OpenResty bundle 1.27.1.1-134                       16 Nov 2024
+
+    *) Feature: added the HTTP var module for defining variables through
+       operations (build 1.27.1.1-132).
+
+    *) Feature: the HTTP var module supports conditional evaluation (build
+       1.27.1.1-133).
+
+
+Changes with OpenResty bundle 1.27.1.1-130                       04 Nov 2024
+
+    *) Build: consolidated the nginx core extensions into a single patch
+       (build 1.27.1.1-129).
+
+    *) Feature: added a response filter for compression-related Vary
+       handling.
+
+
+Changes with OpenResty bundle 1.27.1.1-128                       02 Nov 2024
+
+    *) Build: moved the core patches into the bundle repository.
+
+
+Changes with OpenResty bundle 1.27.1.1-127                       30 Oct 2024
+
+    *) Feature: gunzip_force, unbrotli_force and unzstd_force allow
+       decompression independently of the client's Accept-Encoding header.
+
+
+Changes with OpenResty bundle 1.27.1.1-126                       29 Oct 2024
+
+    *) Feature: added variables describing upstream headers ignored by the
+       cache (build 1.27.1.1-124).
+
+    *) Feature: added Brotli decompression (build 1.27.1.1-125).
+
+    *) Feature: added the HTTP delay module (build 1.27.1.1-125).
+
+    *) Feature: added Zstandard decompression.
+
+
+Changes with OpenResty bundle 1.27.1.1-123                       23 Oct 2024
+
+    *) Change: incorporated the proxy module extension patch for nginx
+       1.25.3 and later (build 1.25.3.2-122).
+
+    *) Change: upgraded OpenResty to 1.27.1.1.
+
+
+Changes with OpenResty bundle 1.25.3.2-121                       29 Sep 2024
+
+    *) Feature: bundled the nginx Lua events module (build 1.25.3.2-120).
+
+    *) Bugfix: installed the Lua events library and its compatibility files
+       at their runtime paths.
+
+
+Changes with OpenResty bundle 1.25.3.2-119                       21 Sep 2024
+
+    *) Feature: bundled lua-var-nginx-module with lua-resty-ngxvar for
+       indexed variable access from Lua.
+
+
+Changes with OpenResty bundle 1.25.3.2-118                       08 Sep 2024
+
+    *) Build: linked against shared libraries.
+
+    *) Feature: bundled api7-dkjson through LuaRocks.
+
+    *) Feature: bundled net-url through LuaRocks.
+
+
+Changes with OpenResty bundle 1.25.3.2-117                       02 Sep 2024
+
+    *) Feature: added $time_rfc1123 for an HTTP-date timestamp.
+
+
+Changes with OpenResty bundle 1.25.3.2-116                       01 Sep 2024
+
+    *) Build: registered the bundled library directory with the dynamic
+       linker (build 1.25.3.2-115).
+
+    *) Change: customized the built-in HTTP error pages.
+
+
+Changes with OpenResty bundle 1.25.3.2-114                       28 Aug 2024
+
+    *) Change: switched the image from Alpine to Debian bookworm-slim.
+
+    *) Change: nginx workers now run under the nginx user and group.
+
+    *) Feature: added the backtrace module.
+
+    *) Change: removed the VOD module.
+
+
+Changes with OpenResty bundle 1.25.3.2-112                       13 Aug 2024
+
+    *) Feature: restored the HTTP FLV live module (build 1.25.3.2-111).
+
+    *) Feature: if_all and if_any let the rewrite module combine conditions
+       using AND or OR.
+
+
+Changes with OpenResty bundle 1.25.3.2-110                       10 Aug 2024
+
+    *) Feature: a subrequest can inherit the main request's request ID
+       (build 1.25.3.2-109).
+
+    *) Change: the image builds the dedicated request ID module and applies
+       its core patch.
+
+
+Changes with OpenResty bundle 1.25.3.2-108                       05 Aug 2024
+
+    *) Feature: bundled lua-resty-expr (build 1.25.3.2-106).
+
+    *) Feature: bundled lua-resty-redis-connector (build 1.25.3.2-106).
+
+    *) Change: switched YAML parsing from tinyyaml to lyaml (build
+       1.25.3.2-106).
+
+    *) Build: included the libyaml development files needed to install lyaml
+       (build 1.25.3.2-107).
+
+    *) Feature: enabled Lua subrequests on HTTP/2 connections.
+
+
+Changes with OpenResty bundle 1.25.3.2-105                       27 Jul 2024
+
+    *) Change: switched lua-resty-dns-client to the API7 fork.
+
+
+Changes with OpenResty bundle 1.25.3.2-104                       27 Jul 2024
+
+    *) Change: upgraded OpenResty to 1.25.3.2 (build 1.25.3.2-103).
+
+    *) Change: removed the VOD module from the image (build 1.25.3.2-103).
+
+    *) Change: removed the DAV extensions module from the image (build
+       1.25.3.2-103).
+
+    *) Change: removed fancyindex from the image (build 1.25.3.2-103).
+
+    *) Change: removed the FLV module from the image (build 1.25.3.2-103).
+
+
+Changes with OpenResty bundle 1.25.3.1-102                       30 Jun 2024
+
+    *) Change: removed the let module from the bundle.
+
+
+Changes with OpenResty bundle 1.25.3.1-101                       23 Jun 2024
+
+    *) Feature: real_ip_header can use more than one source for the client
+       address.
+
+
+Changes with OpenResty bundle 1.25.3.1-100                       05 Jun 2024
+
+    *) Feature: sub_filter_bypass can disable response substitutions
+       according to request variables (build 1.25.3.1-99).
+
+    *) Bugfix: corrected a worker crash in the extended substitution filter.
+
+
+Changes with OpenResty bundle 1.25.3.1-97                        17 May 2024
+
+    *) Change: lower- and upper-case conversion are provided by the let
+       module; removed the separate case-conversion module.
+
+
+Changes with OpenResty bundle 1.25.3.1-96                        17 May 2024
+
+    *) Feature: added the let module.
+
+    *) Feature: added a module for case conversion.
+
+    *) Feature: slice_check_etag and slice_check_last_modified control
+       validator checks across slices.
+
+
+Changes with OpenResty bundle 1.25.3.1-95                        15 May 2024
+
+    *) Feature: added header inheritance control for proxy and gRPC
+       upstreams.
+
+
+Changes with OpenResty bundle 1.25.3.1-94                        11 May 2024
+
+    *) Feature: upstream-log exposes $upstream_method and includes the
+       upstream method and URI in its combined log format.
+
+    *) Build: the image build fetches external sources instead of tracking
+       the module subtrees here.
+
+
+Changes with OpenResty bundle 1.25.3.1-93                        10 May 2024
+
+    *) Feature: added a separate upstream log for requests sent to upstream
+       servers.
+
+
+Changes with OpenResty bundle 1.25.3.1-92                        29 Apr 2024
+
+    *) Change: updated LuaRocks to 3.11.0 (build 1.25.3.1-83).
+
+    *) Build: removed the obsolete --lua-suffix configure argument from the
+       LuaRocks build (build 1.25.3.1-83).
+
+    *) Feature: added the nginx VOD module (build 1.25.3.1-84).
+
+    *) Feature: exposed additional request variables through the HTTP extra
+       variables module (build 1.25.3.1-86).
+
+    *) Build: adjusted the runtime image and FFmpeg dependencies for VOD.
+
+    *) Build: restored the arm64 build.
+
+
+Changes with OpenResty bundle 1.25.3.1-82                        14 Apr 2024
+
+    *) Feature: added the proxy CONNECT module and its rewrite patch for
+       nginx 1.25.x.
+
+
+Changes with OpenResty bundle 1.25.3.1-77                        05 Apr 2024
+
+    *) Change: switched the TLS library to quictls 1.1.1w-quic1.
+
+    *) Feature: added the HTTP dechunk module.
+
+
+Changes with OpenResty bundle 1.25.3.1-76                        31 Mar 2024
+
+    *) Build: enabled arm64 as well as amd64 in the image build.
+
+
+Changes with OpenResty bundle 1.25.3.1-75                        30 Mar 2024
+
+    *) Feature: added Zstandard response compression using zstd 1.5.6.
+
+
+Changes with OpenResty bundle 1.25.3.1-72                        17 Mar 2024
+
+    *) Feature: bundled lua-resty-worker-events for inter-worker event
+       delivery.
+
+
+Changes with OpenResty bundle 1.25.3.1-71                        13 Mar 2024
+
+    *) Feature: bundled lua-resty-cookie (build 1.25.3.1-70).
+
+    *) Feature: bundled lua-resty-healthcheck (build 1.25.3.1-70).
+
+    *) Feature: added Kong's Lua context helper (build 1.25.3.1-70).
+
+
+Changes with OpenResty bundle 1.25.3.1-68                        24 Jan 2024
+
+    *) Change: updated zlib from 1.3 to 1.3.1.
+
+
+Changes with OpenResty bundle 1.25.3.1-67                        23 Jan 2024
+
+    *) Feature: bundled lua-resty-balancer.
+
+
+Changes with OpenResty bundle 1.25.3.1-65                        19 Jan 2024
+
+    *) Feature: HTTP extra-variables exposes $request_handling_time and
+       $response_body_time separately (build 1.25.3.1-64).
+
+    *) Feature: bundled lua-resty-kafka.
+
+    *) Feature: bundled lua-resty-template.
+
+    *) Feature: bundled lua-resty-mlcache.
+
+    *) Feature: bundled lua-resty-jit-uuid.
+
+
+Changes with OpenResty bundle 1.25.3.1-63                        15 Jan 2024
+
+    *) Build: updated the extra-variables patch for nginx 1.25.3.
+
+    *) Build: revised the explicit Stream configure options.
+
+
+Changes with OpenResty bundle 1.25.3.1-61                        11 Jan 2024
+
+    *) Change: converted add-on modules including cache-purge, DAV
+       extensions and fancyindex from dynamic to static modules.
+
+
+Changes with OpenResty bundle 1.25.3.1-60                        10 Jan 2024
+
+    *) Change: upgraded OpenResty from 1.21.4.3 to 1.25.3.1 (build
+       1.25.3.1-59).
+
+    *) Feature: enabled the HTTP/3 module (build 1.25.3.1-59).
+
+    *) Build: built the updated bundle for both amd64 and arm64.
+
+
+Changes with OpenResty bundle 1.21.4.3-58                        07 Jan 2024
+
+    *) Feature: added a slice filter patch to select which request methods
+       can use slicing (build 1.21.4.3-54).
+
+    *) Feature: the https_allow_http listen parameter permits plain HTTP on
+       an HTTPS listener (build 1.21.4.3-57).
+
+    *) Build: updated the core patch set used for the slice and listener
+       extensions.
+
+
+Changes with OpenResty bundle 1.21.4.3-53                        06 Jan 2024
+
+    *) Feature: added the HTTP QR code module with libqrencode 4.1.1 (build
+       1.21.4.3-52).
+
+    *) Build: added GD support to the image.
+
+    *) Build: built the image for both amd64 and arm64.
+
+
+Changes with OpenResty bundle 1.21.4.3-50                        24 Dec 2023
+
+    *) Build: restored the arm64 image after the module build changes (build
+       1.21.4.3-48).
+
+    *) Change: removed the unused gzip_vary variable from the HTTP extra
+       variables module.
+
+
+Changes with OpenResty bundle 1.21.4.3-45                        11 Dec 2023
+
+    *) Change: moved request ID support into the extra variables integration
+       (build 1.21.4.3-44).
+
+    *) Change: moved handshake timing support into the extra variables
+       integration (build 1.21.4.3-44).
+
+    *) Change: switched the FLV module to nginx-http-flv-module (build
+       1.21.4.3-44).
+
+    *) Build: tracked external modules, the MaxMind reader and the multipart
+       parser as Git submodules.
+
+
+Changes with OpenResty bundle 1.21.4.3-43                        10 Dec 2023
+
+    *) Feature: added TLS handshake timing variables in both HTTP and Stream
+       (build 1.21.4.3-31).
+
+    *) Change: exposed handshake start and end timestamps alongside the
+       elapsed handshake time (build 1.21.4.3-32).
+
+    *) Build: applied the companion extra-variables patch to nginx when
+       building the handshake timing support (build 1.21.4.3-34).
+
+    *) Build: restored amd64 and arm64 builds with the HTTP extra variables
+       and TLS timestamp patches.
+
+
+Changes with OpenResty bundle 1.21.4.3-30                        05 Dec 2023
+
+    *) Feature: added LuaRocks 3.9.2 for the bundled LuaJIT and installed
+       Lua libraries through it.
+
+
+Changes with OpenResty bundle 1.21.4.3-29                        04 Dec 2023
+
+    *) Feature: bundled lua-resty-dns-client for DNS-based upstream
+       discovery.
+
+
+Changes with OpenResty bundle 1.21.4.3-28                        04 Dec 2023
+
+    *) Build: switched module downloads to the configured Git mirror.
+
+    *) Change: removed the experimental dynamic upstream resolver from the
+       image inputs.
+
+
+Changes with OpenResty bundle 1.21.4.3-26                        02 Dec 2023
+
+    *) Build: CI advanced the image revision; no separate source change was
+       recorded for this build.
+
+
+Changes with OpenResty bundle 1.21.4.3-25                        02 Dec 2023
+
+    *) Change: renamed the request ID header to X-Resty-Request-Id.
+
+    *) Change: renamed the request ID variable to $resty_request_id.
+
+    *) Feature: bundled lua-resty-openidc together with its HTTP, JWT,
+       session, HMAC and OpenSSL libraries.
+
+
+Changes with OpenResty bundle 1.21.4.3-24                        18 Nov 2023
+
+    *) Change: error logs use request_id as the field name for
+       $ocs_request_id.
+
+    *) Bugfix: corrected the length used to look up the request ID while
+       logging.
+
+
+Changes with OpenResty bundle 1.21.4.3-20                        12 Nov 2023
+
+    *) Build: restored the arm64 image alongside amd64.
+
+
+Changes with OpenResty bundle 1.21.4.3-16                        12 Nov 2023
+
+    *) Feature: added the HTTP extra variables module to the image (build
+       1.21.4.3-15).
+
+
+Changes with OpenResty bundle 1.21.4.3-14                        12 Nov 2023
+
+    *) Change: upgraded OpenResty from 1.21.4.2 to 1.21.4.3.
+
+    *) Change: the request ID patch now reads X-Ocs-Request-Id instead of
+       X-Request-Id.
+
+    *) Change: renamed $x_request_id to $ocs_request_id.
+
+    *) Change: renamed the error-log field from x_request_id to
+       ocs_request_id.
+
+
+Changes with OpenResty bundle 1.21.4.2-13                        15 Oct 2023
+
+    *) Build: revised the compiler and linker flags (build 1.21.4.2-12).
+
+    *) Build: installed the C++ runtime libraries in the image (build
+       1.21.4.2-12).
+
+    *) Build: added image labels for the bundled library versions (build
+       1.21.4.2-12).
+
+
+Changes with OpenResty bundle 1.21.4.2-11                        07 Oct 2023
+
+    *) Build: introduced the Alpine 3.18 container image.
+
+    *) Build: the initial image included OpenSSL 1.1.1w, PCRE 8.45, zlib 1.3
+       and jemalloc 5.3.0.
+
+    *) Build: applied the X-Request-Id patch when building nginx.
+
+
+Changes with OpenResty bundle 1.21.4.2-10                        30 Jul 2023
+
+    *) Bugfix: corrected the systemd service filename in the distribution
+       packages.
+
+
+Changes with OpenResty bundle 1.21.4.2-6                         23 Jul 2023
+
+    *) Change: updated the distribution packages to OpenResty 1.21.4.2.
+       Packages were provided for Debian on x86-64 and AArch64, and for
+       Enterprise Linux 7 on x86-64.
+
+
+Changes with OpenResty bundle 1.21.4.1-1                         25 Jun 2022
+
+    *) Build: the first public distribution packaged OpenResty 1.21.4.1
+       for Debian on x86-64 and AArch64 and for Enterprise Linux 7 on
+       x86-64.
