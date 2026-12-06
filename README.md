@@ -535,7 +535,7 @@ The proxy destination uses the URL scheme and host. `$is_request_port$request_po
 
 * **Context:** *upstream*
 
-Sets the maximum number of upstream TLS sessions each worker caches for peers selected by `ngx.balancer.set_current_peer()`. Entries are allocated on demand and the least recently used entry is evicted when the cache is full. A value of zero disables the cache. Upstream TLS session reuse must be enabled. Sessions are isolated by peer, TLS name, ALPN offer and configuration context. Connections using client certificates or Lua upstream certificate or verification callbacks perform a full handshake.
+Sets the maximum number of upstream TLS sessions each worker caches for peers selected by `ngx.balancer.set_current_peer()`. Entries are allocated on demand and the least recently used entry is evicted when the cache is full. A value of zero disables the cache. Upstream TLS session reuse must be enabled. Sessions can be reused across locations or Stream servers in the same upstream group when the TLS context, peer and local addresses, SNI, upstream TLS name and offered ALPN match. Connections using client certificates or Lua upstream certificate or verification callbacks perform a full handshake.
 
 ### tcpsock:getbytes
 

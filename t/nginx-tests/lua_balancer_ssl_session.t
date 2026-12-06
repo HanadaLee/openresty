@@ -87,6 +87,20 @@ END
 END
 }
 
+for my $n (0 .. 2) {
+	my $tls_conf = $n == 2 ? 'proxy_ssl_ciphers DEFAULT;' : '';
+	$stream .= <<"END";
+	server {
+	    listen 127.0.0.1:806$n;
+	    proxy_ssl on;
+	    proxy_ssl_server_name on;
+	    proxy_ssl_name shared.test;
+	    $tls_conf
+	    proxy_pass dynamic;
+	}
+END
+}
+
 for my $size (0, 2) {
 	my $peers = <<"END";
 	upstream capacity_$size {
@@ -210,7 +224,7 @@ for my $v (2, 3) {
 		['/', 'one.test', '.', 'different peer port', 'X-Test-Peer: second'],
 		['/verify', 'one.test', '.', 'first verified handshake'],
 		['/verify', 'one.test', 'r', 'same verification policy'],
-		['/retry', 'one.test', '.', 'retry selects a new peer'],
+		['/retry', 'one.test', 'r', 'retry reuses the session warmed in another location'],
 		['/retry', 'one.test', 'r', 'retry restores the selected peer'],
 		['/off', 'one.test', '.', 'disabled'],
 		['/off', 'one.test', '.', 'still disabled'],
@@ -247,6 +261,14 @@ for my $v (2, 3) {
 		result(scalar <$s>, $want, "$tls Stream $label");
 		close $s;
 	}
+}
+
+for my $case ([0, '.'], [1, 'r'], [2, '.'], [0, 'r'], [2, 'r']) {
+	my ($n, $want) = @$case;
+	my $s = IO::Socket::INET->new(PeerAddr => '127.0.0.1',
+		PeerPort => port("806$n"), Timeout => 5) or die $!;
+	result(scalar <$s>, $want, "Stream TLS context on listener $n");
+	close $s;
 }
 
 for my $size (0, 2) {

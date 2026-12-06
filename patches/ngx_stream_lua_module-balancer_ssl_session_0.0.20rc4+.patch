@@ -89,7 +89,7 @@
      if (ngx_stream_upstream_init_round_robin(cf, us) != NGX_OK) {
          return NGX_ERROR;
      }
-@@ -474,13 +517,264 @@
+@@ -474,13 +517,262 @@
  
  
  #if (NGX_STREAM_SSL && HAVE_NGX_STREAM_BALANCER_EXPORT_PATCH)
@@ -217,7 +217,7 @@
 +
 +static void
 +ngx_stream_lua_balancer_ssl_restore(ngx_peer_connection_t *pc,
-+    ngx_stream_lua_balancer_ssl_cache_t *cache, void *conf, ngx_str_t *name,
++    ngx_stream_lua_balancer_ssl_cache_t *cache, ngx_str_t *name,
 +    ngx_str_t *alpn)
 +{
 +    u_char                              *p;
@@ -250,7 +250,7 @@
 +    parts[3] = *name;
 +    parts[4] = *alpn;
 +
-+    len = sizeof(ctx) + sizeof(conf);
++    len = sizeof(ctx);
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        len += sizeof(size_t) + parts[i].len;
 +    }
@@ -264,7 +264,6 @@
 +    peer->key.len = len;
 +    peer->key.data = (u_char *) (peer + 1);
 +    p = ngx_cpymem(peer->key.data, &ctx, sizeof(ctx));
-+    p = ngx_cpymem(p, &conf, sizeof(conf));
 +
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        p = ngx_cpymem(p, &parts[i].len, sizeof(size_t));
@@ -347,15 +346,14 @@
 +
 +        pctx = ngx_stream_get_module_ctx(s, ngx_stream_proxy_module);
 +        if (pctx) {
-+            ngx_stream_lua_balancer_ssl_restore(pc, cache, s->srv_conf,
-+                                                &s->upstream->ssl_name,
++            ngx_stream_lua_balancer_ssl_restore(pc, cache, &s->upstream->ssl_name,
 +                                                &pctx->ssl_alpn);
 +        }
 +
          return NGX_OK;
      }
  
-@@ -494,7 +788,7 @@
+@@ -494,7 +786,7 @@
      ngx_stream_lua_balancer_peer_data_t        *bp = data;
  
      if (bp->sockaddr && bp->socklen) {
