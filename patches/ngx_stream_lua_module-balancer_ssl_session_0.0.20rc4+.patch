@@ -89,7 +89,7 @@
      if (ngx_stream_upstream_init_round_robin(cf, us) != NGX_OK) {
          return NGX_ERROR;
      }
-@@ -474,13 +517,262 @@
+@@ -474,13 +517,263 @@
  
  
  #if (NGX_STREAM_SSL && HAVE_NGX_STREAM_BALANCER_EXPORT_PATCH)
@@ -346,14 +346,15 @@
 +
 +        pctx = ngx_stream_get_module_ctx(s, ngx_stream_proxy_module);
 +        if (pctx) {
-+            ngx_stream_lua_balancer_ssl_restore(pc, cache, &s->upstream->ssl_name,
++            ngx_stream_lua_balancer_ssl_restore(pc, cache,
++                                                &s->upstream->ssl_name,
 +                                                &pctx->ssl_alpn);
 +        }
 +
          return NGX_OK;
      }
  
-@@ -494,7 +786,7 @@
+@@ -494,7 +787,7 @@
      ngx_stream_lua_balancer_peer_data_t        *bp = data;
  
      if (bp->sockaddr && bp->socklen) {
