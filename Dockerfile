@@ -48,7 +48,7 @@ ARG RESTY_LUA_RESTY_LJSONSCHEMA_VERSION="1.2.0-2"
 ARG RESTY_LUA_RESTY_JWT_VERSION="0.4.0-1"
 ARG RESTY_LUA_RESTY_SESSION_VERSION="4.3.0-1"
 ARG RESTY_LUA_RESTY_OPENIDC_VERSION="1.9.4-1"
-ARG RESTY_LUA_RESTY_SAML_VERSION="0.2.7-0"
+ARG RESTY_LUA_RESTY_SAML_VERSION="0.2.7"
 ARG RESTY_LUA_RESTY_JIT_UUID_VERSION="0.0.7-2"
 ARG RESTY_LUA_RESTY_TIMER_VERSION="1.1.0-1"
 ARG RESTY_LUA_RESTY_KAFKA_VERSION="0.23-0"
@@ -611,7 +611,7 @@ RUN mkdir -p /build/lualib \
     && git clone --depth=1 --branch v${RESTY_LUA_RESTY_BALANCER_VERSION} https://${RESTY_GIT_MIRROR}/openresty/lua-resty-balancer.git lua-resty-balancer \
     && git clone --depth=1 --branch ${RESTY_LUA_RESTY_MLCACHE_VERSION} https://${RESTY_GIT_REPO}/hanada/lua-resty-mlcache.git lua-resty-mlcache \
     && git clone --depth=1 --branch "${RESTY_LUA_RESTY_COOKIE_VERSION}" https://${RESTY_GIT_REPO}/hanada/lua-resty-cookie.git lua-resty-cookie \
-    && git clone --depth=1 --branch "v${RESTY_LUA_RESTY_SAML_VERSION%-*}" https://${RESTY_GIT_MIRROR}/api7/lua-resty-saml.git lua-resty-saml
+    && git clone --depth=1 --branch "v${RESTY_LUA_RESTY_SAML_VERSION}" https://${RESTY_GIT_MIRROR}/api7/lua-resty-saml.git lua-resty-saml
 
 # Build foundational native libraries.
 RUN cd /build/lib/libmaxminddb-${RESTY_LIBMAXMINDDB_VERSION} \
@@ -839,7 +839,14 @@ RUN mkdir -p /usr/local/openresty/share \
     && cd /build/lualib \
     && cp -r lua-resty-balancer/lib/* /usr/local/openresty/lualib/ \
     && install -m 755 lua-resty-balancer/librestychash.so /usr/local/openresty/lualib/ \
-    && cp -r lua-resty-mlcache/lib/* /usr/local/openresty/lualib/
+    && cp -r lua-resty-mlcache/lib/* /usr/local/openresty/lualib/ \
+    && cd lua-resty-saml \
+    && patch --force -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
+    && make -j${RESTY_J} saml.so \
+        XMLSEC1_CFLAGS="$(pkg-config --cflags xmlsec1-openssl)" \
+        XMLSEC1_LDFLAGS="$(pkg-config --libs xmlsec1-openssl) -lz" \
+    && make install INST_PREFIX=/usr/local/openresty/luajit \
+    && install -Dm644 LICENSE /usr/local/openresty/share/licenses/lua-resty-saml/LICENSE
 
 # Install LuaRocks packages and runtime data.
 RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LOLHTML_VERSION}" \
@@ -864,10 +871,6 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-session "${RESTY_LUA_RESTY_SESSION_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-openidc "${RESTY_LUA_RESTY_OPENIDC_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-jit-uuid "${RESTY_LUA_RESTY_JIT_UUID_VERSION}" \
-    && (cd /build/lualib/lua-resty-saml \
-        && patch --force -p1 < /build/patches/lua-resty-saml-system-xmlsec_0.2.7+.patch \
-        && patch --force -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
-        && /usr/local/openresty/luajit/bin/luarocks make "rockspec/lua-resty-saml-${RESTY_LUA_RESTY_SAML_VERSION}.rockspec") \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-timer "${RESTY_LUA_RESTY_TIMER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-kafka "${RESTY_LUA_RESTY_KAFKA_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-template "${RESTY_LUA_RESTY_TEMPLATE_VERSION}" \
