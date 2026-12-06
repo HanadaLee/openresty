@@ -866,6 +866,7 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-jit-uuid "${RESTY_LUA_RESTY_JIT_UUID_VERSION}" \
     && (cd /build/lualib/lua-resty-saml \
         && patch --force -p1 < /build/patches/lua-resty-saml-system-xmlsec_0.2.7+.patch \
+        && patch --force -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
         && /usr/local/openresty/luajit/bin/luarocks make "rockspec/lua-resty-saml-${RESTY_LUA_RESTY_SAML_VERSION}.rockspec") \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-timer "${RESTY_LUA_RESTY_TIMER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-kafka "${RESTY_LUA_RESTY_KAFKA_VERSION}" \
