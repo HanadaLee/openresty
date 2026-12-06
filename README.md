@@ -243,6 +243,7 @@ See [Module Overview](#module-overview) for the additional nginx modules and the
 * lua-resty-jwt
 * lua-resty-session
 * lua-resty-openidc
+* lua-resty-saml
 * lua-resty-timer
 * lua-resty-kafka
 * lua-resty-template

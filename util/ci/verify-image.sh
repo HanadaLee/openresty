@@ -64,4 +64,12 @@ validate_image() {
     fi
 }
 run_test_phase validate-image validate_image
+run_test_phase saml-runtime docker run --rm --network none \
+    -v "$repository_root/t/ci/saml-runtime.lua:/tmp/saml-ci.lua:ro" "$image" sh -ec '
+        rocks=/usr/local/openresty/luajit/bin/luarocks
+        if "$rocks" show api7-lua-resty-http >/dev/null 2>&1; then exit 1; fi
+        openssl req -config /dev/null -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=saml-ci \
+            -keyout /tmp/saml-ci.key -out /tmp/saml-ci.crt 2>/dev/null
+        /usr/local/openresty/bin/resty -l saml /tmp/saml-ci.lua
+    '
 run_test_phase default-config docker run --rm "$image" /usr/local/openresty/sbin/nginx -t
