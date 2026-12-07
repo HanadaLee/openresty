@@ -1,3 +1,19 @@
+Changes with OpenResty bundle 1.31.10.1.406                      08 Dec 2026
+
+    *) Feature: the image includes lua-resty-ldap 0.3.1 with lua_pack and
+       LPeg for LDAP authentication.
+
+    *) Feature: the image includes lua-resty-saml 0.2.7 and its XML schemas.
+       Its native module uses the OpenSSL backend of the system xmlsec library.
+
+    *) Bugfix: lua-resty-saml releases its decoded POST buffer after parsing,
+       including when the XML document cannot be read.
+
+    *) Bugfix: HTTP and Stream Lua balancers can reuse upstream TLS sessions
+       between locations or servers that share the same TLS context. Distinct
+       TLS contexts remain isolated.
+
+
 Changes with OpenResty bundle 1.31.10.1.405                      05 Dec 2026
 
     *) Feature: sock:getbytes() reports bytes sent and received on outgoing
