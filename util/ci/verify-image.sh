@@ -64,6 +64,10 @@ validate_image() {
     fi
 }
 run_test_phase validate-image validate_image
+run_test_phase ldap-runtime docker run --rm --network none "$image" /usr/local/openresty/bin/resty -e '
+    assert(require("resty.ldap").ldap_authenticate)
+    assert(require("resty.ldap.protocol").simple_bind_request("cn=ci", "fixture"))
+'
 run_test_phase saml-runtime docker run --rm --network none \
     -v "$repository_root/t/ci/saml-runtime.lua:/tmp/saml-ci.lua:ro" "$image" sh -ec '
         rocks=/usr/local/openresty/luajit/bin/luarocks

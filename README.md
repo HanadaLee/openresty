@@ -241,6 +241,7 @@ See [Module Overview](#module-overview) for the additional nginx modules and the
 * lua-resty-hmac-ffi
 * lua-resty-ljsonschema
 * lua-resty-jwt
+* lua-resty-ldap
 * lua-resty-session
 * lua-resty-openidc
 * lua-resty-saml

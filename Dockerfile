@@ -46,6 +46,9 @@ ARG RESTY_LUA_RESTY_HTTP_VERSION="0.18.0-0"
 ARG RESTY_LUA_RESTY_HMAC_FFI_VERSION="0.06-1"
 ARG RESTY_LUA_RESTY_LJSONSCHEMA_VERSION="1.2.0-2"
 ARG RESTY_LUA_RESTY_JWT_VERSION="0.4.0-1"
+ARG RESTY_LUA_RESTY_LDAP_VERSION="0.3.1-0"
+ARG RESTY_LUA_PACK_VERSION="2.0.0-0"
+ARG RESTY_LPEG_VERSION="1.1.0-2"
 ARG RESTY_LUA_RESTY_SESSION_VERSION="4.3.0-1"
 ARG RESTY_LUA_RESTY_OPENIDC_VERSION="1.9.4-1"
 ARG RESTY_LUA_RESTY_SAML_VERSION="0.2.7"
@@ -243,6 +246,9 @@ ARG RESTY_LUA_RESTY_HTTP_VERSION
 ARG RESTY_LUA_RESTY_HMAC_FFI_VERSION
 ARG RESTY_LUA_RESTY_LJSONSCHEMA_VERSION
 ARG RESTY_LUA_RESTY_JWT_VERSION
+ARG RESTY_LUA_RESTY_LDAP_VERSION
+ARG RESTY_LUA_PACK_VERSION
+ARG RESTY_LPEG_VERSION
 ARG RESTY_LUA_RESTY_SESSION_VERSION
 ARG RESTY_LUA_RESTY_OPENIDC_VERSION
 ARG RESTY_LUA_RESTY_SAML_VERSION
@@ -866,6 +872,9 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-hmac-ffi "${RESTY_LUA_RESTY_HMAC_FFI_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-ljsonschema "${RESTY_LUA_RESTY_LJSONSCHEMA_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-jwt "${RESTY_LUA_RESTY_JWT_VERSION}" \
+    && /usr/local/openresty/luajit/bin/luarocks install lua_pack "${RESTY_LUA_PACK_VERSION}" \
+    && /usr/local/openresty/luajit/bin/luarocks install lpeg "${RESTY_LPEG_VERSION}" \
+    && /usr/local/openresty/luajit/bin/luarocks install lua-resty-ldap "${RESTY_LUA_RESTY_LDAP_VERSION}" \
     && lrucache_version="$(/usr/local/openresty/bin/resty -e 'print(assert(require("resty.lrucache")._VERSION))')" \
     && /usr/local/openresty/luajit/bin/luarocks config --scope=system rocks_provided.lua-resty-lrucache "${lrucache_version}-1" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-session "${RESTY_LUA_RESTY_SESSION_VERSION}" \
