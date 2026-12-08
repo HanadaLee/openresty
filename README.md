@@ -67,12 +67,26 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
     - [Conditional upstream directives](#conditional-upstream-directives)
     - [Support for inheritance in "proxy\_set\_header" and its friends](#support-for-inheritance-in-proxy_set_header-and-its-friends)
     - [Enhancement of upstream cookie handler](#enhancement-of-upstream-cookie-handler)
+      - [proxy\_cookie\_value](#proxy_cookie_value)
+      - [proxy\_cookie\_max\_age](#proxy_cookie_max_age)
+      - [proxy\_hide\_cookie](#proxy_hide_cookie)
+      - [proxy\_cache\_hide\_cookies](#proxy_cache_hide_cookies)
     - [proxy\_cache\_lock\_early\_read](#proxy_cache_lock_early_read)
     - [proxy\_cache\_lock\_expired](#proxy_cache_lock_expired)
     - [proxy\_cache\_lock\_poll\_interval](#proxy_cache_lock_poll_interval)
     - [proxy\_cache\_methods](#proxy_cache_methods)
     - [Persistent cache zones](#persistent-cache-zones)
     - [Enhancement of upstream cache control](#enhancement-of-upstream-cache-control)
+      - [proxy\_ignore\_cache\_control](#proxy_ignore_cache_control)
+      - [proxy\_ignore\_headers](#proxy_ignore_headers)
+      - [proxy\_cache\_min\_age](#proxy_cache_min_age)
+      - [proxy\_cache\_stale\_if\_error](#proxy_cache_stale_if_error)
+      - [proxy\_cache\_stale\_while\_revalidate](#proxy_cache_stale_while_revalidate)
+      - [proxy\_cache\_types](#proxy_cache_types)
+      - [proxy\_cache\_valid](#proxy_cache_valid)
+      - [proxy\_cache\_vary](#proxy_cache_vary)
+      - [proxy\_cache\_min\_length](#proxy_cache_min_length)
+      - [proxy\_cache\_max\_length](#proxy_cache_max_length)
   - [ngx\_http\_upstream\_module](#ngx_http_upstream_module)
     - [Upstream errors](#upstream-errors)
   - [ngx\_http\_realip\_module](#ngx_http_realip_module)
@@ -1125,7 +1139,7 @@ grpc_method POST;
 
 ### Conditional upstream directives
 
-The upstream directives listed below support conditional configuration through `when` with `ngx_expr_module`. Refer to the linked nginx documentation for the original behavior of native directives. Conditional configuration does not change a directive's syntax or default value.
+The upstream directives listed below support conditional configuration through `when` with `ngx_expr_module`. Conditional configuration does not change a directive's syntax or default value.
 
 For directives that select one effective value, declarations are evaluated in configuration order: the first unconditional declaration or declaration with a matching condition wins. A conditional declaration does not take precedence merely because it has a condition, so put conditional cases before an unconditional fallback.
 
@@ -1159,27 +1173,27 @@ The supported directives are listed explicitly below.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [proxy_buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) | — | [fastcgi_buffering](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_buffering) | [scgi_buffering](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_buffering) | [uwsgi_buffering](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_buffering) | — | — | — |
 | [proxy_cache_background_update](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_background_update) | — | [fastcgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_background_update) | [scgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_background_update) | [uwsgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_background_update) | — | — | — |
-| `proxy_cache_hide_cookies` | — | `fastcgi_cache_hide_cookies` | `scgi_cache_hide_cookies` | `uwsgi_cache_hide_cookies` | — | — | — |
+| [proxy_cache_hide_cookies](#proxy_cache_hide_cookies) | — | [fastcgi_cache_hide_cookies](#proxy_cache_hide_cookies) | [scgi_cache_hide_cookies](#proxy_cache_hide_cookies) | [uwsgi_cache_hide_cookies](#proxy_cache_hide_cookies) | — | — | — |
 | [proxy_cache_lock](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock) | — | [fastcgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock) | [scgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock) | [uwsgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock) | — | — | — |
 | [proxy_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_age) | — | [fastcgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_age) | [scgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_age) | [uwsgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_age) | — | — | — |
 | [proxy_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_timeout) | — | [fastcgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_timeout) | [scgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_timeout) | [uwsgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_timeout) | — | — | — |
-| `proxy_cache_max_length` | — | `fastcgi_cache_max_length` | `scgi_cache_max_length` | `uwsgi_cache_max_length` | — | — | — |
+| [proxy_cache_max_length](#proxy_cache_max_length) | — | [fastcgi_cache_max_length](#proxy_cache_max_length) | [scgi_cache_max_length](#proxy_cache_max_length) | [uwsgi_cache_max_length](#proxy_cache_max_length) | — | — | — |
 | [proxy_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_max_range_offset) | — | [fastcgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_max_range_offset) | [scgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_max_range_offset) | [uwsgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_max_range_offset) | — | — | — |
 | [proxy_cache_methods](#proxy_cache_methods) | — | [fastcgi_cache_methods](#proxy_cache_methods) | [scgi_cache_methods](#proxy_cache_methods) | [uwsgi_cache_methods](#proxy_cache_methods) | — | — | — |
-| `proxy_cache_min_length` | — | `fastcgi_cache_min_length` | `scgi_cache_min_length` | `uwsgi_cache_min_length` | — | — | — |
+| [proxy_cache_min_length](#proxy_cache_min_length) | — | [fastcgi_cache_min_length](#proxy_cache_min_length) | [scgi_cache_min_length](#proxy_cache_min_length) | [uwsgi_cache_min_length](#proxy_cache_min_length) | — | — | — |
 | [proxy_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_min_uses) | — | [fastcgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_min_uses) | [scgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_min_uses) | [uwsgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_min_uses) | — | — | — |
 | [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) | — | [fastcgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_use_stale) | [scgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_use_stale) | [uwsgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_use_stale) | — | — | — |
-| `proxy_cache_vary` | — | `fastcgi_cache_vary` | `scgi_cache_vary` | `uwsgi_cache_vary` | — | — | — |
+| [proxy_cache_vary](#proxy_cache_vary) | — | [fastcgi_cache_vary](#proxy_cache_vary) | [scgi_cache_vary](#proxy_cache_vary) | [uwsgi_cache_vary](#proxy_cache_vary) | — | — | — |
 | [proxy_connect_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_connect_timeout) | [proxy_connect_timeout](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_connect_timeout) | [fastcgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_connect_timeout) | [scgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_connect_timeout) | [uwsgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_connect_timeout) | [grpc_connect_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_connect_timeout) | [memcached_connect_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_connect_timeout) | [tunnel_connect_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_connect_timeout) |
 | — | [proxy_timeout](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_timeout) | — | — | — | — | — | — |
 | [proxy_cookie_domain](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_domain) | — | — | — | — | — | — | — |
 | [proxy_cookie_flags](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_flags) | — | — | — | — | — | — | — |
-| `proxy_cookie_max_age` | — | — | — | — | — | — | — |
+| [proxy_cookie_max_age](#proxy_cookie_max_age) | — | — | — | — | — | — | — |
 | [proxy_cookie_path](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_path) | — | — | — | — | — | — | — |
-| `proxy_cookie_value` | — | — | — | — | — | — | — |
+| [proxy_cookie_value](#proxy_cookie_value) | — | — | — | — | — | — | — |
 | [proxy_force_ranges](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_force_ranges) | — | [fastcgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_force_ranges) | [scgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_force_ranges) | [uwsgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_force_ranges) | — | — | — |
-| `proxy_hide_cookie` | — | `fastcgi_hide_cookie` | `scgi_hide_cookie` | `uwsgi_hide_cookie` | — | — | — |
-| `proxy_ignore_cache_control` | — | `fastcgi_ignore_cache_control` | `scgi_ignore_cache_control` | `uwsgi_ignore_cache_control` | — | — | — |
+| [proxy_hide_cookie](#proxy_hide_cookie) | — | [fastcgi_hide_cookie](#proxy_hide_cookie) | [scgi_hide_cookie](#proxy_hide_cookie) | [uwsgi_hide_cookie](#proxy_hide_cookie) | — | — | — |
+| [proxy_ignore_cache_control](#proxy_ignore_cache_control) | — | [fastcgi_ignore_cache_control](#proxy_ignore_cache_control) | [scgi_ignore_cache_control](#proxy_ignore_cache_control) | [uwsgi_ignore_cache_control](#proxy_ignore_cache_control) | — | — | — |
 | [proxy_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_client_abort) | — | [fastcgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_client_abort) | [scgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_client_abort) | [uwsgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_client_abort) | — | — | — |
 | [proxy_ignore_headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_headers) | — | [fastcgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_headers) | [scgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_headers) | [uwsgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_headers) | [grpc_ignore_headers](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ignore_headers) | — | — |
 | [proxy_limit_rate](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_limit_rate) | — | [fastcgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_limit_rate) | [scgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_limit_rate) | [uwsgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_limit_rate) | — | — | — |
@@ -1192,7 +1206,7 @@ The supported directives are listed explicitly below.
 | [proxy_request_buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_request_buffering) | — | [fastcgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_request_buffering) | [scgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_request_buffering) | [uwsgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_request_buffering) | — | — | — |
 | [proxy_send_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_send_timeout) | — | [fastcgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_send_timeout) | [scgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_send_timeout) | [uwsgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_send_timeout) | [grpc_send_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_send_timeout) | [memcached_send_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_send_timeout) | [tunnel_send_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_send_timeout) |
 | [proxy_http_version](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_http_version) | — | — | — | — | — | — | — |
-| [proxy_method](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_method) | — | — | — | — | `grpc_method` | — | — |
+| [proxy_method](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_method) | — | — | — | — | [grpc_method](#grpc-upstream-method) | — | — |
 | [proxy_redirect](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_redirect) | — | — | — | — | — | — | — |
 | [proxy_ssl_name](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_name) | [proxy_ssl_name](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_name) | — | — | [uwsgi_ssl_name](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_name) | [grpc_ssl_name](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_name) | — | — |
 | [proxy_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_server_name) | [proxy_ssl_server_name](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_server_name) | — | — | [uwsgi_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_server_name) | [grpc_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_server_name) | — | — |
@@ -1227,6 +1241,8 @@ Allows the merge inheritance of fastcgi_param in receiving contexts.
 
 Refer to [proxy_cookie_domain](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_domain), [proxy_cookie_flags](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_flags), and [proxy_cookie_path](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_path) for the original directive behavior. The directives below add cookie value and expiration rewriting.
 
+#### proxy_cookie_value
+
 * **Syntax:** *proxy_cookie_value off;*
 
 * **Syntax:** *proxy_cookie_value cookie value replacement;*
@@ -1257,6 +1273,8 @@ mismatch continues to the next rule; a successful rewrite is not processed
 again by subsequent rules. The `off` parameter cancels rules inherited from
 the previous configuration level.
 
+#### proxy_cookie_max_age
+
 * **Syntax:** *proxy_cookie_max_age off;*
 
 * **Syntax:** *proxy_cookie_max_age cookie time;*
@@ -1280,6 +1298,8 @@ The cookie directives above, as well as the native proxy cookie directives, supp
 
 This bundle also adds controls for hiding upstream cookies by name and suppressing cached `Set-Cookie` fields.
 
+#### proxy_hide_cookie
+
 * **Syntax:** *proxy_hide_cookie cookie;*
 
 * **Default:** *-*
@@ -1296,6 +1316,8 @@ cookie name mismatch does not cause a fallback to the previous level.
 See also the [proxy_hide_header](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_hide_header) directive.
 
 > fastcgi_hide_cookie, scgi_hide_cookie and uwsgi_hide_cookie directives are also available.
+
+#### proxy_cache_hide_cookies
 
 * **Syntax:** *proxy_cache_hide_cookies on | off;*
 
@@ -1391,6 +1413,8 @@ This bundle extends nginx’s upstream caching behavior as follows:
 * `no-cache`, `s-maxage`, `must-revalidate`, and `proxy-revalidate` require revalidation before a stale response can be reused.
 * `no-store` and `private` prevent storage unless the corresponding directive is ignored.
 
+#### proxy_ignore_cache_control
+
 * **Syntax:** *proxy_ignore_cache_control field ...;*
 
 * **Default:** *-*
@@ -1400,6 +1424,8 @@ This bundle extends nginx’s upstream caching behavior as follows:
 Ignores the specified directives in `CDN-Cache-Control` or `Cache-Control`: `no-cache`, `no-store`, `private`, `max-age`, `s-maxage`, `stale-while-revalidate`, `stale-if-error`, `must-revalidate`, or `proxy-revalidate`. To ignore an entire header, use `proxy_ignore_headers`.
 
 > fastcgi_ignore_cache_control, scgi_ignore_cache_control and uwsgi_ignore_cache_control directives are also available.
+
+#### proxy_ignore_headers
 
 * **Syntax:** *proxy_ignore_headers field ...;*
 
@@ -1413,6 +1439,8 @@ The directive also accepts `CDN-Cache-Control` and `Pragma`.
 
 > fastcgi_ignore_headers, scgi_ignore_headers and uwsgi_ignore_headers directives are also available.
 
+#### proxy_cache_min_age
+
 * **Syntax:** *proxy_cache_min_age time;*
 
 * **Default:** *proxy_cache_min_age 0s;*
@@ -1422,6 +1450,8 @@ The directive also accepts `CDN-Cache-Control` and `Pragma`.
 Sets the minimum lifetime for a positive `max-age` or `s-maxage` in `CDN-Cache-Control` or `Cache-Control`. The response header is passed unchanged. The `time` parameter can contain variables.
 
 > fastcgi_cache_min_age, scgi_cache_min_age and uwsgi_cache_min_age directives are also available.
+
+#### proxy_cache_stale_if_error
 
 * **Syntax:** *proxy_cache_stale_if_error time;*
 
@@ -1433,6 +1463,8 @@ Sets the default `stale-if-error` interval. During this interval a stale respons
 
 > fastcgi_cache_stale_if_error, scgi_cache_stale_if_error and uwsgi_cache_stale_if_error directives are also available.
 
+#### proxy_cache_stale_while_revalidate
+
 * **Syntax:** *proxy_cache_stale_while_revalidate time;*
 
 * **Default:** *proxy_cache_stale_while_revalidate 0s;*
@@ -1442,6 +1474,8 @@ Sets the default `stale-if-error` interval. During this interval a stale respons
 Sets the default `stale-while-revalidate` interval. During this interval a stale response may be served while it is being updated. The parameters of [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) take precedence. The `time` parameter can contain variables.
 
 > fastcgi_cache_stale_while_revalidate, scgi_cache_stale_while_revalidate and uwsgi_cache_stale_while_revalidate directives are also available.
+
+#### proxy_cache_types
 
 * **Syntax:** *proxy_cache_types mime-type ...;*
 
@@ -1453,6 +1487,8 @@ Enables upstream cache with the specified MIME types in addition to “text/html
 
 > fastcgi_cache_types, scgi_cache_types and uwsgi_cache_types directives are also available.
 
+#### proxy_cache_valid
+
 * **Syntax:** *proxy_cache_valid [code ...] time;*
 
 * **Default:** *-*
@@ -1462,6 +1498,8 @@ Enables upstream cache with the specified MIME types in addition to “text/html
 Refer to [proxy_cache_valid](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_valid) for the original directive behavior.
 
 The `time` parameter can contain variables.
+
+#### proxy_cache_vary
 
 * **Syntax:** *proxy_cache_vary on | off | string;*
 
@@ -1487,6 +1525,8 @@ Note that this directive only affects upstream cache, not the response headers s
 
 > fastcgi_cache_vary, scgi_cache_vary and uwsgi_cache_vary directives are also available.
 
+#### proxy_cache_min_length
+
 * **Syntax:** *proxy_cache_min_length size;*
 
 * **Default:** *proxy_cache_min_length 0;*
@@ -1496,6 +1536,8 @@ Note that this directive only affects upstream cache, not the response headers s
 Specifies the minimum response length that can be cached. Only the size of Content-Length header is checked. This directive will be ignored for chunked responses or responses with neither Content-Length header nor Transfer-Encoding header.
 
 > fastcgi_cache_min_length, scgi_cache_min_length, uwsgi_cache_min_length directives are also available.
+
+#### proxy_cache_max_length
 
 * **Syntax:** *proxy_cache_max_length size;*
 
