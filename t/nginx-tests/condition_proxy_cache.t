@@ -20,7 +20,7 @@ select STDERR; $| = 1;
 select STDOUT; $| = 1;
 
 my $t = Test::Nginx->new()->has(qw/http proxy cache ngx_expr_module/)
-	->plan(36);
+	->plan(40);
 
 $t->write_file_expand('nginx.conf', <<'EOF');
 
@@ -60,7 +60,7 @@ http {
             add_header X-Cache $upstream_cache_status always;
 
             when methods {
-                proxy_cache_methods POST;
+                proxy_cache_methods POST PROPFIND;
             }
         }
 
@@ -272,14 +272,17 @@ $t->run();
 
 ###############################################################################
 
-like(post('/methods/on', methods => 1), qr/^X-Cache: MISS\x0d?$/mi,
-	'proxy_cache_methods condition miss');
-like(post('/methods/on', methods => 1), qr/^X-Cache: HIT\x0d?$/mi,
-	'proxy_cache_methods condition hit');
-unlike(post('/methods/off'), qr/^X-Cache:/mi,
-	'proxy_cache_methods default first');
-unlike(post('/methods/off'), qr/^X-Cache:/mi,
-	'proxy_cache_methods default second');
+for my $method (qw/POST PROPFIND/) {
+	my $uri = "/methods/$method";
+	for my $status (qw/MISS HIT/) {
+		like(request($uri, method => $method, methods => 1),
+			qr/^X-Cache: $status\r?$/mi, "conditional $method $status");
+	}
+	for (1 .. 2) {
+		unlike(request($uri, method => $method), qr/^X-Cache:/mi,
+			"unmatched $method bypasses the warmed cache");
+	}
+}
 
 like(range('/range/off', 'bytes=1-'), qr/^X-Range: bytes=1-\x0d?$/mi,
 	'proxy_cache_max_range_offset default');
@@ -379,11 +382,6 @@ like(request('/ignore-control/condition', ignore_control => 1),
 pass('all non-lock proxy cache directives accepted in when');
 
 ###############################################################################
-
-sub post {
-	my ($uri, %headers) = @_;
-	return request($uri, %headers, method => 'POST');
-}
 
 sub range {
 	my ($uri, $value, %headers) = @_;

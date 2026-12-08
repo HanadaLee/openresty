@@ -70,6 +70,7 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
     - [proxy\_cache\_lock\_early\_read](#proxy_cache_lock_early_read)
     - [proxy\_cache\_lock\_expired](#proxy_cache_lock_expired)
     - [proxy\_cache\_lock\_poll\_interval](#proxy_cache_lock_poll_interval)
+    - [proxy\_cache\_methods](#proxy_cache_methods)
     - [Persistent cache zones](#persistent-cache-zones)
     - [Enhancement of upstream cache control](#enhancement-of-upstream-cache-control)
   - [ngx\_http\_upstream\_module](#ngx_http_upstream_module)
@@ -1164,7 +1165,7 @@ The supported directives are listed explicitly below.
 | [proxy_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_timeout) | — | [fastcgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_timeout) | [scgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_timeout) | [uwsgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_timeout) | — | — | — |
 | `proxy_cache_max_length` | — | `fastcgi_cache_max_length` | `scgi_cache_max_length` | `uwsgi_cache_max_length` | — | — | — |
 | [proxy_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_max_range_offset) | — | [fastcgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_max_range_offset) | [scgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_max_range_offset) | [uwsgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_max_range_offset) | — | — | — |
-| [proxy_cache_methods](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_methods) | — | [fastcgi_cache_methods](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_methods) | [scgi_cache_methods](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_methods) | [uwsgi_cache_methods](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_methods) | — | — | — |
+| [proxy_cache_methods](#proxy_cache_methods) | — | [fastcgi_cache_methods](#proxy_cache_methods) | [scgi_cache_methods](#proxy_cache_methods) | [uwsgi_cache_methods](#proxy_cache_methods) | — | — | — |
 | `proxy_cache_min_length` | — | `fastcgi_cache_min_length` | `scgi_cache_min_length` | `uwsgi_cache_min_length` | — | — | — |
 | [proxy_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_min_uses) | — | [fastcgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_min_uses) | [scgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_min_uses) | [uwsgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_min_uses) | — | — | — |
 | [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) | — | [fastcgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_use_stale) | [scgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_use_stale) | [uwsgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_use_stale) | — | — | — |
@@ -1345,6 +1346,20 @@ Based on a [patch by Elliot Thomas](https://mailman.nginx.org/pipermail/nginx-de
 Sets the maximum interval between checks of a cache lock or an in-progress cache file. The interval must be greater than zero. When early readers share a timer, the shortest interval applies.
 
 Based on a [proposal by Nejc Lovrencic](https://mailman.nginx.org/pipermail/nginx-devel/2024-March/XZ77NIM4V27W44Z75PRHCR6OA56SYOFT.html).
+
+### proxy_cache_methods
+
+* **Syntax:** `proxy_cache_methods method ...;`
+
+* **Default:** `proxy_cache_methods GET HEAD;`
+
+* **Context:** `http`, `server`, `location`, `when`
+
+Specifies which request methods allow a response to be cached. Supported methods are `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `MKCOL`, `COPY`, `MOVE`, `OPTIONS`, `PROPFIND`, `PROPPATCH`, `LOCK`, `UNLOCK`, and `PATCH`. `GET` and `HEAD` methods are always added to the list, though it is recommended to specify them explicitly.
+
+A cache hit skips the upstream operation. Enable additional methods only where this is intended. If the response depends on the method or request body, the cache key must distinguish those requests.
+
+> fastcgi_cache_methods, scgi_cache_methods, and uwsgi_cache_methods use the same syntax, defaults, and contexts.
 
 ### Persistent cache zones
 

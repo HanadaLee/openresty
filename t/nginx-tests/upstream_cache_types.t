@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 
-# Tests for upstream cache MIME type defaults, inheritance and overrides.
+# Tests for upstream cache MIME type selection and cacheable request methods.
 
 ###############################################################################
 
@@ -23,6 +23,7 @@ select STDOUT; $| = 1;
 my $t = Test::Nginx->new()->has(qw/http proxy fastcgi scgi uwsgi cache rewrite/);
 my @modules = qw/proxy fastcgi scgi uwsgi/;
 my %ports = (proxy => 8081, fastcgi => 8082, scgi => 8083, uwsgi => 8084);
+my @methods = qw/POST PUT DELETE MKCOL COPY MOVE OPTIONS PROPFIND PROPPATCH LOCK UNLOCK PATCH/;
 my %types = (
 	html => 'text/html',
 	json => 'application/json',
@@ -50,7 +51,8 @@ my @cases = (
 	[ 'any', '*', 'restricted' ]
 );
 
-$t->plan(2 * @modules * @cases * @types * 4 + 4);
+$t->plan(2 * @modules * @cases * @types * 4 + 4
+	+ 2 * @modules * (2 + @methods));
 
 for my $module (@modules) {
 	my $port = port($ports{$module});
@@ -76,6 +78,11 @@ for my $phase (qw/default restricted/) {
 				. "${module}_param TEST_TYPE \$arg_type;";
 		$pass .= "\nscgi_param SCGI 1;" if $module eq 'scgi';
 		$t->write_file_expand("$module.inc", $pass);
+
+		for my $method (@methods) {
+			$locations .= "location = /$module/methods/$method { "
+				. "${module}_cache_methods $method; include $module.inc; }\n";
+		}
 
 		$locations .= <<EOF;
 location /$module/default { include $module.inc; }
@@ -145,6 +152,27 @@ EOF
 
 	$t->run();
 	for my $module (@modules) {
+		if ($phase eq 'default') {
+			for my $method (qw/GET HEAD/, @methods) {
+				for my $path (qw/default methods/) {
+					my $selected = $method eq 'GET' || $method eq 'HEAD' ? 'PUT' : $method;
+					my $uri = $path eq 'methods' ? "/$module/methods/$selected" : "/$module/default";
+					$uri .= "?type=html&method=$method";
+					my $cached = $path eq 'methods' || $method eq 'GET' || $method eq 'HEAD';
+					my @results;
+					for (1 .. 2) {
+						my $res = http("$method $uri HTTP/1.0\r\nHost: default\r\n"
+							. "Content-Length: 0\r\n\r\n");
+						my ($status) = $res =~ m!^HTTP/1\.[01] (\d+)!;
+						my ($cache) = $res =~ /^X-Cache: (\w+)\r?$/mi;
+						push @results, join(':', $status // '', $cache // '-');
+					}
+					is_deeply(\@results, $cached ? [qw/200:MISS 200:HIT/]
+						: [qw/200:- 200:-/], "$module $path $method");
+				}
+			}
+		}
+
 		for my $case (@cases) {
 			my ($path, $policy, $host) = @$case;
 			$policy //= $phase eq 'default' ? '*' : 'json';
