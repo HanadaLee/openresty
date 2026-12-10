@@ -1,0 +1,76 @@
+--- a/config
++++ b/config
+@@ -518,6 +518,10 @@
+ 
+ # ----------------------------------------
+ 
++if [ "$HTTP_PROXY" = NO ]; then
++    have=HAVE_LUA_PROXY_SSL . auto/nohave
++fi
++
+ USE_MD5=YES
+ USE_SHA1=YES
+ 
+--- a/src/ngx_http_lua_common.h
++++ b/src/ngx_http_lua_common.h
+@@ -29,7 +29,7 @@
+ /* introduce OPENSSL_IS_BORINGSSL and LIBRESSL_VERSION_NUMBER */
+ #include <openssl/ssl.h>
+ 
+-#ifdef HAVE_PROXY_SSL_PATCH
++#if (defined(HAVE_PROXY_SSL_PATCH) && !defined(HAVE_LUA_PROXY_SSL))
+ 
+ #if defined(LIBRESSL_VERSION_NUMBER)
+ #define HAVE_LUA_PROXY_SSL  0
+--- a/src/ngx_http_lua_module.c
++++ b/src/ngx_http_lua_module.c
+@@ -37,6 +37,10 @@
+ #include "ngx_http_lua_proxy_ssl_certby.h"
+ #include "ngx_http_lua_proxy_ssl_verifyby.h"
+ 
++#if (NGX_EXT && HAVE_LUA_PROXY_SSL)
++#include <ngx_http_proxy_module.h>
++#endif
++
+ #include "ngx_http_lua_headers.h"
+ #include "ngx_http_lua_headers_out.h"
+ #if !(NGX_WIN32)
+@@ -878,6 +882,26 @@
+ };
+ 
+ 
++#if (NGX_EXT && HAVE_LUA_PROXY_SSL)
++
++static ngx_int_t
++ngx_http_lua_proxy_reuse_allowed(ngx_http_request_t *r)
++{
++    ngx_http_lua_loc_conf_t  *llcf;
++
++    if (!r->upstream->ssl) {
++        return 1;
++    }
++
++    llcf = ngx_http_get_module_loc_conf(r, ngx_http_lua_module);
++
++    return llcf->proxy_ssl_cert_handler == NULL
++           && llcf->proxy_ssl_verify_handler == NULL;
++}
++
++#endif
++
++
+ static ngx_int_t
+ ngx_http_lua_init(ngx_conf_t *cf)
+ {
+@@ -894,6 +918,11 @@
+     if (ngx_process == NGX_PROCESS_SIGNALLER || ngx_test_config) {
+         return NGX_OK;
+     }
++
++#if (NGX_EXT && HAVE_LUA_PROXY_SSL)
++    ngx_http_proxy_dynamic_set_reuse_check(cf,
++                                           ngx_http_lua_proxy_reuse_allowed);
++#endif
+ 
+     lmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_lua_module);
+ 

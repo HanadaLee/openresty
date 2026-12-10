@@ -790,6 +790,7 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-async_fs_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-http_client_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-balancer_ssl_session_0.10.32rc8+.patch \
+    && patch --batch --forward -p1 < /build/patches/ngx_http_lua_module-dynamic_peer_tls_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-cosocket_getbytes_0.10.32rc8+.patch \
     && cd "${NGINX_DIR}" \
     && echo "patching nginx-${RESTY_NGINX_VERSION} for ngx_http_upstream_log_module" \

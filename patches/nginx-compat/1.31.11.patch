@@ -361,7 +361,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
          return;
      }
  
-@@ -2589,15 +2567,7 @@
+@@ -2598,15 +2576,7 @@
      if (rc == NGX_AGAIN) {
  
          if (!c->write->timer_set) {
@@ -377,7 +377,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
          }
  
          c->ssl->handler = ngx_http_upstream_ssl_handshake_handler;
-@@ -3020,15 +2990,7 @@
+@@ -3080,15 +3050,7 @@
  
      if (rc == NGX_AGAIN) {
          if (!c->write->ready || u->request_body_blocked) {
@@ -393,7 +393,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
  
          } else if (c->write->timer_set) {
              ngx_del_timer(c->write);
-@@ -3099,15 +3061,7 @@
+@@ -3159,15 +3121,7 @@
              return;
          }
  
@@ -409,7 +409,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
  
          if (c->read->ready) {
              ngx_http_upstream_process_header(r, u);
-@@ -4763,15 +4717,7 @@
+@@ -4823,15 +4777,7 @@
          p->cyclic_temp_file = 0;
      }
  
@@ -425,7 +425,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
      p->send_timeout = clcf->send_timeout;
      p->send_lowat = clcf->send_lowat;
  
-@@ -5043,15 +4989,7 @@
+@@ -5103,15 +5049,7 @@
      }
  
      if (upstream->write->active && !upstream->write->ready) {
@@ -441,7 +441,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
  
      } else if (upstream->write->timer_set) {
          ngx_del_timer(upstream->write);
-@@ -5070,15 +5008,7 @@
+@@ -5130,15 +5068,7 @@
      }
  
      if (upstream->read->active && !upstream->read->ready) {
@@ -457,7 +457,7 @@ diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
  
      } else if (upstream->read->timer_set) {
          ngx_del_timer(upstream->read);
-@@ -5303,15 +5233,7 @@
+@@ -5363,15 +5293,7 @@
      }
  
      if (upstream->read->active && !upstream->read->ready) {

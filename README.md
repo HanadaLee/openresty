@@ -60,6 +60,12 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
   - [ngx\_http\_sub\_filter\_module](#ngx_http_sub_filter_module)
     - [Conditional sub\_filter](#conditional-sub_filter)
   - [ngx\_http\_proxy\_module and related modules](#ngx_http_proxy_module-and-related-modules)
+    - [Keepalive for dynamic upstreams](#keepalive-for-dynamic-upstreams)
+      - [proxy\_dynamic\_keepalive](#proxy_dynamic_keepalive)
+      - [proxy\_dynamic\_keepalive\_requests](#proxy_dynamic_keepalive_requests)
+      - [proxy\_dynamic\_keepalive\_time](#proxy_dynamic_keepalive_time)
+      - [proxy\_dynamic\_keepalive\_timeout](#proxy_dynamic_keepalive_timeout)
+    - [proxy\_ssl\_session\_reuse](#proxy_ssl_session_reuse)
     - [proxy\_ssl\_certificate\_load](#proxy_ssl_certificate_load)
     - [gRPC upstream request header variables](#grpc-upstream-request-header-variables)
     - [gRPC upstream URI](#grpc-upstream-uri)
@@ -1041,6 +1047,64 @@ The previous configuration level is used when the current level has no pairs or 
 [Back to TOC](#table-of-contents)
 
 ## ngx_http_proxy_module and related modules
+
+### Keepalive for dynamic upstreams
+
+Each worker can reuse idle HTTP/1.1 connections for dynamically resolved `proxy_pass` targets. Targets that match a configured `upstream` group use that group's own connection settings.
+
+#### proxy_dynamic_keepalive
+
+* **Syntax:** `proxy_dynamic_keepalive number;`
+
+* **Default:** `proxy_dynamic_keepalive 0;`
+
+* **Context:** `http`
+
+Sets the maximum number of idle connections each worker keeps across all dynamic targets. A value of `0` disables both the connection cache and [TLS session resumption](#proxy_ssl_session_reuse) for these targets.
+
+#### proxy_dynamic_keepalive_requests
+
+* **Syntax:** `proxy_dynamic_keepalive_requests number;`
+
+* **Default:** `proxy_dynamic_keepalive_requests 1000;`
+
+* **Context:** `http`, `server`, `location`
+
+Sets the maximum number of requests per upstream connection. With `0` or `1`, each request opens a new connection and closes it after use. With `2` or more, a connection can be reused until it reaches the limit for the current location. The setting is inherited unless overridden.
+
+#### proxy_dynamic_keepalive_time
+
+* **Syntax:** `proxy_dynamic_keepalive_time time;`
+
+* **Default:** `proxy_dynamic_keepalive_time 1h;`
+
+* **Context:** `http`
+
+Limits how long an upstream connection can be reused, measured from when it was opened.
+
+#### proxy_dynamic_keepalive_timeout
+
+* **Syntax:** `proxy_dynamic_keepalive_timeout time;`
+
+* **Default:** `proxy_dynamic_keepalive_timeout 60s;`
+
+* **Context:** `http`
+
+Sets how long an unused upstream connection can remain in the cache.
+
+### proxy_ssl_session_reuse
+
+* **Syntax:** `proxy_ssl_session_reuse on | off;`
+
+* **Default:** `proxy_ssl_session_reuse on;`
+
+* **Context:** `http`, `server`, `location`
+
+Controls whether a new connection to an HTTPS upstream can resume a TLS session. An already open connection needs no handshake and can still be reused when this directive is `off`.
+
+For dynamically resolved HTTP/1.1 `proxy_pass` targets, each worker caches TLS sessions only when [`proxy_dynamic_keepalive`](#proxy_dynamic_keepalive) is nonzero.
+
+Sessions are shared only when the TLS context, peer and local addresses, SNI, upstream TLS name and offered ALPN match. Connections using an upstream client certificate or a Lua upstream certificate or verification callback perform a full handshake.
 
 ### proxy_ssl_certificate_load
 
