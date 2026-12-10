@@ -1,8 +1,9 @@
-# Derived from upstream util/ver and the optional nginx overlay.
-ARG RESTY_VERSION
-ARG RESTY_NGINX_OVERRIDE="1.31.10"
-ARG RESTY_RELEASE="406"
-ARG RESTY_COMMIT="fd029bbd07cd4bcf0a152c002063a631db4dfeb7"
+# The selected nginx version is built using OpenResty's nginx source packaging pipeline.
+ARG RESTY_NGINX_VERSION="1.31.11"
+ARG RESTY_MAJOR_VERSION=1
+ARG RESTY_RELEASE_VERSION=407
+ARG RESTY_VERSION="${RESTY_NGINX_VERSION}.${RESTY_MAJOR_VERSION}.${RESTY_RELEASE_VERSION}"
+ARG RESTY_COMMIT="290d8745a6d05dc55ec571e9c4552fa0aeb18021"
 ARG RESTY_J="4"
 ARG RESTY_IMAGE_BASE="debian"
 ARG RESTY_IMAGE_TAG="trixie-slim"
@@ -139,12 +140,14 @@ FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS openresty-b
 ARG RESTY_GIT_MIRROR
 ARG RESTY_REPOSITORY
 ARG RESTY_COMMIT
-ARG RESTY_NGINX_OVERRIDE
+ARG RESTY_NGINX_VERSION
+ARG RESTY_MAJOR_VERSION
+ARG RESTY_RELEASE_VERSION
+ARG RESTY_VERSION
 ARG RESTY_J
 
 COPY util/rewrite-openresty-archives.sh /usr/local/bin/rewrite-openresty-archives
-COPY util/nginx-overlay.sh /usr/local/bin/nginx-overlay
-COPY patches/nginx-overlay/ /nginx-overlay/
+COPY util/prepare-nginx-source.sh /usr/local/bin/prepare-nginx-source
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -168,18 +171,16 @@ RUN mkdir -p /build/openresty \
          /build/openresty/util/mirror-tarballs \
          "${RESTY_GIT_MIRROR}" \
     && cd /build/openresty \
-    && UPSTREAM_VERSION="$(./util/ver)" \
-    && OPENRESTY_DIR="openresty-${UPSTREAM_VERSION}" \
-    && MIRROR_JOBS="${RESTY_J}" make \
-    && RESTY_VERSION="$(bash /usr/local/bin/nginx-overlay apply \
-         "$OPENRESTY_DIR" "$UPSTREAM_VERSION" "$RESTY_NGINX_OVERRIDE" /nginx-overlay)" \
-    && if [ "$RESTY_VERSION" = "$UPSTREAM_VERSION" ]; then \
-         mv "$OPENRESTY_DIR.tar.gz" /openresty.tar.gz; \
-       else \
-         mv "$OPENRESTY_DIR" "openresty-${RESTY_VERSION}" \
-         && tar -czf /openresty.tar.gz "openresty-${RESTY_VERSION}"; \
-       fi \
-    && printf '%s\n' "${RESTY_VERSION}" > /openresty-version
+    && test "$RESTY_VERSION" = "${RESTY_NGINX_VERSION}.${RESTY_MAJOR_VERSION}.${RESTY_RELEASE_VERSION}" \
+    && git init /build/nginx \
+    && git -C /build/nginx fetch --depth=1 "https://${RESTY_GIT_MIRROR}/nginx/nginx.git" \
+         "refs/tags/release-${RESTY_NGINX_VERSION}:refs/tags/release-${RESTY_NGINX_VERSION}" \
+    && bash /usr/local/bin/prepare-nginx-source "$PWD" /build/nginx "$RESTY_NGINX_VERSION" "$RESTY_VERSION" \
+    && mkdir -p work \
+    && git clone --depth=1 "https://${RESTY_GIT_MIRROR}/nginx/nginx.org.git" work/nginx.org \
+    && MIRROR_SKIP_NGINX_DOCS_UPDATE=1 MIRROR_JOBS="${RESTY_J}" make \
+    && mv "openresty-${RESTY_VERSION}.tar.gz" /openresty.tar.gz \
+    && cp "work/nginx-${RESTY_NGINX_VERSION}.tar.gz" /nginx-source.tar.gz
 
 FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS openresty-build
 
@@ -188,7 +189,7 @@ ARG RESTY_GIT_RAW_MIRROR
 ARG RESTY_GIT_REPO
 ARG RESTY_COMMIT
 ARG RESTY_VERSION
-ARG RESTY_RELEASE
+ARG RESTY_NGINX_VERSION
 ARG RESTY_J
 ARG RESTY_LUAROCKS_VERSION
 ARG RESTY_LUA_RESTY_BALANCER_VERSION
@@ -444,15 +445,11 @@ ENV RUSTUP_HOME=/usr/local/rustup \
 COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
 COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
 COPY --from=openresty-bundle /openresty.tar.gz /build/openresty.tar.gz
-COPY --from=openresty-bundle /openresty-version /build/openresty-version
+COPY --from=openresty-bundle /nginx-source.tar.gz /build/nginx-source.tar.gz
 
-# Prepare the build environment and validate the generated OpenResty bundle.
-RUN BUNDLE_RESTY_VERSION="$(cat /build/openresty-version)" \
-    && test -n "${BUNDLE_RESTY_VERSION}" \
-    && { test -z "${RESTY_VERSION}" \
-         || test "${RESTY_VERSION}" = "${BUNDLE_RESTY_VERSION}"; } \
-    && test -n "${RESTY_RELEASE}" \
-    && groupmod -n nginx www-data \
+ENV NGINX_SOURCE="/build/openresty-${RESTY_VERSION}/build/nginx-${RESTY_NGINX_VERSION}"
+
+RUN groupmod -n nginx www-data \
     && usermod -l nginx www-data \
     && DEBIAN_FRONTEND=noninteractive apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -496,6 +493,7 @@ RUN BUNDLE_RESTY_VERSION="$(cat /build/openresty-version)" \
         libyaml-dev \
         meson \
         perl \
+        python3 \
         pkgconf \
         unzip \
         wget \
@@ -707,14 +705,12 @@ RUN cd /build/lib/vips-${RESTY_LIBVIPS_VERSION} \
     && cd /build/lualib/lua-resty-balancer \
     && make -j${RESTY_J}
 
+COPY util/apply-nginx-extensions.py /build/apply-nginx-extensions.py
 COPY patches /build/patches
 
 # Apply local patches and brand the release.
-RUN RESTY_VERSION="$(cat /build/openresty-version)" \
-    && test -n "${RESTY_VERSION}" \
-    && NGINX_VERSION="${RESTY_VERSION%.*}" \
-    && OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
-    && NGINX_DIR="${OPENRESTY_DIR}/bundle/nginx-${NGINX_VERSION}" \
+RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
+    && NGINX_DIR="${OPENRESTY_DIR}/bundle/nginx-${RESTY_NGINX_VERSION}" \
     && cd /build/modules/ngx_tcp_fingerprint_module \
     && echo 'patching ngx_tcp_fingerprint_module to remove RTT collection' \
     && patch --force -p1 < /build/patches/ngx_tcp_fingerprint_module-no-rtt_0.2.0+.patch \
@@ -753,14 +749,13 @@ RUN RESTY_VERSION="$(cat /build/openresty-version)" \
     && echo "patching ngx_http_lua_module for native ClientHello retry" \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-client_hello_retry_0.10.29rc1+.patch \
     && cd "${NGINX_DIR}" \
-    && echo "patching nginx-${NGINX_VERSION} ext" \
-    && NGINX_EXT_PATCH="/build/patches/nginx-ext_${NGINX_VERSION}+.patch" \
-    && if [ ! -f "$NGINX_EXT_PATCH" ]; then \
-         NGINX_EXT_PATCH=/build/patches/nginx-ext_1.31.9+.patch; \
-       fi \
-    && patch --force -p1 < "$NGINX_EXT_PATCH" \
+    && echo "patching nginx-${RESTY_NGINX_VERSION} ext" \
+    && python3 /build/apply-nginx-extensions.py "$PWD" /build/nginx-source.tar.gz \
+         "/build/patches/nginx-ext_${RESTY_NGINX_VERSION}+.patch" \
+         "/build/patches/nginx-compat/${RESTY_NGINX_VERSION}.patch" \
+         --source-checksum "/build/patches/nginx-compat/${RESTY_NGINX_VERSION}.sha256" \
     && patch --force -p1 < /build/patches/nginx-stream_proxy_ssl_alpn_1.31.9+.patch \
-    && echo "patching nginx-${NGINX_VERSION} for independent module core support" \
+    && echo "patching nginx-${RESTY_NGINX_VERSION} for independent module core support" \
     && patch --force -p1 < /build/modules/ngx_http_extra_variables_module/patches/nginx-1.31.8+.patch \
     && patch --force -p1 < /build/modules/ngx_stream_extra_variables_module/patches/nginx-1.31.8+.patch \
     && patch --force -p1 < /build/modules/ngx_http_ssl_strict_server_name_module/patches/nginx-1.31.8+.patch \
@@ -792,12 +787,12 @@ RUN RESTY_VERSION="$(cat /build/openresty-version)" \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-balancer_ssl_session_0.10.32rc8+.patch \
     && patch --force -p1 < /build/patches/ngx_http_lua_module-cosocket_getbytes_0.10.32rc8+.patch \
     && cd "${NGINX_DIR}" \
-    && echo "patching nginx-${NGINX_VERSION} for ngx_http_upstream_log_module" \
+    && echo "patching nginx-${RESTY_NGINX_VERSION} for ngx_http_upstream_log_module" \
     && patch --force -p1 < /build/modules/ngx_http_upstream_log_module/ngx_http_upstream_log_1.25.3+.patch \
-    && echo "patching nginx-${NGINX_VERSION} for ngx_ssl_fingerprint_module" \
+    && echo "patching nginx-${RESTY_NGINX_VERSION} for ngx_ssl_fingerprint_module" \
     && patch --force -p1 < /build/modules/ngx_ssl_fingerprint_module/patches/nginx-1.29.3+.patch \
-    && echo "resetting openresty release version" \
-    && sed -i "s/\(openresty\/.*\)\"/\1.${RESTY_RELEASE}\"/" src/core/nginx.h
+    && sed -i -E "s|^(#define NGINX_VER[[:space:]]+)\"openresty/\" NGINX_VERSION \"[.][0-9]+\"$|\1\"openresty/${RESTY_VERSION}\"|" src/core/nginx.h \
+    && test "$(awk '$2 == "NGINX_VER" { print $3 }' src/core/nginx.h)" = "\"openresty/${RESTY_VERSION}\""
 
 # Build the persistent cache index backend before configuring the nginx addon.
 ENV CACHE_PURGE_ROCKSDB_LIB_DIR=/build/cache-purge-backend
@@ -806,14 +801,12 @@ RUN cmake -S /build/modules/ngx_http_cache_purge_module \
     && cmake --build "${CACHE_PURGE_ROCKSDB_LIB_DIR}" --parallel "${RESTY_J}"
 
 # Configure and install OpenResty.
-RUN RESTY_VERSION="$(cat /build/openresty-version)" \
-    && NGINX_VERSION="${RESTY_VERSION%.*}" \
-    && OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
+RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && cd "${OPENRESTY_DIR}" \
     && eval ./configure -j${RESTY_J} ${RESTY_PATH_OPTIONS} ${RESTY_USER_OPTIONS} ${RESTY_DEBUG_OPTIONS} ${RESTY_CONFIG_OPTIONS} ${RESTY_CONFIG_DEPS} \
     && make -j${RESTY_J} \
     && make install \
-    && cat "${OPENRESTY_DIR}/build/nginx-${NGINX_VERSION}/objs/ngx_modules.c"
+    && cat "${OPENRESTY_DIR}/build/nginx-${RESTY_NGINX_VERSION}/objs/ngx_modules.c"
 
 # Assemble the OpenResty tree and install bundled Lua components.
 RUN mkdir -p /usr/local/openresty/share \
@@ -921,7 +914,7 @@ FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS runtime
 ARG RESTY_IMAGE_BASE
 ARG RESTY_IMAGE_TAG
 ARG RESTY_VERSION
-ARG RESTY_RELEASE
+ARG RESTY_RELEASE_VERSION
 
 RUN groupmod -n nginx www-data \
     && usermod -l nginx www-data \
@@ -973,7 +966,7 @@ LABEL maintainer="Hanada <im@hanada.info>"
 LABEL resty_image_base="${RESTY_IMAGE_BASE}"
 LABEL resty_image_tag="${RESTY_IMAGE_TAG}"
 LABEL resty_version="${RESTY_VERSION}"
-LABEL resty_release="${RESTY_RELEASE}"
+LABEL resty_release="${RESTY_RELEASE_VERSION}"
 
 WORKDIR /usr/local/openresty
 

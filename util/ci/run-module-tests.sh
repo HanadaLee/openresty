@@ -49,8 +49,6 @@ run_test_phase module-regressions docker run --rm --init \
         command -v weighttp
         perl -MCrypt::Misc -e '\''die "CryptX 0.067 or newer is required\n" if $Crypt::Misc::VERSION < 0.067'\''
 
-        resty_version="$(cat /build/openresty-version)"
-        export NGINX_SOURCE="/build/openresty-${resty_version}/build/nginx-${resty_version%.*}"
         export NGINX_BUILD_DIR="$NGINX_SOURCE/objs"
         /usr/local/openresty/sbin/nginx -V > /results/nginx-build.txt 2>&1
         sha256sum /usr/local/openresty/sbin/nginx > /results/nginx.sha256

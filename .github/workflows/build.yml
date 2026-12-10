@@ -3,12 +3,6 @@ name: Build and test images
 on:
   workflow_call:
     inputs:
-      resty_version:
-        required: true
-        type: string
-      resty_release:
-        required: true
-        type: string
       version:
         required: true
         type: string
@@ -55,8 +49,6 @@ jobs:
           push: false
           provenance: false
           build-args: |
-            RESTY_VERSION=${{ inputs.resty_version }}
-            RESTY_RELEASE=${{ inputs.resty_release }}
             RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
             RESTY_DEBUG_OPTIONS=--with-debug
           tags: openresty-c-test:${{ inputs.version }}-${{ matrix.suffix }}
@@ -92,8 +84,6 @@ jobs:
           push: false
           provenance: false
           build-args: |
-            RESTY_VERSION=${{ inputs.resty_version }}
-            RESTY_RELEASE=${{ inputs.resty_release }}
             RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
             RESTY_DEBUG_OPTIONS=--with-debug
           tags: openresty-patch-test:${{ inputs.version }}-${{ matrix.suffix }}
@@ -123,8 +113,6 @@ jobs:
           push: false
           provenance: false
           build-args: |
-            RESTY_VERSION=${{ inputs.resty_version }}
-            RESTY_RELEASE=${{ inputs.resty_release }}
             RESTY_RELEASE_FALLBACK=${{ env.RESTY_RELEASE_FALLBACK }}
           tags: |
             ${{ env.HARBOR_IMAGE }}:${{ inputs.version }}-${{ matrix.suffix }}
@@ -142,7 +130,7 @@ jobs:
       - name: Restore prior production cache state at different addresses
         shell: bash
         env:
-          PREVIOUS_IMAGE: ghcr.io/hanadalee/openresty:1.31.10.1.405
+          PREVIOUS_IMAGE: ghcr.io/hanadalee/openresty:1.31.10.1.406
           CANDIDATE_IMAGE: ${{ env.GHCR_IMAGE }}:${{ inputs.version }}-${{ matrix.suffix }}
         run: python3 t/ci/persistent-cache-upgrade.py "$PREVIOUS_IMAGE" "$CANDIDATE_IMAGE"
 

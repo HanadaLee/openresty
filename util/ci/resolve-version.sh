@@ -8,24 +8,7 @@ dockerfile="${1:-$repository_root/Dockerfile}"
 remote="${GIT_REMOTE:-origin}"
 gitlab_repository="${GITLAB_REPOSITORY:-https://git.hanada.info/hanada/openresty.git}"
 
-read_release() {
-    sed -n 's/^ARG RESTY_RELEASE="\([^"]*\)"[[:space:]]*$/\1/p' "$1" |
-        head -n 1
-}
-
-resty_version="$(bash "$script_dir/../openresty-version.sh" "$dockerfile")"
-resty_release="$(read_release "$dockerfile")"
-version="${resty_version}.${resty_release}"
-
-if [[ -z "$resty_version" || -z "$resty_release" ]]; then
-    echo "Failed to resolve RESTY_VERSION or RESTY_RELEASE" >&2
-    exit 1
-fi
-
-if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Invalid resolved version: $version" >&2
-    exit 1
-fi
+version="$(bash "$script_dir/../openresty-version.sh" "$dockerfile")"
 
 release_needed=false
 publish_images=false
@@ -73,8 +56,6 @@ else
     echo "Version ${version} is not tagged; building and publishing it, including same-version retries." >&2
 fi
 
-printf 'RESTY_VERSION=%s\n' "$resty_version"
-printf 'RESTY_RELEASE=%s\n' "$resty_release"
 printf 'VERSION=%s\n' "$version"
 printf 'RELEASE_NEEDED=%s\n' "$release_needed"
 printf 'PUBLISH_IMAGES=%s\n' "$publish_images"

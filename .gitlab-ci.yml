@@ -22,7 +22,7 @@ stages:
       . "$version_env"
       rm -f "$version_env"
 
-      export VERSION RESTY_VERSION RESTY_RELEASE RELEASE_NEEDED
+      export VERSION RELEASE_NEEDED
 
       if [ "$RELEASE_NEEDED" = true ]; then
         printf '%s' "$HARBOR_PASSWORD" |
@@ -45,19 +45,16 @@ build-amd64:
       test_image="openresty-patch-test:${VERSION}-amd64"
 
       bash t/ci/release-state.sh
+      bash t/ci/nginx-source.sh
       bash t/ci/module-tests.sh
       bash t/ci/test-run.sh
       docker build --target openresty-build \
-        --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-        --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
         --build-arg RESTY_DEBUG_OPTIONS=--with-debug \
         --tag "$builder_image" .
       bash util/ci/run-c-module-tests.sh "$builder_image"
       bash util/ci/run-module-tests.sh "$builder_image"
 
       docker build \
-        --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-        --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
         --build-arg RESTY_DEBUG_OPTIONS=--with-debug \
         --tag "$test_image" \
         .
@@ -67,8 +64,6 @@ build-amd64:
 
       if [ "$RELEASE_NEEDED" = true ]; then
         docker build \
-          --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-          --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
           --tag "${HARBOR_IMAGE}:${VERSION}-amd64" \
           --tag "${DOCKERHUB_IMAGE}:${VERSION}-amd64" \
           --tag "${GHCR_IMAGE}:${VERSION}-amd64" \
@@ -96,19 +91,16 @@ build-arm64:
       test_image="openresty-patch-test:${VERSION}-arm64"
 
       bash t/ci/release-state.sh
+      bash t/ci/nginx-source.sh
       bash t/ci/module-tests.sh
       bash t/ci/test-run.sh
       docker build --target openresty-build \
-        --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-        --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
         --build-arg RESTY_DEBUG_OPTIONS=--with-debug \
         --tag "$builder_image" .
       bash util/ci/run-c-module-tests.sh "$builder_image"
       bash util/ci/run-module-tests.sh "$builder_image"
 
       docker build \
-        --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-        --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
         --build-arg RESTY_DEBUG_OPTIONS=--with-debug \
         --tag "$test_image" \
         .
@@ -118,8 +110,6 @@ build-arm64:
 
       if [ "$RELEASE_NEEDED" = true ]; then
         docker build \
-          --build-arg RESTY_VERSION="${RESTY_VERSION}" \
-          --build-arg RESTY_RELEASE="${RESTY_RELEASE}" \
           --tag "${HARBOR_IMAGE}:${VERSION}-arm64" \
           --tag "${DOCKERHUB_IMAGE}:${VERSION}-arm64" \
           --tag "${GHCR_IMAGE}:${VERSION}-arm64" \

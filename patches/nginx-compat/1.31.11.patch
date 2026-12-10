@@ -1,0 +1,652 @@
+diff --git a/auto/unix b/auto/unix
+--- a/auto/unix
++++ b/auto/unix
+@@ -1045,7 +1045,6 @@
+                   freeaddrinfo(res)'
+ . auto/feature
+ 
+-<<<<<<<<< openresty
+ ngx_feature="SOCK_CLOEXEC support"
+ ngx_feature_name="NGX_HAVE_SOCKET_CLOEXEC"
+ ngx_feature_run=no
+@@ -1069,7 +1068,7 @@
+                   fd = socket(AF_INET, SOCK_STREAM, 0);
+                   fcntl(fd, F_SETFD, FD_CLOEXEC);"
+ . auto/feature
+-=========
++
+ if [ "$MAP_ANON_FOUND" = "YES" ] || [ "$MAP_DEVZERO_FOUND" = "YES" ]; then
+ 
+     if [ "$MAP_FIXED_NOREPLACE_FOUND" = "YES" ] \
+@@ -1081,4 +1080,3 @@
+ elif [ "$NGX_HAVE_SYSVSHM" = "YES" ]; then
+     have=NGX_HAVE_PERSISTENT_SHM . auto/have
+ fi
+->>>>>>>>> nginx-ext
+diff --git a/src/core/ngx_resolver.c b/src/core/ngx_resolver.c
+--- a/src/core/ngx_resolver.c
++++ b/src/core/ngx_resolver.c
+@@ -383,7 +383,28 @@
+ #endif
+ 
+ 
+-<<<<<<<<< openresty
++#if (NGX_EXT)
++
++static ngx_uint_t  ngx_resolver_sequence;
++
++
++static ngx_conf_bitmask_t  ngx_resolver_next_nameserver_masks[] = {
++    { ngx_string("error"), NGX_RESOLVER_FT_ERROR },
++    { ngx_string("timeout"), NGX_RESOLVER_FT_TIMEOUT },
++    { ngx_string("invalid_response"), NGX_RESOLVER_FT_INVALID_RESPONSE },
++    { ngx_string("nodata"), NGX_RESOLVER_FT_NODATA },
++    { ngx_string("rcode_formerr"), NGX_RESOLVER_FT_FORMERR },
++    { ngx_string("rcode_servfail"), NGX_RESOLVER_FT_SERVFAIL },
++    { ngx_string("rcode_nxdomain"), NGX_RESOLVER_FT_NXDOMAIN },
++    { ngx_string("rcode_notimp"), NGX_RESOLVER_FT_NOTIMP },
++    { ngx_string("rcode_refused"), NGX_RESOLVER_FT_REFUSED },
++    { ngx_string("off"), NGX_RESOLVER_FT_OFF },
++    { ngx_null_string, 0 }
++};
++
++#endif
++
++
+ #if !(NGX_WIN32)
+ static ngx_int_t
+ ngx_resolver_read_resolv_conf(ngx_conf_t *cf, ngx_resolver_t *r, u_char *path,
+@@ -591,29 +612,6 @@
+ #endif
+ 
+ 
+-=========
+-#if (NGX_EXT)
+-
+-static ngx_uint_t  ngx_resolver_sequence;
+-
+-
+-static ngx_conf_bitmask_t  ngx_resolver_next_nameserver_masks[] = {
+-    { ngx_string("error"), NGX_RESOLVER_FT_ERROR },
+-    { ngx_string("timeout"), NGX_RESOLVER_FT_TIMEOUT },
+-    { ngx_string("invalid_response"), NGX_RESOLVER_FT_INVALID_RESPONSE },
+-    { ngx_string("nodata"), NGX_RESOLVER_FT_NODATA },
+-    { ngx_string("rcode_formerr"), NGX_RESOLVER_FT_FORMERR },
+-    { ngx_string("rcode_servfail"), NGX_RESOLVER_FT_SERVFAIL },
+-    { ngx_string("rcode_nxdomain"), NGX_RESOLVER_FT_NXDOMAIN },
+-    { ngx_string("rcode_notimp"), NGX_RESOLVER_FT_NOTIMP },
+-    { ngx_string("rcode_refused"), NGX_RESOLVER_FT_REFUSED },
+-    { ngx_string("off"), NGX_RESOLVER_FT_OFF },
+-    { ngx_null_string, 0 }
+-};
+-
+-#endif
+-
+-
+ #if (NGX_EXT)
+ 
+ ngx_resolver_t *
+@@ -637,7 +635,6 @@
+ 
+ #else
+ 
+->>>>>>>>> nginx-ext
+ ngx_resolver_t *
+ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
+ 
+diff --git a/src/event/ngx_event_openssl.c b/src/event/ngx_event_openssl.c
+--- a/src/event/ngx_event_openssl.c
++++ b/src/event/ngx_event_openssl.c
+@@ -2521,7 +2521,6 @@
+         return NGX_AGAIN;
+     }
+ 
+-<<<<<<<<< openresty
+ #if OPENSSL_VERSION_NUMBER >= 0x10002000L
+     if (sslerr == SSL_ERROR_WANT_X509_LOOKUP
+ #   ifdef SSL_ERROR_PENDING_SESSION
+@@ -2530,26 +2529,14 @@
+ #   ifdef SSL_ERROR_WANT_CLIENT_HELLO_CB
+         || sslerr == SSL_ERROR_WANT_CLIENT_HELLO_CB
+ #   endif
++
++#if (NGX_EXT && defined SSL_ERROR_PENDING_CERTIFICATE)
++        || sslerr == SSL_ERROR_PENDING_CERTIFICATE
++#endif
++
+ #   ifdef SSL_ERROR_WANT_RETRY_VERIFY
+         || sslerr == SSL_ERROR_WANT_RETRY_VERIFY
+ #   endif
+-=========
+-#if (NGX_EXT && OPENSSL_VERSION_NUMBER >= 0x10002000L)
+-
+-    if (sslerr == SSL_ERROR_WANT_X509_LOOKUP
+-#ifdef SSL_ERROR_PENDING_SESSION
+-        || sslerr == SSL_ERROR_PENDING_SESSION
+-#endif
+-#ifdef SSL_ERROR_WANT_CLIENT_HELLO_CB
+-        || sslerr == SSL_ERROR_WANT_CLIENT_HELLO_CB
+-#endif
+-#ifdef SSL_ERROR_PENDING_CERTIFICATE
+-        || sslerr == SSL_ERROR_PENDING_CERTIFICATE
+-#endif
+-#ifdef SSL_ERROR_WANT_RETRY_VERIFY
+-        || sslerr == SSL_ERROR_WANT_RETRY_VERIFY
+-#endif
+->>>>>>>>> nginx-ext
+        )
+     {
+         c->read->handler = ngx_ssl_handshake_handler;
+@@ -2565,10 +2552,6 @@
+ 
+         return NGX_AGAIN;
+     }
+-<<<<<<<<< openresty
+-=========
+-
+->>>>>>>>> nginx-ext
+ #endif
+ 
+     err = (sslerr == SSL_ERROR_SYSCALL) ? ngx_errno : 0;
+diff --git a/src/event/ngx_event_openssl.h b/src/event/ngx_event_openssl.h
+--- a/src/event/ngx_event_openssl.h
++++ b/src/event/ngx_event_openssl.h
+@@ -94,14 +94,13 @@
+ #endif
+ 
+ 
+-<<<<<<<<< openresty
+-#define HAVE_PROXY_SSL_PATCH 1
+-=========
+ #if (NGX_EXT && defined SSL_OP_NO_TX_CERTIFICATE_COMPRESSION                 \
+      && !defined OPENSSL_NO_COMP && !defined OPENSSL_NO_OCSP)
+ #define NGX_SSL_CERT_COMPRESSION  1
+ #endif
+->>>>>>>>> nginx-ext
++
++
++#define HAVE_PROXY_SSL_PATCH 1
+ 
+ 
+ typedef struct ngx_ssl_ocsp_s   ngx_ssl_ocsp_t;
+diff --git a/src/event/quic/ngx_event_quic.h b/src/event/quic/ngx_event_quic.h
+--- a/src/event/quic/ngx_event_quic.h
++++ b/src/event/quic/ngx_event_quic.h
+@@ -141,11 +141,12 @@
+     ngx_str_t *dcid);
+ ngx_int_t ngx_quic_derive_key(ngx_log_t *log, const char *label,
+     ngx_str_t *secret, ngx_str_t *salt, u_char *out, size_t len);
+-void ngx_quic_input_handler(ngx_event_t *rev);
+ 
+ #if (NGX_EXT)
+ void ngx_quic_resume_handshake(ngx_connection_t *c);
+ #endif
++
++void ngx_quic_input_handler(ngx_event_t *rev);
+ 
+ #if (NGX_QUIC_BPF)
+ ngx_uint_t ngx_quic_bpf_enabled(ngx_cycle_t *cycle);
+diff --git a/src/event/quic/ngx_event_quic_ssl.c b/src/event/quic/ngx_event_quic_ssl.c
+--- a/src/event/quic/ngx_event_quic_ssl.c
++++ b/src/event/quic/ngx_event_quic_ssl.c
+@@ -755,31 +755,19 @@
+             return NGX_ERROR;
+         }
+ 
+-<<<<<<<<< openresty
+         if (sslerr != SSL_ERROR_WANT_READ
+ #if OPENSSL_VERSION_NUMBER >= 0x10002000L
+-=========
+-#if (NGX_EXT)
+-        if (sslerr != SSL_ERROR_WANT_READ
+-#if (OPENSSL_VERSION_NUMBER >= 0x10002000L)
+->>>>>>>>> nginx-ext
+             && sslerr != SSL_ERROR_WANT_X509_LOOKUP
+ #endif
+ #ifdef SSL_ERROR_WANT_CLIENT_HELLO_CB
+             && sslerr != SSL_ERROR_WANT_CLIENT_HELLO_CB
+ #endif
+-<<<<<<<<< openresty
++
++#if (NGX_EXT && defined SSL_ERROR_PENDING_CERTIFICATE)
++            && sslerr != SSL_ERROR_PENDING_CERTIFICATE
++#endif
++
+         ) {
+-=========
+-#ifdef SSL_ERROR_PENDING_CERTIFICATE
+-            && sslerr != SSL_ERROR_PENDING_CERTIFICATE
+-#endif
+-           )
+-        {
+-#else
+-        if (sslerr != SSL_ERROR_WANT_READ) {
+-#endif
+->>>>>>>>> nginx-ext
+             ngx_ssl_connection_error(c, sslerr, 0, "SSL_do_handshake() failed");
+             return NGX_ERROR;
+         }
+diff --git a/src/http/modules/ngx_http_log_module.c b/src/http/modules/ngx_http_log_module.c
+--- a/src/http/modules/ngx_http_log_module.c
++++ b/src/http/modules/ngx_http_log_module.c
+@@ -94,14 +94,11 @@
+     time_t                      open_file_cache_valid;
+     ngx_uint_t                  open_file_cache_min_uses;
+ 
+-<<<<<<<<< openresty
+     ngx_flag_t                  escape_non_ascii;
+ 
+-=========
+ #if (NGX_EXT && NGX_EXPR)
+     struct ngx_http_log_loc_conf_s  *parent;
+ #else
+->>>>>>>>> nginx-ext
+     ngx_uint_t                  off;        /* unsigned  off:1 */
+ #endif
+ } ngx_http_log_loc_conf_t;
+diff --git a/src/http/ngx_http_core_module.c b/src/http/ngx_http_core_module.c
+--- a/src/http/ngx_http_core_module.c
++++ b/src/http/ngx_http_core_module.c
+@@ -4285,17 +4285,17 @@
+         }
+     }
+ 
+-<<<<<<<<< openresty
++#if (NGX_EXT && NGX_EXPR)
++    if (conf->error_pages != NULL) {
++        conf->error_pages_parent = prev;
++
++        if (conf->error_pages == NGX_CONF_UNSET_PTR) {
++            conf->error_pages = NULL;
++        }
++    }
++#else
+     ngx_conf_merge_ptr_value(conf->error_pages, prev->error_pages, NULL);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-    conf->error_pages_parent = prev;
+-#else
+-    if (conf->error_pages == NULL && prev->error_pages) {
+-        conf->error_pages = prev->error_pages;
+-    }
+-#endif
+->>>>>>>>> nginx-ext
++#endif
+ 
+     ngx_conf_merge_str_value(conf->default_type,
+                               prev->default_type, "text/plain");
+diff --git a/src/http/ngx_http_special_response.c b/src/http/ngx_http_special_response.c
+--- a/src/http/ngx_http_special_response.c
++++ b/src/http/ngx_http_special_response.c
+@@ -189,15 +189,11 @@
+ 
+ 
+ static u_char ngx_http_error_tail[] =
+-<<<<<<<<< openresty
++#if (NGX_EXT)
++"</main>" CRLF
++#else
+ "<hr><center>openresty</center>" CRLF
+-=========
+-#if (NGX_EXT)
+-"</main>" CRLF
+-#else
+-"<hr><center>nginx</center>" CRLF
+-#endif
+->>>>>>>>> nginx-ext
++#endif
+ "</body>" CRLF
+ "</html>" CRLF
+ ;
+diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
+--- a/src/http/ngx_http_upstream.c
++++ b/src/http/ngx_http_upstream.c
+@@ -909,26 +909,14 @@
+     ngx_connection_t     *c;
+     ngx_http_upstream_t  *u;
+ 
+-#if (NGX_EXT)
+-    ngx_http_upstream_t  *u;
+-#endif
+-
+     c = r->connection;
+ 
+     ngx_log_debug1(NGX_LOG_DEBUG_HTTP, c->log, 0,
+                    "http init upstream, client timer: %d", c->read->timer_set);
+ 
+-<<<<<<<<< openresty
+     u = r->upstream;
+ 
+-    u->connect_timeout = u->conf->connect_timeout;
+-    u->send_timeout = u->conf->send_timeout;
+-    u->read_timeout = u->conf->read_timeout;
+-=========
+-#if (NGX_EXT)
+-    u = r->upstream;
+-
+-#if (NGX_EXPR)
++#if (NGX_EXT && NGX_EXPR)
+     u->connect_timeout =
+         ngx_http_upstream_get_msec(r, u->conf->connect_timeout_conf,
+                                    u->conf->connect_timeout);
+@@ -941,7 +929,6 @@
+     u->send_timeout = u->conf->send_timeout;
+     u->read_timeout = u->conf->read_timeout;
+ #endif
+-#endif
+ 
+ #if (NGX_EXT && NGX_CLIENT)
+     if (r->connection->stub) {
+@@ -949,7 +936,6 @@
+         return;
+     }
+ #endif
+->>>>>>>>> nginx-ext
+ 
+ #if (NGX_HTTP_V2)
+     if (r->stream) {
+@@ -2438,15 +2424,7 @@
+     u->response_received = 0;
+ 
+     if (rc == NGX_AGAIN) {
+-<<<<<<<<< openresty
+         ngx_add_timer(c->write, u->connect_timeout);
+-=========
+-#if (NGX_EXT)
+-        ngx_add_timer(c->write, u->connect_timeout);
+-#else
+-        ngx_add_timer(c->write, u->conf->connect_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+         return;
+     }
+ 
+@@ -2589,15 +2567,7 @@
+     if (rc == NGX_AGAIN) {
+ 
+         if (!c->write->timer_set) {
+-<<<<<<<<< openresty
+             ngx_add_timer(c->write, u->connect_timeout);
+-=========
+-#if (NGX_EXT)
+-            ngx_add_timer(c->write, u->connect_timeout);
+-#else
+-            ngx_add_timer(c->write, u->conf->connect_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+         }
+ 
+         c->ssl->handler = ngx_http_upstream_ssl_handshake_handler;
+@@ -3020,15 +2990,7 @@
+ 
+     if (rc == NGX_AGAIN) {
+         if (!c->write->ready || u->request_body_blocked) {
+-<<<<<<<<< openresty
+             ngx_add_timer(c->write, u->send_timeout);
+-=========
+-#if (NGX_EXT)
+-            ngx_add_timer(c->write, u->send_timeout);
+-#else
+-            ngx_add_timer(c->write, u->conf->send_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+         } else if (c->write->timer_set) {
+             ngx_del_timer(c->write);
+@@ -3099,15 +3061,7 @@
+             return;
+         }
+ 
+-<<<<<<<<< openresty
+         ngx_add_timer(c->read, u->read_timeout);
+-=========
+-#if (NGX_EXT)
+-        ngx_add_timer(c->read, u->read_timeout);
+-#else
+-        ngx_add_timer(c->read, u->conf->read_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+         if (c->read->ready) {
+             ngx_http_upstream_process_header(r, u);
+@@ -4763,15 +4717,7 @@
+         p->cyclic_temp_file = 0;
+     }
+ 
+-<<<<<<<<< openresty
+     p->read_timeout = u->read_timeout;
+-=========
+-#if (NGX_EXT)
+-    p->read_timeout = u->read_timeout;
+-#else
+-    p->read_timeout = u->conf->read_timeout;
+-#endif
+->>>>>>>>> nginx-ext
+     p->send_timeout = clcf->send_timeout;
+     p->send_lowat = clcf->send_lowat;
+ 
+@@ -5043,15 +4989,7 @@
+     }
+ 
+     if (upstream->write->active && !upstream->write->ready) {
+-<<<<<<<<< openresty
+         ngx_add_timer(upstream->write, u->send_timeout);
+-=========
+-#if (NGX_EXT)
+-        ngx_add_timer(upstream->write, u->send_timeout);
+-#else
+-        ngx_add_timer(upstream->write, u->conf->send_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+     } else if (upstream->write->timer_set) {
+         ngx_del_timer(upstream->write);
+@@ -5070,15 +5008,7 @@
+     }
+ 
+     if (upstream->read->active && !upstream->read->ready) {
+-<<<<<<<<< openresty
+         ngx_add_timer(upstream->read, u->read_timeout);
+-=========
+-#if (NGX_EXT)
+-        ngx_add_timer(upstream->read, u->read_timeout);
+-#else
+-        ngx_add_timer(upstream->read, u->conf->read_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+     } else if (upstream->read->timer_set) {
+         ngx_del_timer(upstream->read);
+@@ -5303,15 +5233,7 @@
+     }
+ 
+     if (upstream->read->active && !upstream->read->ready) {
+-<<<<<<<<< openresty
+         ngx_add_timer(upstream->read, u->read_timeout);
+-=========
+-#if (NGX_EXT)
+-        ngx_add_timer(upstream->read, u->read_timeout);
+-#else
+-        ngx_add_timer(upstream->read, u->conf->read_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+     } else if (upstream->read->timer_set) {
+         ngx_del_timer(upstream->read);
+diff --git a/src/http/ngx_http_upstream.h b/src/http/ngx_http_upstream.h
+--- a/src/http/ngx_http_upstream.h
++++ b/src/http/ngx_http_upstream.h
+@@ -55,8 +55,6 @@
+ #define NGX_HTTP_UPSTREAM_IGN_XA_BUFFERING   0x00000080
+ #define NGX_HTTP_UPSTREAM_IGN_XA_CHARSET     0x00000100
+ #define NGX_HTTP_UPSTREAM_IGN_VARY           0x00000200
+-
+-#define NGX_HTTP_UPSTREAM_NOTIFY_CACHED_CONNECTION_ERROR 0x80
+ 
+ 
+ #if (NGX_EXT)
+@@ -523,12 +521,6 @@
+     ngx_http_upstream_handler_pt     read_event_handler;
+     ngx_http_upstream_handler_pt     write_event_handler;
+ 
+-#if (NGX_EXT)
+-    ngx_msec_t                       connect_timeout;
+-    ngx_msec_t                       send_timeout;
+-    ngx_msec_t                       read_timeout;
+-#endif
+-
+     ngx_peer_connection_t            peer;
+ 
+     ngx_event_pipe_t                *pipe;
+diff --git a/src/stream/ngx_stream_proxy_module.c b/src/stream/ngx_stream_proxy_module.c
+--- a/src/stream/ngx_stream_proxy_module.c
++++ b/src/stream/ngx_stream_proxy_module.c
+@@ -554,8 +554,14 @@
+         return;
+     }
+ 
++#if (NGX_EXT && NGX_EXPR)
++    pctx->connect_timeout = ngx_stream_get_expr_msec_value(s,
++                                                         pscf->connect_timeout);
++    pctx->timeout = ngx_stream_get_expr_msec_value(s, pscf->timeout);
++#else
+     pctx->connect_timeout = pscf->connect_timeout;
+     pctx->timeout = pscf->timeout;
++#endif
+ 
+     ngx_stream_set_ctx(s, pctx, ngx_stream_proxy_module);
+ 
+@@ -566,12 +572,6 @@
+     }
+ 
+     s->upstream = u;
+-
+-#if (NGX_EXT && NGX_EXPR)
+-    u->connect_timeout = ngx_stream_get_expr_msec_value(s,
+-                                                        pscf->connect_timeout);
+-    u->timeout = ngx_stream_get_expr_msec_value(s, pscf->timeout);
+-#endif
+ 
+     s->log_handler = ngx_stream_proxy_log_error;
+ 
+@@ -974,15 +974,7 @@
+     pc->read->handler = ngx_stream_proxy_connect_handler;
+     pc->write->handler = ngx_stream_proxy_connect_handler;
+ 
+-<<<<<<<<< openresty
+     ngx_add_timer(pc->write, ctx->connect_timeout);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-    ngx_add_timer(pc->write, s->upstream->connect_timeout);
+-#else
+-    ngx_add_timer(pc->write, pscf->connect_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ }
+ 
+ 
+@@ -1169,13 +1161,7 @@
+     ssize_t                       n;
+     ngx_connection_t             *c, *pc;
+     ngx_stream_upstream_t        *u;
+-<<<<<<<<< openresty
+     ngx_stream_proxy_ctx_t       *ctx;
+-=========
+-#if !(NGX_EXT && NGX_EXPR)
+-    ngx_stream_proxy_srv_conf_t  *pscf;
+-#endif
+->>>>>>>>> nginx-ext
+     static u_char                 buf[NGX_PROXY_PROTOCOL_MAX_HEADER];
+ 
+     ctx = ngx_stream_get_module_ctx(s, ngx_stream_proxy_module);
+@@ -1211,16 +1197,7 @@
+             return NGX_ERROR;
+         }
+ 
+-<<<<<<<<< openresty
+         ngx_add_timer(pc->write, ctx->timeout);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-        ngx_add_timer(pc->write, s->upstream->timeout);
+-#else
+-        pscf = ngx_stream_get_module_srv_conf(s, ngx_stream_proxy_module);
+-        ngx_add_timer(pc->write, pscf->timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+         pc->write->handler = ngx_stream_proxy_connect_handler;
+ 
+@@ -1511,15 +1488,7 @@
+     if (rc == NGX_AGAIN) {
+ 
+         if (!pc->write->timer_set) {
+-<<<<<<<<< openresty
+             ngx_add_timer(pc->write, ctx->connect_timeout);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-            ngx_add_timer(pc->write, s->upstream->connect_timeout);
+-#else
+-            ngx_add_timer(pc->write, pscf->connect_timeout);
+-#endif
+->>>>>>>>> nginx-ext
+         }
+ 
+         pc->ssl->handler = ngx_stream_proxy_ssl_handshake;
+@@ -1978,15 +1947,7 @@
+                 }
+ 
+                 if (u->connected && !c->read->delayed && !pc->read->delayed) {
+-<<<<<<<<< openresty
+                     ngx_add_timer(c->write, ctx->timeout);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-                    ngx_add_timer(c->write, s->upstream->timeout);
+-#else
+-                    ngx_add_timer(c->write, pscf->timeout);
+-#endif
+->>>>>>>>> nginx-ext
+                 }
+ 
+                 return;
+@@ -2347,15 +2308,7 @@
+         }
+ 
+         if (!c->read->delayed && !pc->read->delayed) {
+-<<<<<<<<< openresty
+             ngx_add_timer(c->write, ctx->timeout);
+-=========
+-#if (NGX_EXT && NGX_EXPR)
+-            ngx_add_timer(c->write, s->upstream->timeout);
+-#else
+-            ngx_add_timer(c->write, pscf->timeout);
+-#endif
+->>>>>>>>> nginx-ext
+ 
+         } else if (c->write->timer_set) {
+             ngx_del_timer(c->write);
+@@ -3253,5 +3206,9 @@
+ 
+     pscf = ngx_stream_get_module_srv_conf(s, ngx_stream_proxy_module);
+ 
++#if (NGX_EXT && NGX_EXPR)
++    return ngx_stream_get_expr_num_value(s, pscf->next_upstream_tries);
++#else
+     return pscf->next_upstream_tries;
+-}
++#endif
++}
+diff --git a/src/stream/ngx_stream_upstream.h b/src/stream/ngx_stream_upstream.h
+--- a/src/stream/ngx_stream_upstream.h
++++ b/src/stream/ngx_stream_upstream.h
+@@ -134,11 +134,6 @@
+ 
+ 
+ typedef struct {
+-#if (NGX_EXT && NGX_EXPR)
+-    ngx_msec_t                         connect_timeout;
+-    ngx_msec_t                         timeout;
+-#endif
+-
+     ngx_peer_connection_t              peer;
+ 
+     ngx_buf_t                          downstream_buf;

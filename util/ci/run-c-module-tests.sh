@@ -19,11 +19,7 @@ run_test_phase c-regressions docker run --rm --network none \
         set -euo pipefail
         (cd /input && sha256sum -c /results/inputs.sha256) > /results/input-verification.log
 
-        resty_version="$(cat /build/openresty-version)"
-        nginx_version="${resty_version%.*}"
-        source_dir="/build/openresty-${resty_version}/build/nginx-${nginx_version}"
-
-        bash /input/ci/test-module-abi.sh "$source_dir" /input/tests/module-abi
-        bash /input/ci/test-complex-value.sh "$source_dir" /input/tests/complex-value
-        python3 /input/tests/module-order/compression.py "$source_dir/objs/ngx_modules.c"
+        bash /input/ci/test-module-abi.sh "$NGINX_SOURCE" /input/tests/module-abi
+        bash /input/ci/test-complex-value.sh "$NGINX_SOURCE" /input/tests/complex-value
+        python3 /input/tests/module-order/compression.py "$NGINX_SOURCE/objs/ngx_modules.c"
     '

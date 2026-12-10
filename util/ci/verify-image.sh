@@ -26,6 +26,14 @@ run_test_phase nginx-libraries docker run --rm "$image" \
 nginx_dependencies="$(cat "$test_output/nginx-libraries.log")"
 
 validate_image() {
+    local expected label
+    expected="$(bash "$script_dir/../openresty-version.sh" "$repository_root/Dockerfile")" || return 1
+    label="$(docker image inspect --format '{{ index .Config.Labels "resty_version" }}' "$image")" || return 1
+    if [[ $label != "$expected" ]] || ! grep -Fxq "nginx version: openresty/$expected" <<< "$nginx_version"; then
+        echo "Expected image label and nginx version to match $expected (label: $label)" >&2
+        return 1
+    fi
+
     if grep -Fq 'not found' <<< "$nginx_dependencies" \
         || ! grep -Fq 'librocksdb.so' <<< "$nginx_dependencies"; then
         echo "nginx has missing cache-index runtime dependencies" >&2

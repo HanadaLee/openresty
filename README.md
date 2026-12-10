@@ -137,54 +137,12 @@ The bundled software components are copyrighted by the respective copyright hold
 
 # Building
 
-Independent core patches are maintained and applied by their module repositories. Modules using these patches must be built statically.
-
-Docker is the supported build environment. The Dockerfile pins a full commit
-from the upstream [OpenResty repository](https://github.com/openresty/openresty)
-instead of downloading a published bundle or following the moving `master`
-branch. A dedicated build stage runs the upstream `make` target to create the
-OpenResty bundle tarball, a second stage compiles and installs the patched
-runtime, and the final stage starts from the same slim Debian base, installs
-only the explicit runtime packages, and copies the cleaned
-`/usr/local/openresty` tree. The bundle archive, compiler toolchain, and other
-build-stage files are therefore not retained in the published image.
-
-`RESTY_VERSION` is derived from `util/ver` at the pinned commit and the optional nginx overlay. `RESTY_RELEASE` remains a local, monotonically increasing bundle release. A local image can be built directly from the repository root:
+From the repository root, build the image with Docker and check the nginx version:
 
 ```shell
-docker build --tag openresty:local .
+docker build -t openresty:local .
+docker run --rm openresty:local nginx -v
 ```
-
-To build a versioned local image, resolve the pinned upstream version first:
-
-```shell
-resty_version="$(bash util/openresty-version.sh)"
-resty_release="$(
-    sed -n 's/^ARG RESTY_RELEASE="\([^"]*\)"[[:space:]]*$/\1/p' Dockerfile |
-        head -n 1
-)"
-
-docker build \
-    --build-arg RESTY_VERSION="$resty_version" \
-    --build-arg RESTY_RELEASE="$resty_release" \
-    --tag "openresty:${resty_version}.${resty_release}" \
-    .
-```
-
-To follow a newer upstream revision, update `RESTY_COMMIT` to a full
-commit hash and increment `RESTY_RELEASE`. Do not replace the pin with a branch
-name. The patches in this repository target the bundle produced by the pinned
-commit and must be regenerated or revalidated whenever that commit changes.
-The default `RESTY_REPOSITORY` is derived from `RESTY_GIT_MIRROR`, so overriding
-the mirror also applies to the pinned OpenResty source checkout.
-
-`RESTY_NGINX_OVERRIDE` selects the nginx version in the bundle. The build applies `patches/nginx-overlay/<bundled-nginx>-to-<target-nginx>.patch` before the extension patches. Other components come from `RESTY_COMMIT`. The bundle version combines the target nginx version with the fourth component of the pinned OpenResty version.
-
-Pass `--build-arg RESTY_NGINX_OVERRIDE=` to use the pinned OpenResty bundle without an overlay. Use `RESTY_NGINX_OVERRIDE= bash util/openresty-version.sh` to print the corresponding bundle version.
-
-The patched nginx configure script accepts `--without-client` to disable the internal HTTP client and `--without-ext` to disable all nginx-ext features. Add-on modules can test `NGX_EXT` and `NGX_CLIENT` at compile time.
-
-Dynamic modules must be built against the same patched source and configuration headers as the server. Module signatures include the extension ABI. Incompatible modules are rejected with `is not binary compatible`; `--with-compat` does not bypass these checks.
 
 [Back to TOC](#table-of-contents)
 
@@ -347,11 +305,13 @@ The following nginx module projects are added to the official OpenResty bundle. 
 | [ngx_tcp_fingerprint_module](https://git.hanada.info/hanada/ngx_tcp_fingerprint_module) | Exposes passive TCP client fingerprints for HTTP and Stream. RTT collection is disabled in this bundle. |
 | [ngx_var_module](https://git.hanada.info/hanada/ngx_var_module) | Defines HTTP and Stream variables using string, number, encoding, cryptographic, time, and IP functions. |
 
+Build modules that require their own nginx core patches statically. For dynamic modules, use the same patched source and configuration headers as the server, including when using `--with-compat`.
+
 [Back to TOC](#table-of-contents)
 
 # Additional Features
 
-The following sections describe extensions maintained in this bundle's patches.
+The following sections describe extensions maintained in this bundle's patches. The nginx configure options `--without-client` and `--without-ext` disable the internal HTTP client and all nginx-ext features, respectively. Add-on modules can check `NGX_CLIENT` and `NGX_EXT` at compile time.
 
 [Back to TOC](#table-of-contents)
 

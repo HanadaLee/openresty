@@ -19,7 +19,7 @@ export GITLAB_REPOSITORY=https://gitlab.invalid/example/openresty.git
 export MOCK_HEAD=1111111111111111111111111111111111111111
 tag_commit=2222222222222222222222222222222222222222
 export MOCK_GH_CALLS="$work/gh-calls"
-printf 'ARG RESTY_VERSION="1.31.6.1"\nARG RESTY_RELEASE="384"\n' > "$work/Dockerfile"
+printf 'ARG RESTY_NGINX_VERSION="1.31.6"\nARG RESTY_MAJOR_VERSION=1\nARG RESTY_RELEASE_VERSION=384\n' > "$work/Dockerfile"
 printf 'Release notes\n' > "$work/notes.md"
 
 reset_state() {
@@ -37,7 +37,7 @@ resolve() {
 check_decision() {
     local name="$1" release="$2" images="$3" commit="$4" output
     output="$(resolve)"
-    for expected in RESTY_RELEASE=384 VERSION=1.31.6.1.384 \
+    for expected in VERSION=1.31.6.1.384 \
         "RELEASE_NEEDED=$release" "PUBLISH_IMAGES=$images" "RELEASE_COMMIT=$commit"; do
         if ! grep -Fxq "$expected" <<< "$output"; then
             printf 'FAIL: %s; missing %s\n%s\n' "$name" "$expected" "$output" >&2
