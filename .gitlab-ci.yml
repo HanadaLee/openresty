@@ -46,6 +46,7 @@ build-amd64:
 
       bash t/ci/release-state.sh
       bash t/ci/nginx-source.sh
+      bash util/ci/compare-nginx-port.sh "${CI_COMMIT_BEFORE_SHA:-}"
       bash t/ci/module-tests.sh
       bash t/ci/test-run.sh
       docker build --target openresty-build \

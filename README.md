@@ -144,6 +144,8 @@ docker build -t openresty:local .
 docker run --rm openresty:local nginx -v
 ```
 
+For builds targeting a different nginx version, see [OpenResty nginx patch ports](patches/openresty-nginx/README.md).
+
 [Back to TOC](#table-of-contents)
 
 # Testing

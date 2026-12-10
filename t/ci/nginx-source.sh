@@ -45,11 +45,11 @@ sed 's/original/unexpected/' nginx-1.31.11/src/file.c > bundle/src/file.c
 if python3 "$repo/util/apply-nginx-extensions.py" bundle nginx.tar.gz extension.patch empty.patch 2>error; then exit 1; fi
 grep -Fq 'unresolved OpenResty integration: src/file.c' error
 grep -Fxq unexpected bundle/src/file.c
-mkdir upstream
+mkdir upstream ports
 # A branch with the release name cannot substitute for the official tag.
 git init -q -b release-1.31.11 nginx
 git -C nginx -c user.name=test -c user.email=test@example.invalid -c commit.gpgSign=false commit -q --allow-empty -m fixture
-if bash "$repo/util/prepare-nginx-source.sh" upstream nginx 1.31.11 1.31.11.2.408 2>error; then exit 1; fi
+if bash "$repo/util/prepare-nginx-source.sh" upstream nginx 1.31.11 1.31.11.2.408 ports 2>error; then exit 1; fi
 grep -Fxq 'nginx release tag not found: refs/tags/release-1.31.11' error
 [[ ! -e upstream/work ]]
 git -C nginx tag release-1.31.11
@@ -58,7 +58,65 @@ printf 'original\n' > upstream/patches/nginx/1.31.11/test.patch
 printf '#!/bin/sh\nexit 99\n' > upstream/util/ver
 printf '#!/bin/sh\ntouch "$2"\n' > upstream/util/repack-nginx-for-openresty
 chmod +x upstream/util/{ver,repack-nginx-for-openresty}
-bash "$repo/util/prepare-nginx-source.sh" upstream nginx 1.31.11 1.31.11.2.408
+bash "$repo/util/prepare-nginx-source.sh" upstream nginx 1.31.11 1.31.11.2.408 ports
 [[ $(upstream/util/ver) == 1.31.11.2.408 && -f upstream/work/nginx-1.31.11.tar.gz ]]
 grep -Fxq original upstream/patches/nginx/1.31.11/test.patch
-echo 'PASS: official nginx patch series, release tag lookup and source composition'
+# A native series must never be silently shadowed by a local port.
+mkdir ports/1.31.11
+prepare() { bash "$repo/util/prepare-nginx-source.sh" upstream nginx 1.31.11 1.31.11.2.408 ports; }
+reject() { if prepare >output 2>error; then echo "expected: $1" >&2; exit 1; fi; grep -Fq "$1" error; }
+reject 'compare and remove the local port'
+rmdir ports/1.31.11
+mv upstream/patches/nginx/1.31.11 upstream/patches/nginx/1.31.9
+reject 'No official or local OpenResty patch series'
+port=ports/1.31.11
+mkdir "$port"
+printf 'not-a-version\n' > "$port/base"
+reject 'Invalid OpenResty patch base'
+printf '1.31.8.1\n' > "$port/base"
+reject 'No upstream patches for declared port base'
+printf '1.31.9.1\n' > "$port/base"
+source=upstream/patches/nginx/1.31.9
+target=upstream/patches/nginx/1.31.11
+printf 'keep literal 1.31.9\n' > "$source/nginx-1.31.9-first.patch"
+printf 'old\n' > "$source/nginx-1.31.9-second.patch"
+printf 'ported\n' > "$port/nginx-1.31.11-second.patch"
+printf 'apply_one\napply_two\nend\n' > upstream/util/mirror-tarballs
+cat > "$port/mirror-tarballs.patch" <<'PATCH'
+--- a/util/mirror-tarballs
++++ b/util/mirror-tarballs
+@@ -1,3 +1,3 @@
+ apply_one
+-apply_two
++# nginx already contains the second change.
+ end
+PATCH
+prepare
+cmp "$target/nginx-1.31.11-first.patch" "$source/nginx-1.31.9-first.patch"
+cmp "$target/nginx-1.31.11-second.patch" "$port/nginx-1.31.11-second.patch"
+grep -Fxq '# nginx already contains the second change.' upstream/util/mirror-tarballs
+# Exercise the actual patch wrapper, including its directory boundary.
+core=$PWD/upstream/openresty-1.31.11.2.408/bundle/nginx-1.31.11
+mkdir -p "$core/src" "$core-neighbour"
+cat > change.patch <<'PATCH'
+--- a/file
++++ b/file
+@@ -1,5 +1,5 @@
+ a
+ b
+-old
++new
+ d
+ e
+PATCH
+fixture=$PWD/change.patch
+export PATH="$PWD/upstream/work/nginx-port-bin:$PATH"
+for dir in "$core/src" "$core-neighbour"; do printf 'different\nb\nold\nd\ne\n' > "$dir/file"; done
+if (cd "$core/src" && patch --dry-run -p1 < "$fixture") >output 2>&1; then exit 1; fi
+(cd "$core-neighbour" && patch -p1 < "$fixture" > /dev/null)
+grep -Fxq new "$core-neighbour/file"
+printf 'offset\na\nb\nold\nd\ne\n' > "$core/src/file"
+(cd "$core/src" && patch -p1 < "$fixture" > /dev/null)
+grep -Fxq new "$core/src/file"
+bash "$repo/t/ci/nginx-port-comparison.sh"
+echo 'PASS: official and ported patch series, missing and stale ports, exact context and source composition'

@@ -39,6 +39,11 @@ jobs:
         shell: bash
         run: bash t/ci/nginx-source.sh
 
+      - name: Compare nginx sources when retiring a local patch port
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash util/ci/compare-nginx-port.sh "$BEFORE_SHA"
+
       - name: Check module test discovery
         shell: bash
         run: bash t/ci/module-tests.sh

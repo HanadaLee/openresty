@@ -148,6 +148,7 @@ ARG RESTY_J
 
 COPY util/rewrite-openresty-archives.sh /usr/local/bin/rewrite-openresty-archives
 COPY util/prepare-nginx-source.sh /usr/local/bin/prepare-nginx-source
+COPY patches/openresty-nginx/ /build/openresty-nginx/
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -167,18 +168,22 @@ RUN mkdir -p /build/openresty \
     && git -C /build/openresty fetch --depth=1 origin "${RESTY_COMMIT}" \
     && test "$(git -C /build/openresty rev-parse FETCH_HEAD)" = "${RESTY_COMMIT}" \
     && git -C /build/openresty checkout --detach FETCH_HEAD \
-    && bash /usr/local/bin/rewrite-openresty-archives \
-         /build/openresty/util/mirror-tarballs \
-         "${RESTY_GIT_MIRROR}" \
     && cd /build/openresty \
     && test "$RESTY_VERSION" = "${RESTY_NGINX_VERSION}.${RESTY_MAJOR_VERSION}.${RESTY_RELEASE_VERSION}" \
     && git init /build/nginx \
     && git -C /build/nginx fetch --depth=1 "https://${RESTY_GIT_MIRROR}/nginx/nginx.git" \
          "refs/tags/release-${RESTY_NGINX_VERSION}:refs/tags/release-${RESTY_NGINX_VERSION}" \
-    && bash /usr/local/bin/prepare-nginx-source "$PWD" /build/nginx "$RESTY_NGINX_VERSION" "$RESTY_VERSION" \
+    && bash /usr/local/bin/prepare-nginx-source "$PWD" /build/nginx "$RESTY_NGINX_VERSION" "$RESTY_VERSION" /build/openresty-nginx \
+    && bash /usr/local/bin/rewrite-openresty-archives \
+         /build/openresty/util/mirror-tarballs \
+         "${RESTY_GIT_MIRROR}" \
     && mkdir -p work \
     && git clone --depth=1 "https://${RESTY_GIT_MIRROR}/nginx/nginx.org.git" work/nginx.org \
-    && MIRROR_SKIP_NGINX_DOCS_UPDATE=1 MIRROR_JOBS="${RESTY_J}" make \
+    && PATH="$PWD/work/nginx-port-bin:$PATH" MIRROR_SKIP_NGINX_DOCS_UPDATE=1 MIRROR_JOBS="${RESTY_J}" make \
+    && if [ -d work/nginx-port-bin ]; then ( \
+         cd "openresty-${RESTY_VERSION}/bundle" \
+         && patch --dry-run --batch --forward --fuzz=0 -p0 < nginx-no_pool.patch \
+       ); fi \
     && mv "openresty-${RESTY_VERSION}.tar.gz" /openresty.tar.gz \
     && cp "work/nginx-${RESTY_NGINX_VERSION}.tar.gz" /nginx-source.tar.gz
 
