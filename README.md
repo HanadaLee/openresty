@@ -77,9 +77,10 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
       - [proxy\_cookie\_max\_age](#proxy_cookie_max_age)
       - [proxy\_hide\_cookie](#proxy_hide_cookie)
       - [proxy\_cache\_hide\_cookies](#proxy_cache_hide_cookies)
-    - [proxy\_cache\_lock\_early\_read](#proxy_cache_lock_early_read)
-    - [proxy\_cache\_lock\_expired](#proxy_cache_lock_expired)
-    - [proxy\_cache\_lock\_poll\_interval](#proxy_cache_lock_poll_interval)
+    - [Proxy cache locking](#proxy-cache-locking)
+      - [proxy\_cache\_lock\_early\_read](#proxy_cache_lock_early_read)
+      - [proxy\_cache\_lock\_expired](#proxy_cache_lock_expired)
+      - [proxy\_cache\_lock\_poll\_interval](#proxy_cache_lock_poll_interval)
     - [proxy\_cache\_methods](#proxy_cache_methods)
     - [Persistent cache zones](#persistent-cache-zones)
     - [Enhancement of upstream cache control](#enhancement-of-upstream-cache-control)
@@ -1355,7 +1356,11 @@ Prevents Set-Cookie headers from being passed when the response is served from c
 
 > fastcgi_cache_hide_cookies, scgi_cache_hide_cookies and uwsgi_cache_hide_cookies directives are also available.
 
-### proxy_cache_lock_early_read
+### Proxy cache locking
+
+These directives extend `proxy_cache_lock` to let waiting requests read a response as it is cached, coordinate refreshes of expired entries, and control how often waiters check for progress.
+
+#### proxy_cache_lock_early_read
 
 * **Syntax:** `proxy_cache_lock_early_read on | off;`
 
@@ -1371,7 +1376,7 @@ The shared temporary file design is based on [CDN77’s patch series](https://ma
 
 Early reads with cache purge require support for in-flight invalidation. A URL or key purge fences in-flight reads for the corresponding namespace and URL. A broader purge, or a reader that falls outside the retained purge history, can interrupt other in-flight reads.
 
-### proxy_cache_lock_expired
+#### proxy_cache_lock_expired
 
 * **Syntax:** `proxy_cache_lock_expired on | off;`
 
@@ -1383,7 +1388,7 @@ Extends [proxy_cache_lock](https://nginx.org/en/docs/http/ngx_http_proxy_module.
 
 Based on a [patch by Elliot Thomas](https://mailman.nginx.org/pipermail/nginx-devel/2019-June/012302.html).
 
-### proxy_cache_lock_poll_interval
+#### proxy_cache_lock_poll_interval
 
 * **Syntax:** `proxy_cache_lock_poll_interval time;`
 
