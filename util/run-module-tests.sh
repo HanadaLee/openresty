@@ -212,6 +212,9 @@ while IFS= read -r module_dir; do
                 export PERL5LIB="$PERL5LIB:$output"
                 export PERL5OPT="${PERL5OPT:+$PERL5OPT }-MRestyModuleTestConfig"
             fi
+            if [[ "$name" == ngx_http_extra_variables_module ]]; then
+                export TEST_NGINX_PROXY_DYNAMIC=1
+            fi
             if [[ "$name" == ngx_http_proxy_redirect_follow_module ]]; then
                 export TEST_NGINX_EXT_SLICE=1 TEST_NGINX_FOLLOW_DYNAMIC=1
                 export TEST_NGINX_FOLLOW_EXPR="$TEST_NGINX_EXPR"

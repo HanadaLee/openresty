@@ -73,8 +73,13 @@ module=ngx_http_proxy_redirect_follow_module
 mkdir -p "$MOCK_MODULE_ROOT/$module/t/fixtures"
 touch "$MOCK_MODULE_ROOT/$module/t/fixtures/marker"
 printf 'use Test::Nginx;\n' > "$MOCK_MODULE_ROOT/$module/t/redirect_follow.t"
+extra=ngx_http_extra_variables_module
+mkdir -p "$MOCK_MODULE_ROOT/$extra/t/fixtures"
+touch "$MOCK_MODULE_ROOT/$extra/t/fixtures/marker"
+printf 'use Test::Nginx;\n' > "$MOCK_MODULE_ROOT/$extra/t/upstream_ssl.t"
 MOCK_REDIRECT_MODULE=1 MOCK_EXPR=1 MOCK_EXPECT_EXPR=1 run
 grep -Fxq "$module|redirect_follow.t" "$MOCK_MODULE_CALLS"
+grep -Fxq "$extra|upstream_ssl.t" "$MOCK_MODULE_CALLS"
 echo 'PASS: redirect tests exercise the features built into the image'
 
 module=ngx_http_headers_control_module

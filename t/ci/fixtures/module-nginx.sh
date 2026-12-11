@@ -18,6 +18,7 @@ if [[ "${MOCK_NO_MODULES:-0}" != 1 ]]; then
         printf -- "--add-module='%s/ngx_lua_config_module' " "$MOCK_MODULE_ROOT"
     fi
     if [[ "${MOCK_REDIRECT_MODULE:-0}" == 1 ]]; then
+        printf -- "--add-module='%s/ngx_http_extra_variables_module' " "$MOCK_MODULE_ROOT"
         printf -- "--add-module='%s/ngx_http_proxy_redirect_follow_module' " "$MOCK_MODULE_ROOT"
     fi
     if [[ "${MOCK_HEADERS_MODULE:-0}" == 1 ]]; then
