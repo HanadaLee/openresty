@@ -40181,7 +40181,7 @@ index 2984ffe423c1..dfaa0f160635 100644
 +
 +#endif
 diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
-index 2ea54cc5189a..044b93b392f2 100644
+index 2ea54cc5189a..cf74175ac054 100644
 --- a/src/http/ngx_http_upstream.c
 +++ b/src/http/ngx_http_upstream.c
 @@ -9,6 +9,10 @@
@@ -40208,7 +40208,18 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t ngx_http_upstream_cache_status(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data);
  static ngx_int_t ngx_http_upstream_cache_last_modified(ngx_http_request_t *r,
-@@ -111,6 +121,10 @@ static ngx_int_t ngx_http_upstream_process_content_length(ngx_http_request_t *r,
+@@ -99,8 +109,10 @@ static void ngx_http_upstream_dummy_handler(ngx_http_request_t *r,
+ static void ngx_http_upstream_next(ngx_http_request_t *r,
+     ngx_http_upstream_t *u, ngx_uint_t ft_type);
+ static void ngx_http_upstream_cleanup(void *data);
++#if !(NGX_EXT)
+ static void ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+     ngx_http_upstream_t *u, ngx_int_t rc);
++#endif
+ 
+ static ngx_int_t ngx_http_upstream_process_header_line(ngx_http_request_t *r,
+     ngx_table_elt_t *h, ngx_uint_t offset);
+@@ -111,6 +123,10 @@ static ngx_int_t ngx_http_upstream_process_content_length(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
  static ngx_int_t ngx_http_upstream_process_last_modified(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
@@ -40219,7 +40230,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t ngx_http_upstream_process_set_cookie(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
  static ngx_int_t
-@@ -124,6 +138,10 @@ static ngx_int_t ngx_http_upstream_ignore_header_line(ngx_http_request_t *r,
+@@ -124,6 +140,10 @@ static ngx_int_t ngx_http_upstream_ignore_header_line(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
  static ngx_int_t ngx_http_upstream_process_expires(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
@@ -40230,7 +40241,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset);
  static ngx_int_t ngx_http_upstream_process_limit_rate(ngx_http_request_t *r,
-@@ -166,10 +184,22 @@ static ngx_int_t ngx_http_upstream_addr_variable(ngx_http_request_t *r,
+@@ -166,10 +186,22 @@ static ngx_int_t ngx_http_upstream_addr_variable(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data);
  static ngx_int_t ngx_http_upstream_status_variable(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data);
@@ -40253,7 +40264,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t ngx_http_upstream_header_variable(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data);
  static ngx_int_t ngx_http_upstream_trailer_variable(ngx_http_request_t *r,
-@@ -267,13 +297,35 @@ static ngx_http_upstream_header_t  ngx_http_upstream_headers_in[] = {
+@@ -267,13 +299,35 @@ static ngx_http_upstream_header_t  ngx_http_upstream_headers_in[] = {
                   ngx_http_upstream_ignore_header_line, 0,
                   ngx_http_upstream_copy_header_line, 0, 1 },
  
@@ -40289,7 +40300,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                   ngx_http_upstream_copy_header_line,
                   offsetof(ngx_http_headers_out_t, expires), 1 },
  
-@@ -309,7 +361,12 @@ static ngx_http_upstream_header_t  ngx_http_upstream_headers_in[] = {
+@@ -309,7 +363,12 @@ static ngx_http_upstream_header_t  ngx_http_upstream_headers_in[] = {
                   offsetof(ngx_http_headers_out_t, link), 0 },
  
      { ngx_string("X-Accel-Expires"),
@@ -40302,7 +40313,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                   ngx_http_upstream_copy_header_line, 0, 0 },
  
      { ngx_string("X-Accel-Redirect"),
-@@ -378,6 +435,31 @@ static ngx_command_t  ngx_http_upstream_commands[] = {
+@@ -378,6 +437,31 @@ static ngx_command_t  ngx_http_upstream_commands[] = {
        offsetof(ngx_http_upstream_srv_conf_t, resolver_timeout),
        NULL },
  
@@ -40334,7 +40345,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  #endif
  
        ngx_null_command
-@@ -415,6 +497,12 @@ ngx_module_t  ngx_http_upstream_module = {
+@@ -415,6 +499,12 @@ ngx_module_t  ngx_http_upstream_module = {
  };
  
  
@@ -40347,7 +40358,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_http_variable_t  ngx_http_upstream_vars[] = {
  
      { ngx_string("upstream_addr"), NULL,
-@@ -425,6 +513,18 @@ static ngx_http_variable_t  ngx_http_upstream_vars[] = {
+@@ -425,6 +515,18 @@ static ngx_http_variable_t  ngx_http_upstream_vars[] = {
        ngx_http_upstream_status_variable, 0,
        NGX_HTTP_VAR_NOCACHEABLE, 0 },
  
@@ -40366,7 +40377,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      { ngx_string("upstream_connect_time"), NULL,
        ngx_http_upstream_response_time_variable, 2,
        NGX_HTTP_VAR_NOCACHEABLE, 0 },
-@@ -465,6 +565,12 @@ static ngx_http_variable_t  ngx_http_upstream_vars[] = {
+@@ -465,6 +567,12 @@ static ngx_http_variable_t  ngx_http_upstream_vars[] = {
  
  #endif
  
@@ -40379,7 +40390,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      { ngx_string("upstream_http_"), NULL, ngx_http_upstream_header_variable,
        0, NGX_HTTP_VAR_NOCACHEABLE|NGX_HTTP_VAR_PREFIX, 0 },
  
-@@ -490,10 +596,56 @@ static ngx_http_upstream_next_t  ngx_http_upstream_next_errors[] = {
+@@ -490,10 +598,56 @@ static ngx_http_upstream_next_t  ngx_http_upstream_next_errors[] = {
  };
  
  
@@ -40436,7 +40447,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      { ngx_null_string, 0 }
  };
  
-@@ -506,12 +658,218 @@ ngx_conf_bitmask_t  ngx_http_upstream_ignore_headers_masks[] = {
+@@ -506,12 +660,218 @@ ngx_conf_bitmask_t  ngx_http_upstream_ignore_headers_masks[] = {
      { ngx_string("X-Accel-Charset"), NGX_HTTP_UPSTREAM_IGN_XA_CHARSET },
      { ngx_string("Expires"), NGX_HTTP_UPSTREAM_IGN_EXPIRES },
      { ngx_string("Cache-Control"), NGX_HTTP_UPSTREAM_IGN_CACHE_CONTROL },
@@ -40655,7 +40666,64 @@ index 2ea54cc5189a..044b93b392f2 100644
  ngx_int_t
  ngx_http_upstream_create(ngx_http_request_t *r)
  {
-@@ -550,11 +908,40 @@ ngx_http_upstream_init(ngx_http_request_t *r)
+@@ -545,16 +905,97 @@ ngx_http_upstream_create(ngx_http_request_t *r)
+ }
+ 
+ 
++#if (NGX_EXT)
++
++ngx_int_t
++ngx_http_upstream_create_next(ngx_http_request_t *r)
++{
++    ngx_int_t             rc;
++    ngx_http_upstream_t  *u;
++#if (NGX_HTTP_CACHE)
++    ngx_http_cache_t     *cache;
++#endif
++
++    u = r->upstream;
++    if (u == NULL || u->cleanup == NULL || u->state == NULL || u->header_sent) {
++        return NGX_ERROR;
++    }
++
++    u->state->header_time = ngx_current_msec - u->start_time;
++
++    if (u->peer.notify) {
++        u->peer.notify(&u->peer, u->peer.data, NGX_HTTP_UPSTREAM_NOTIFY_HEADER);
++    }
++
++    /* The response body has not been drained.  Retain the cache fill. */
++    u->keepalive = 0;
++#if (NGX_HTTP_CACHE)
++    cache = r->cache;
++    r->cache = NULL;
++#endif
++
++    ngx_http_upstream_finalize_request(r, u, NGX_DECLINED);
++    rc = ngx_http_upstream_create(r);
++
++#if (NGX_HTTP_CACHE)
++    r->cache = cache;
++#endif
++
++    if (rc != NGX_OK) {
++        return NGX_ERROR;
++    }
++
++    r->upstream->continuation = 1;
++#if (NGX_HTTP_CACHE)
++    r->upstream->cache_status = u->cache_status;
++    r->upstream->cacheable = u->cacheable;
++#endif
++
++    return NGX_OK;
++}
++
++#endif
++
++
+ void
+ ngx_http_upstream_init(ngx_http_request_t *r)
  {
      ngx_connection_t     *c;
  
@@ -40696,7 +40764,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  #if (NGX_HTTP_V2)
      if (r->stream) {
          ngx_http_upstream_init_request(r);
-@@ -607,6 +994,10 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -607,9 +1048,17 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
  
      u = r->upstream;
  
@@ -40706,8 +40774,15 @@ index 2ea54cc5189a..044b93b392f2 100644
 +
  #if (NGX_HTTP_CACHE)
  
++#if (NGX_EXT)
++    if (u->conf->cache && !u->continuation) {
++#else
      if (u->conf->cache) {
-@@ -652,7 +1043,21 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
++#endif
+         ngx_int_t  rc;
+ 
+         rc = ngx_http_upstream_cache(r, u);
+@@ -652,7 +1101,21 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
  
      u->store = u->conf->store;
  
@@ -40729,7 +40804,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
          if (r->connection->read->ready) {
              ngx_post_event(r->connection->read, &ngx_posted_events);
-@@ -673,6 +1078,17 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -673,6 +1136,17 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
      }
  
      if (u->create_request(r) != NGX_OK) {
@@ -40747,7 +40822,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_finalize_request(r, NGX_HTTP_INTERNAL_SERVER_ERROR);
          return;
      }
-@@ -727,6 +1143,11 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -727,6 +1201,11 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
          }
  
          ngx_memzero(u->state, sizeof(ngx_http_upstream_state_t));
@@ -40759,7 +40834,19 @@ index 2ea54cc5189a..044b93b392f2 100644
      }
  
      cln = ngx_http_cleanup_add(r, 0);
-@@ -775,6 +1196,12 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -755,7 +1234,11 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+ 
+         uscfp = umcf->upstreams.elts;
+ 
++#if (NGX_EXT)
++        for (i = 0; !u->continuation && i < umcf->upstreams.nelts; i++) {
++#else
+         for (i = 0; i < umcf->upstreams.nelts; i++) {
++#endif
+ 
+             uscf = uscfp[i];
+ 
+@@ -775,6 +1258,12 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
              {
                  ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                                "no port in upstream \"%V\"", host);
@@ -40772,7 +40859,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                  ngx_http_upstream_finalize_request(r, u,
                                                 NGX_HTTP_INTERNAL_SERVER_ERROR);
                  return;
-@@ -796,6 +1223,11 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -796,6 +1285,11 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
          if (u->resolved->port == 0) {
              ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                            "no port in upstream \"%V\"", host);
@@ -40784,7 +40871,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u,
                                                 NGX_HTTP_INTERNAL_SERVER_ERROR);
              return;
-@@ -814,6 +1246,10 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
+@@ -814,6 +1308,10 @@ ngx_http_upstream_init_request(ngx_http_request_t *r)
              ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                            "no resolver defined to resolve %V", host);
  
@@ -40795,7 +40882,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u, NGX_HTTP_BAD_GATEWAY);
              return;
          }
-@@ -840,6 +1276,11 @@ found:
+@@ -840,6 +1338,11 @@ found:
      if (uscf == NULL) {
          ngx_log_error(NGX_LOG_ALERT, r->connection->log, 0,
                        "no upstream configuration");
@@ -40807,7 +40894,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_finalize_request(r, u,
                                             NGX_HTTP_INTERNAL_SERVER_ERROR);
          return;
-@@ -859,11 +1300,24 @@ found:
+@@ -859,11 +1362,24 @@ found:
  
      u->peer.start_time = ngx_current_msec;
  
@@ -40832,7 +40919,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      ngx_http_upstream_connect(r, u);
  }
-@@ -877,12 +1331,23 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -877,12 +1393,23 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
      ngx_int_t               rc;
      ngx_http_cache_t       *c;
      ngx_http_file_cache_t  *cache;
@@ -40856,7 +40943,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              return NGX_DECLINED;
          }
  
-@@ -924,7 +1389,15 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -924,7 +1451,15 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
          c = r->cache;
  
          c->body_start = u->conf->buffer_size;
@@ -40872,7 +40959,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          c->file_cache = cache;
  
          switch (ngx_http_test_predicates(r, u->conf->cache_bypass)) {
-@@ -940,13 +1413,47 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -940,13 +1475,47 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
              break;
          }
  
@@ -40920,7 +41007,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      rc = ngx_http_file_cache_open(r);
  
      ngx_log_debug1(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,
-@@ -956,9 +1463,29 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -956,9 +1525,29 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      case NGX_HTTP_CACHE_STALE:
  
@@ -40950,7 +41037,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          {
              if (ngx_http_upstream_cache_background_update(r, u) == NGX_OK) {
                  r->cache->background = 1;
-@@ -974,8 +1501,23 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -974,8 +1563,23 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      case NGX_HTTP_CACHE_UPDATING:
  
@@ -40974,7 +41061,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          {
              u->cache_status = rc;
              rc = NGX_OK;
-@@ -987,9 +1529,25 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -987,9 +1591,25 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
          break;
  
      case NGX_OK:
@@ -41000,7 +41087,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      switch (rc) {
  
      case NGX_OK:
-@@ -998,6 +1556,15 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -998,6 +1618,15 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      case NGX_HTTP_CACHE_STALE:
  
@@ -41016,7 +41103,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          c->valid_sec = 0;
          c->updating_sec = 0;
          c->error_sec = 0;
-@@ -1005,6 +1572,13 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1005,6 +1634,13 @@ ngx_http_upstream_cache(ngx_http_request_t *r, ngx_http_upstream_t *u)
          u->buffer.start = NULL;
          u->cache_status = NGX_HTTP_CACHE_EXPIRED;
  
@@ -41030,7 +41117,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          break;
  
      case NGX_DECLINED:
-@@ -1101,6 +1675,12 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1101,6 +1737,12 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
      ngx_int_t          rc;
      ngx_http_cache_t  *c;
  
@@ -41043,7 +41130,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      r->cached = 1;
      c = r->cache;
  
-@@ -1135,6 +1715,11 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1135,6 +1777,11 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
      rc = u->process_header(r);
  
      if (rc == NGX_OK) {
@@ -41055,7 +41142,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
          rc = ngx_http_upstream_process_headers(r, u);
  
-@@ -1159,6 +1744,10 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1159,6 +1806,10 @@ ngx_http_upstream_cache_send(ngx_http_request_t *r, ngx_http_upstream_t *u)
                    "cache file \"%s\" contains invalid header",
                    c->file.name.data);
  
@@ -41066,7 +41153,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      /* TODO: delete file */
  
      return rc;
-@@ -1169,8 +1758,23 @@ static ngx_int_t
+@@ -1169,8 +1820,23 @@ static ngx_int_t
  ngx_http_upstream_cache_background_update(ngx_http_request_t *r,
      ngx_http_upstream_t *u)
  {
@@ -41090,7 +41177,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (r == r->main) {
          r->preserve_body = 1;
      }
-@@ -1183,6 +1787,12 @@ ngx_http_upstream_cache_background_update(ngx_http_request_t *r,
+@@ -1183,6 +1849,12 @@ ngx_http_upstream_cache_background_update(ngx_http_request_t *r,
          return NGX_ERROR;
      }
  
@@ -41103,7 +41190,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      sr->header_only = 1;
  
      return NGX_OK;
-@@ -1194,19 +1804,36 @@ ngx_http_upstream_cache_check_range(ngx_http_request_t *r,
+@@ -1194,19 +1866,36 @@ ngx_http_upstream_cache_check_range(ngx_http_request_t *r,
      ngx_http_upstream_t *u)
  {
      off_t             offset;
@@ -41140,7 +41227,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_DECLINED;
      }
  
-@@ -1230,13 +1857,36 @@ ngx_http_upstream_cache_check_range(ngx_http_request_t *r,
+@@ -1230,13 +1919,36 @@ ngx_http_upstream_cache_check_range(ngx_http_request_t *r,
  
      offset = ngx_atoof(start, p - start);
  
@@ -41177,7 +41264,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  #endif
  
  
-@@ -1268,6 +1918,17 @@ ngx_http_upstream_resolve_handler(ngx_resolver_ctx_t *ctx)
+@@ -1268,6 +1980,17 @@ ngx_http_upstream_resolve_handler(ngx_resolver_ctx_t *ctx)
                        &ctx->name, ctx->state,
                        ngx_resolver_strerror(ctx->state));
  
@@ -41195,7 +41282,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_finalize_request(r, u, NGX_HTTP_BAD_GATEWAY);
          goto failed;
      }
-@@ -1304,11 +1965,24 @@ ngx_http_upstream_resolve_handler(ngx_resolver_ctx_t *ctx)
+@@ -1304,11 +2027,24 @@ ngx_http_upstream_resolve_handler(ngx_resolver_ctx_t *ctx)
  
      u->peer.start_time = ngx_current_msec;
  
@@ -41220,7 +41307,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      ngx_http_upstream_connect(r, u);
  
-@@ -1386,6 +2060,12 @@ ngx_http_upstream_check_broken_connection(ngx_http_request_t *r,
+@@ -1386,6 +2122,12 @@ ngx_http_upstream_check_broken_connection(ngx_http_request_t *r,
      c = r->connection;
      u = r->upstream;
  
@@ -41233,7 +41320,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (c->error) {
          if ((ngx_event_flags & NGX_USE_LEVEL_EVENT) && ev->active) {
  
-@@ -1638,11 +2318,21 @@ ngx_http_upstream_connect(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1638,11 +2380,21 @@ ngx_http_upstream_connect(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      if (rc == NGX_BUSY) {
          ngx_log_error(NGX_LOG_ERR, r->connection->log, 0, "no live upstreams");
@@ -41255,7 +41342,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
          return;
      }
-@@ -1734,7 +2424,11 @@ ngx_http_upstream_connect(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -1734,7 +2486,11 @@ ngx_http_upstream_connect(ngx_http_request_t *r, ngx_http_upstream_t *u)
      u->response_received = 0;
  
      if (rc == NGX_AGAIN) {
@@ -41267,7 +41354,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return;
      }
  
-@@ -1761,6 +2455,11 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
+@@ -1761,6 +2517,11 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
      ngx_http_core_loc_conf_t  *clcf;
  
      if (ngx_http_upstream_test_connect(c) != NGX_OK) {
@@ -41279,7 +41366,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
          return;
      }
-@@ -1769,13 +2468,41 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
+@@ -1769,13 +2530,41 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
                                    NGX_SSL_BUFFER|NGX_SSL_CLIENT)
          != NGX_OK)
      {
@@ -41321,7 +41408,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u,
                                                 NGX_HTTP_INTERNAL_SERVER_ERROR);
              return;
-@@ -1785,9 +2512,18 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
+@@ -1785,9 +2574,18 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
      if (u->conf->ssl_certificate
          && u->conf->ssl_certificate->value.len
          && (u->conf->ssl_certificate->lengths
@@ -41340,7 +41427,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u,
                                                 NGX_HTTP_INTERNAL_SERVER_ERROR);
              return;
-@@ -1803,6 +2539,12 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
+@@ -1803,6 +2601,12 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
          {
              ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
                            "SSL_set_alpn_protos() failed");
@@ -41353,7 +41440,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u,
                                                 NGX_HTTP_INTERNAL_SERVER_ERROR);
              return;
-@@ -1838,7 +2580,11 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
+@@ -1838,7 +2642,11 @@ ngx_http_upstream_ssl_init_connection(ngx_http_request_t *r,
      if (rc == NGX_AGAIN) {
  
          if (!c->write->timer_set) {
@@ -41365,7 +41452,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          }
  
          c->ssl->handler = ngx_http_upstream_ssl_handshake_handler;
-@@ -1887,6 +2633,12 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -1887,6 +2695,12 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
                  ngx_log_error(NGX_LOG_ERR, c->log, 0,
                                "upstream SSL certificate verify error: (%l:%s)",
                                rc, X509_verify_cert_error_string(rc));
@@ -41378,7 +41465,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                  goto failed;
              }
  
-@@ -1894,6 +2646,12 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -1894,6 +2708,12 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
                  ngx_log_error(NGX_LOG_ERR, c->log, 0,
                                "upstream SSL certificate does not match \"%V\"",
                                &u->ssl_name);
@@ -41391,7 +41478,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                  goto failed;
              }
          }
-@@ -1912,12 +2670,25 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -1912,12 +2732,25 @@ ngx_http_upstream_ssl_handshake(ngx_http_request_t *r, ngx_http_upstream_t *u,
      }
  
      if (c->write->timedout) {
@@ -41417,7 +41504,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
  }
  
-@@ -1943,13 +2714,69 @@ ngx_http_upstream_ssl_save_session(ngx_connection_t *c)
+@@ -1943,13 +2776,69 @@ ngx_http_upstream_ssl_save_session(ngx_connection_t *c)
  }
  
  
@@ -41487,7 +41574,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (u->conf->ssl_name) {
          if (ngx_http_complex_value(r, u->conf->ssl_name, &name) != NGX_OK) {
              return NGX_ERROR;
-@@ -1958,6 +2785,7 @@ ngx_http_upstream_ssl_name(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -1958,6 +2847,7 @@ ngx_http_upstream_ssl_name(ngx_http_request_t *r, ngx_http_upstream_t *u,
      } else {
          name = u->ssl_name;
      }
@@ -41495,7 +41582,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      if (name.len == 0) {
          goto done;
-@@ -1985,10 +2813,26 @@ ngx_http_upstream_ssl_name(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -1985,10 +2875,26 @@ ngx_http_upstream_ssl_name(ngx_http_request_t *r, ngx_http_upstream_t *u,
          name.len = p - name.data;
      }
  
@@ -41522,7 +41609,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
  
      /* as per RFC 6066, literal IPv4 and IPv6 addresses are not permitted */
-@@ -2184,6 +3028,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -2184,6 +3090,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
      }
  
      if (!u->request_sent && ngx_http_upstream_test_connect(c) != NGX_OK) {
@@ -41534,7 +41621,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
          return;
      }
-@@ -2193,6 +3042,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -2193,6 +3104,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
      rc = ngx_http_upstream_send_request_body(r, u, do_write);
  
      if (rc == NGX_ERROR) {
@@ -41546,7 +41633,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
          return;
      }
-@@ -2204,7 +3058,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -2204,7 +3120,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
  
      if (rc == NGX_AGAIN) {
          if (!c->write->ready || u->request_body_blocked) {
@@ -41558,7 +41645,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
          } else if (c->write->timer_set) {
              ngx_del_timer(c->write);
-@@ -2275,7 +3133,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -2275,7 +3195,11 @@ ngx_http_upstream_send_request(ngx_http_request_t *r, ngx_http_upstream_t *u,
              return;
          }
  
@@ -41570,7 +41657,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
          if (c->read->ready) {
              ngx_http_upstream_process_header(r, u);
-@@ -2395,7 +3257,15 @@ ngx_http_upstream_send_request_body(ngx_http_request_t *r,
+@@ -2395,7 +3319,15 @@ ngx_http_upstream_send_request_body(ngx_http_request_t *r,
      }
  
      if (!r->reading_body) {
@@ -41586,7 +41673,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              r->read_event_handler =
                                    ngx_http_upstream_rd_check_broken_connection;
          }
-@@ -2417,6 +3287,17 @@ ngx_http_upstream_send_request_handler(ngx_http_request_t *r,
+@@ -2417,6 +3349,17 @@ ngx_http_upstream_send_request_handler(ngx_http_request_t *r,
                     "http upstream send request handler");
  
      if (c->write->timedout) {
@@ -41604,7 +41691,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_TIMEOUT);
          return;
      }
-@@ -2479,11 +3360,21 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2479,11 +3422,21 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
      c->log->action = "reading response header from upstream";
  
      if (c->read->timedout) {
@@ -41626,7 +41713,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
          return;
      }
-@@ -2556,9 +3447,21 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2556,9 +3509,21 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
          if (n == 0) {
              ngx_log_error(NGX_LOG_ERR, c->log, 0,
                            "upstream prematurely closed connection");
@@ -41648,7 +41735,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
              return;
          }
-@@ -2567,6 +3470,12 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2567,6 +3532,12 @@ ngx_http_upstream_process_header(ngx_http_request_t *r, ngx_http_upstream_t *u)
          if (u->ssl && c->ssl == NULL) {
              ngx_log_error(NGX_LOG_ERR, c->log, 0,
                            "upstream prematurely sent response");
@@ -41661,7 +41748,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_ERROR);
              return;
          }
-@@ -2594,6 +3503,11 @@ again:
+@@ -2594,6 +3565,11 @@ again:
                  ngx_log_error(NGX_LOG_ERR, c->log, 0,
                                "upstream sent too big header");
  
@@ -41673,9 +41760,16 @@ index 2ea54cc5189a..044b93b392f2 100644
                  ngx_http_upstream_next(r, u,
                                         NGX_HTTP_UPSTREAM_FT_INVALID_HEADER);
                  return;
-@@ -2616,6 +3530,14 @@ again:
+@@ -2615,7 +3591,21 @@ again:
+ 
  done:
  
++#if (NGX_EXT)
++    if (rc == NGX_DONE) {
++        return;
++    }
++#endif
++
      if (rc == NGX_HTTP_UPSTREAM_INVALID_HEADER) {
 +
 +#if (NGX_EXT)
@@ -41688,7 +41782,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_next(r, u, NGX_HTTP_UPSTREAM_FT_INVALID_HEADER);
          return;
      }
-@@ -2628,6 +3550,13 @@ done:
+@@ -2628,6 +3618,13 @@ done:
  
      /* rc == NGX_OK */
  
@@ -41702,7 +41796,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      u->state->header_time = ngx_current_msec - u->start_time;
  
      if (u->headers_in.status_n >= NGX_HTTP_SPECIAL_RESPONSE) {
-@@ -2786,7 +3715,15 @@ ngx_http_upstream_early_hints_writer(ngx_http_request_t *r)
+@@ -2786,7 +3783,15 @@ ngx_http_upstream_early_hints_writer(ngx_http_request_t *r)
      }
  
      if (!c->buffered) {
@@ -41718,7 +41812,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              r->write_event_handler =
                                    ngx_http_upstream_wr_check_broken_connection;
  
-@@ -2807,8 +3744,27 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2807,8 +3812,27 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
  {
      ngx_msec_t                 timeout;
      ngx_uint_t                 status, mask;
@@ -41746,7 +41840,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      status = u->headers_in.status_n;
  
      for (un = ngx_http_upstream_next_errors; un->status; un++) {
-@@ -2817,7 +3773,9 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2817,7 +3841,9 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
              continue;
          }
  
@@ -41756,7 +41850,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
          if (u->request_sent
              && (r->method & (NGX_HTTP_POST|NGX_HTTP_LOCK|NGX_HTTP_PATCH)))
-@@ -2829,7 +3787,11 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2829,7 +3855,11 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
          }
  
          if (u->peer.tries > 1
@@ -41768,7 +41862,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              && !(u->request_sent && r->request_body_no_buffering)
              && !(timeout && ngx_current_msec - u->peer.start_time >= timeout))
          {
-@@ -2840,7 +3802,14 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2840,7 +3870,14 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
  #if (NGX_HTTP_CACHE)
  
          if (u->cache_status == NGX_HTTP_CACHE_EXPIRED
@@ -41783,7 +41877,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          {
              ngx_int_t  rc;
  
-@@ -2875,6 +3844,9 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2875,6 +3912,9 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      if (status == NGX_HTTP_NOT_MODIFIED
          && u->cache_status == NGX_HTTP_CACHE_EXPIRED
@@ -41793,7 +41887,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          && u->conf->cache_revalidate)
      {
          time_t     now, valid, updating, error;
-@@ -2914,8 +3886,15 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2914,8 +3954,15 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
          }
  
          if (valid == 0) {
@@ -41809,7 +41903,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              if (valid) {
                  valid = now + valid;
              }
-@@ -2941,15 +3920,21 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -2941,15 +3988,21 @@ ngx_http_upstream_test_next(ngx_http_request_t *r, ngx_http_upstream_t *u)
  }
  
  
@@ -41831,7 +41925,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      status = u->headers_in.status_n;
  
-@@ -2962,59 +3947,170 @@ ngx_http_upstream_intercept_errors(ngx_http_request_t *r,
+@@ -2962,14 +4015,125 @@ ngx_http_upstream_intercept_errors(ngx_http_request_t *r,
          return NGX_DECLINED;
      }
  
@@ -41844,95 +41938,66 @@ index 2ea54cc5189a..044b93b392f2 100644
 -    if (clcf->error_pages == NULL) {
 -        return NGX_DECLINED;
 -    }
-+    if (clcf->error_pages) {
-+        err_page = clcf->error_pages->elts;
- 
+-
 -    err_page = clcf->error_pages->elts;
 -    for (i = 0; i < clcf->error_pages->nelts; i++) {
++    if (clcf->error_pages) {
++        err_page = clcf->error_pages->elts;
++
 +        for (i = 0; i < clcf->error_pages->nelts; i++) {
 +            if (err_page[i].status == status) {
 +                break;
 +            }
 +        }
- 
--        if (err_page[i].status == status) {
++
 +        if (i == clcf->error_pages->nelts) {
 +            err_page = NULL;
 +        }
 +    }
 +#endif
- 
--            if (status == NGX_HTTP_UNAUTHORIZED
--                && u->headers_in.www_authenticate)
--            {
--                h = u->headers_in.www_authenticate;
--                ph = &r->headers_out.www_authenticate;
++
 +    if (err_page == NULL) {
 +        return NGX_DECLINED;
 +    }
- 
--                while (h) {
--                    ho = ngx_list_push(&r->headers_out.headers);
++
 +    if (status == NGX_HTTP_UNAUTHORIZED
 +        && u->headers_in.www_authenticate)
 +    {
 +        h = u->headers_in.www_authenticate;
 +        ph = &r->headers_out.www_authenticate;
- 
--                    if (ho == NULL) {
--                        ngx_http_upstream_finalize_request(r, u,
++
 +        while (h) {
 +            ho = ngx_list_push(&r->headers_out.headers);
 +
 +            if (ho == NULL) {
 +                ngx_http_upstream_finalize_request(r, u,
-                                                NGX_HTTP_INTERNAL_SERVER_ERROR);
--                        return NGX_OK;
--                    }
++                                               NGX_HTTP_INTERNAL_SERVER_ERROR);
 +                return NGX_OK;
 +            }
- 
--                    *ho = *h;
--                    ho->next = NULL;
++
 +            *ho = *h;
 +            ho->next = NULL;
- 
--                    *ph = ho;
--                    ph = &ho->next;
++
 +            *ph = ho;
 +            ph = &ho->next;
- 
--                    h = h->next;
--                }
--            }
++
 +            h = h->next;
 +        }
 +    }
- 
- #if (NGX_HTTP_CACHE)
- 
--            if (r->cache) {
++
++#if (NGX_HTTP_CACHE)
++
 +    if (r->cache) {
- 
--                if (u->headers_in.no_cache || u->headers_in.expired) {
--                    u->cacheable = 0;
--                }
++
 +        if (u->headers_in.no_cache || u->headers_in.expired) {
 +            u->cacheable = 0;
 +        }
- 
--                if (u->cacheable) {
--                    time_t  valid;
++
 +        if (u->cacheable) {
 +            time_t  valid;
- 
--                    valid = r->cache->valid_sec;
++
 +            valid = r->cache->valid_sec;
- 
--                    if (valid == 0) {
--                        valid = ngx_http_file_cache_valid(u->conf->cache_valid,
--                                                          status);
--                        if (valid) {
++
 +            if (valid == 0) {
 +                valid = ngx_http_file_cache_valid(r,
 +                                                  u->conf->cache_valid,
@@ -41989,55 +42054,10 @@ index 2ea54cc5189a..044b93b392f2 100644
 +
 +    err_page = clcf->error_pages->elts;
 +    for (i = 0; i < clcf->error_pages->nelts; i++) {
-+
-+        if (err_page[i].status == status) {
-+
-+            if (status == NGX_HTTP_UNAUTHORIZED
-+                && u->headers_in.www_authenticate)
-+            {
-+                h = u->headers_in.www_authenticate;
-+                ph = &r->headers_out.www_authenticate;
-+
-+                while (h) {
-+                    ho = ngx_list_push(&r->headers_out.headers);
-+
-+                    if (ho == NULL) {
-+                        ngx_http_upstream_finalize_request(r, u,
-+                                               NGX_HTTP_INTERNAL_SERVER_ERROR);
-+                        return NGX_OK;
-+                    }
-+
-+                    *ho = *h;
-+                    ho->next = NULL;
-+
-+                    *ph = ho;
-+                    ph = &ho->next;
-+
-+                    h = h->next;
-+                }
-+            }
-+
-+#if (NGX_HTTP_CACHE)
-+
-+            if (r->cache) {
-+
-+                if (u->headers_in.no_cache || u->headers_in.expired) {
-+                    u->cacheable = 0;
-+                }
-+
-+                if (u->cacheable) {
-+                    time_t  valid;
-+
-+                    valid = r->cache->valid_sec;
-+
-+                    if (valid == 0) {
-+                        valid = ngx_http_file_cache_valid(u->conf->cache_valid,
-+                                                          status);
-+                        if (valid) {
-                             r->cache->valid_sec = ngx_time() + valid;
-                         }
-                     }
-@@ -3036,6 +4132,8 @@ ngx_http_upstream_intercept_errors(ngx_http_request_t *r,
+ 
+         if (err_page[i].status == status) {
+ 
+@@ -3036,6 +4200,8 @@ ngx_http_upstream_intercept_errors(ngx_http_request_t *r,
      return NGX_DECLINED;
  }
  
@@ -42046,7 +42066,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
  static ngx_int_t
  ngx_http_upstream_test_connect(ngx_connection_t *c)
-@@ -3105,7 +4203,13 @@ ngx_http_upstream_process_headers(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3105,7 +4271,13 @@ ngx_http_upstream_process_headers(ngx_http_request_t *r, ngx_http_upstream_t *u)
      }
  
      if (u->headers_in.x_accel_redirect
@@ -42060,7 +42080,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      {
          if (u->cleanup) {
              ngx_http_upstream_finalize_request(r, u, NGX_DECLINED);
-@@ -3224,7 +4328,13 @@ ngx_http_upstream_process_headers(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3224,7 +4396,13 @@ ngx_http_upstream_process_headers(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      r->disable_not_modified = !u->cacheable;
  
@@ -42074,7 +42094,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          r->allow_ranges = 1;
          r->single_range = 1;
  
-@@ -3295,6 +4405,13 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3295,6 +4473,13 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
      ngx_connection_t          *c;
      ngx_http_core_loc_conf_t  *clcf;
  
@@ -42088,7 +42108,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      rc = ngx_http_send_header(r);
  
      if (rc == NGX_ERROR || rc > NGX_OK || r->post_action) {
-@@ -3428,7 +4545,20 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3428,7 +4613,20 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
  
      default: /* NGX_OK */
  
@@ -42109,7 +42129,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
              /* create cache if previously bypassed */
  
-@@ -3444,13 +4574,24 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3444,13 +4642,24 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
      if (u->cacheable) {
          time_t  now, valid;
  
@@ -42134,7 +42154,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              if (valid) {
                  r->cache->valid_sec = now + valid;
              }
-@@ -3477,6 +4618,46 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3477,6 +4686,46 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
                  ngx_str_null(&r->cache->etag);
              }
  
@@ -42181,7 +42201,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              if (ngx_http_file_cache_set_header(r, u->buffer.start) != NGX_OK) {
                  ngx_http_upstream_finalize_request(r, u, NGX_ERROR);
                  return;
-@@ -3512,7 +4693,15 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3512,7 +4761,15 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
      p->downstream = c;
      p->pool = r->pool;
      p->log = c->log;
@@ -42197,7 +42217,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      p->start_sec = ngx_time();
  
      p->cacheable = u->cacheable || u->store;
-@@ -3604,7 +4793,11 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
+@@ -3604,7 +4861,11 @@ ngx_http_upstream_send_response(ngx_http_request_t *r, ngx_http_upstream_t *u)
          p->cyclic_temp_file = 0;
      }
  
@@ -42209,7 +42229,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      p->send_timeout = clcf->send_timeout;
      p->send_lowat = clcf->send_lowat;
  
-@@ -3740,6 +4933,16 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
+@@ -3740,6 +5001,16 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
  
      if (upstream->read->timedout || upstream->write->timedout) {
          ngx_connection_error(c, NGX_ETIMEDOUT, "upstream timed out");
@@ -42226,7 +42246,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_finalize_request(r, u, NGX_HTTP_GATEWAY_TIME_OUT);
          return;
      }
-@@ -3786,6 +4989,14 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
+@@ -3786,6 +5057,14 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
                  n = dst->send(dst, b->pos, size);
  
                  if (n == NGX_ERROR) {
@@ -42241,7 +42261,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                      ngx_http_upstream_finalize_request(r, u, NGX_ERROR);
                      return;
                  }
-@@ -3823,6 +5034,14 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
+@@ -3823,6 +5102,14 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
              }
  
              if (n == NGX_ERROR) {
@@ -42256,7 +42276,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                  src->read->eof = 1;
              }
          }
-@@ -3850,7 +5069,11 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
+@@ -3850,7 +5137,11 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
      }
  
      if (upstream->write->active && !upstream->write->ready) {
@@ -42268,7 +42288,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      } else if (upstream->write->timer_set) {
          ngx_del_timer(upstream->write);
-@@ -3869,7 +5092,11 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
+@@ -3869,7 +5160,11 @@ ngx_http_upstream_process_upgraded(ngx_http_request_t *r,
      }
  
      if (upstream->read->active && !upstream->read->ready) {
@@ -42280,7 +42300,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      } else if (upstream->read->timer_set) {
          ngx_del_timer(upstream->read);
-@@ -3945,6 +5172,11 @@ ngx_http_upstream_process_non_buffered_upstream(ngx_http_request_t *r,
+@@ -3945,6 +5240,11 @@ ngx_http_upstream_process_non_buffered_upstream(ngx_http_request_t *r,
  
      if (c->read->timedout) {
          ngx_connection_error(c, NGX_ETIMEDOUT, "upstream timed out");
@@ -42292,7 +42312,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          ngx_http_upstream_finalize_request(r, u, NGX_HTTP_GATEWAY_TIME_OUT);
          return;
      }
-@@ -4003,12 +5235,23 @@ ngx_http_upstream_process_non_buffered_request(ngx_http_request_t *r,
+@@ -4003,12 +5303,23 @@ ngx_http_upstream_process_non_buffered_request(ngx_http_request_t *r,
                      ngx_log_error(NGX_LOG_ERR, upstream->log, 0,
                                    "upstream prematurely closed connection");
  
@@ -42316,7 +42336,7 @@ index 2ea54cc5189a..044b93b392f2 100644
                      ngx_http_upstream_finalize_request(r, u,
                                                         NGX_HTTP_BAD_GATEWAY);
                      return;
-@@ -4078,7 +5321,11 @@ ngx_http_upstream_process_non_buffered_request(ngx_http_request_t *r,
+@@ -4078,7 +5389,11 @@ ngx_http_upstream_process_non_buffered_request(ngx_http_request_t *r,
      }
  
      if (upstream->read->active && !upstream->read->ready) {
@@ -42328,7 +42348,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      } else if (upstream->read->timer_set) {
          ngx_del_timer(upstream->read);
-@@ -4353,6 +5600,14 @@ ngx_http_upstream_process_downstream(ngx_http_request_t *r)
+@@ -4353,6 +5668,14 @@ ngx_http_upstream_process_downstream(ngx_http_request_t *r)
          }
  
          if (ngx_event_pipe(p, 1) == NGX_ABORT) {
@@ -42343,7 +42363,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u, NGX_ERROR);
              return;
          }
-@@ -4384,6 +5639,10 @@ ngx_http_upstream_process_upstream(ngx_http_request_t *r,
+@@ -4384,6 +5707,10 @@ ngx_http_upstream_process_upstream(ngx_http_request_t *r,
          p->upstream_error = 1;
          ngx_connection_error(c, NGX_ETIMEDOUT, "upstream timed out");
  
@@ -42354,7 +42374,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      } else {
  
          if (rev->delayed) {
-@@ -4399,6 +5658,11 @@ ngx_http_upstream_process_upstream(ngx_http_request_t *r,
+@@ -4399,6 +5726,11 @@ ngx_http_upstream_process_upstream(ngx_http_request_t *r,
          }
  
          if (ngx_event_pipe(p, 0) == NGX_ABORT) {
@@ -42366,7 +42386,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              ngx_http_upstream_finalize_request(r, u, NGX_ERROR);
              return;
          }
-@@ -4438,6 +5702,12 @@ ngx_http_upstream_process_request(ngx_http_request_t *r,
+@@ -4438,6 +5770,12 @@ ngx_http_upstream_process_request(ngx_http_request_t *r,
  
  #endif
  
@@ -42379,7 +42399,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (u->peer.connection) {
  
          if (u->store) {
-@@ -4499,6 +5769,17 @@ ngx_http_upstream_process_request(ngx_http_request_t *r,
+@@ -4499,6 +5837,17 @@ ngx_http_upstream_process_request(ngx_http_request_t *r,
              if (p->upstream_eof) {
                  ngx_log_error(NGX_LOG_ERR, r->connection->log, 0,
                                "upstream prematurely closed connection");
@@ -42397,7 +42417,7 @@ index 2ea54cc5189a..044b93b392f2 100644
              }
  
              ngx_http_upstream_finalize_request(r, u, NGX_HTTP_BAD_GATEWAY);
-@@ -4616,6 +5897,15 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -4616,6 +5965,15 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
  {
      ngx_msec_t  timeout;
      ngx_uint_t  status, state;
@@ -42413,7 +42433,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      ngx_log_debug1(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,
                     "http next upstream, %xi", ft_type);
-@@ -4697,7 +5987,15 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -4697,7 +6055,15 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
  
      u->state->status = status;
  
@@ -42429,7 +42449,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      if (u->request_sent
          && (r->method & (NGX_HTTP_POST|NGX_HTTP_LOCK|NGX_HTTP_PATCH)))
-@@ -4706,14 +6004,31 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
+@@ -4706,14 +6072,31 @@ ngx_http_upstream_next(ngx_http_request_t *r, ngx_http_upstream_t *u,
      }
  
      if (u->peer.tries == 0
@@ -42461,7 +42481,19 @@ index 2ea54cc5189a..044b93b392f2 100644
          {
              ngx_int_t  rc;
  
-@@ -4791,6 +6106,20 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+@@ -4782,7 +6165,11 @@ ngx_http_upstream_cleanup(void *data)
+ }
+ 
+ 
++#if (NGX_EXT)
++void
++#else
+ static void
++#endif
+ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+     ngx_http_upstream_t *u, ngx_int_t rc)
+ {
+@@ -4791,6 +6178,20 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
      ngx_log_debug1(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,
                     "finalize http upstream request: %i", rc);
  
@@ -42482,7 +42514,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (u->cleanup == NULL) {
          /* the request was already finalized */
          ngx_http_finalize_request(r, NGX_DONE);
-@@ -4800,6 +6129,17 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+@@ -4800,6 +6201,17 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
      *u->cleanup = NULL;
      u->cleanup = NULL;
  
@@ -42500,7 +42532,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (u->resolved && u->resolved->ctx) {
          ngx_resolve_name_done(u->resolved->ctx);
          u->resolved->ctx = NULL;
-@@ -4894,7 +6234,11 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+@@ -4894,7 +6306,11 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
              if (rc == NGX_HTTP_BAD_GATEWAY || rc == NGX_HTTP_GATEWAY_TIME_OUT) {
                  time_t  valid;
  
@@ -42512,7 +42544,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
                  if (valid) {
                      r->cache->valid_sec = ngx_time() + valid;
-@@ -4904,6 +6248,17 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
+@@ -4904,6 +6320,17 @@ ngx_http_upstream_finalize_request(ngx_http_request_t *r,
          }
  
          ngx_http_file_cache_free(r->cache, u->pipe->temp_file);
@@ -42530,7 +42562,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      }
  
  #endif
-@@ -5042,6 +6397,30 @@ ngx_http_upstream_process_content_length(ngx_http_request_t *r,
+@@ -5042,6 +6469,30 @@ ngx_http_upstream_process_content_length(ngx_http_request_t *r,
          return NGX_HTTP_UPSTREAM_INVALID_HEADER;
      }
  
@@ -42561,7 +42593,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      return NGX_OK;
  }
  
-@@ -5090,7 +6469,14 @@ ngx_http_upstream_process_set_cookie(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5090,7 +6541,14 @@ ngx_http_upstream_process_set_cookie(ngx_http_request_t *r, ngx_table_elt_t *h,
      h->next = NULL;
  
  #if (NGX_HTTP_CACHE)
@@ -42576,7 +42608,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          u->cacheable = 0;
      }
  #endif
-@@ -5099,26 +6485,166 @@ ngx_http_upstream_process_set_cookie(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5099,41 +6557,223 @@ ngx_http_upstream_process_set_cookie(ngx_http_request_t *r, ngx_table_elt_t *h,
  }
  
  
@@ -42590,6 +42622,11 @@ index 2ea54cc5189a..044b93b392f2 100644
  {
 -    ngx_table_elt_t      **ph;
 -    ngx_http_upstream_t   *u;
+-
+-    u = r->upstream;
+-    ph = &u->headers_in.cache_control;
+-
+-    while (*ph) { ph = &(*ph)->next; }
 +    u_char           *p, *last;
 +    ngx_int_t         rc;
 +    ngx_uint_t        i, ignore, xa_applied, revalidate;
@@ -42597,22 +42634,26 @@ index 2ea54cc5189a..044b93b392f2 100644
 +    ngx_table_elt_t  *h, *cache_control, *cdn_cc, *expires, *pragma;
 +    ngx_table_elt_t  *xa_expires;
  
--    u = r->upstream;
--    ph = &u->headers_in.cache_control;
+-    *ph = h;
+-    h->next = NULL;
 +    cache_control = u->headers_in.cache_control;
 +    cdn_cc = u->headers_in.cdn_cache_control;
 +    expires = u->headers_in.expires;
 +    pragma = u->headers_in.pragma;
 +    xa_expires = u->headers_in.x_accel_expires;
  
--    while (*ph) { ph = &(*ph)->next; }
+-#if (NGX_HTTP_CACHE)
 +    if (r->cache == NULL
 +        || !(cache_control || cdn_cc || expires || pragma || xa_expires))
-+    {
-+        return NGX_OK;
-+    }
+     {
+-    u_char     *p, *start, *last;
+-    ngx_int_t   n;
+-
+-    if (u->conf->ignore_headers & NGX_HTTP_UPSTREAM_IGN_CACHE_CONTROL) {
+         return NGX_OK;
+     }
  
--    *ph = h;
+-    if (r->cache == NULL) {
 +#if (NGX_EXPR)
 +    ignore = ngx_http_upstream_get_bitmask(r, u->conf->ignore_headers_conf,
 +                                           u->conf->ignore_headers);
@@ -42651,9 +42692,9 @@ index 2ea54cc5189a..044b93b392f2 100644
 +            }
 +        }
 +
-+        return NGX_OK;
-+    }
-+
+         return NGX_OK;
+     }
+ 
 +    /* preserve the order of upstream cache headers */
 +    u->headers_in.x_accel_expires = NULL;
 +    xa_applied = 0;
@@ -42734,29 +42775,29 @@ index 2ea54cc5189a..044b93b392f2 100644
 +    while (*ph) { ph = &(*ph)->next; }
 +
 +    *ph = h;
-     h->next = NULL;
++    h->next = NULL;
 +#endif
- 
- #if (NGX_HTTP_CACHE)
-     {
-     u_char     *p, *start, *last;
-     ngx_int_t   n;
++
++#if (NGX_HTTP_CACHE)
++    {
++    u_char     *p, *start, *last;
++    ngx_int_t   n;
 +#if (NGX_EXT)
 +    time_t      val;
 +    ngx_int_t   must_revalidate;
 +    ngx_uint_t  ignore;
 +#endif
- 
++
 +#if !(NGX_EXT)
-     if (u->conf->ignore_headers & NGX_HTTP_UPSTREAM_IGN_CACHE_CONTROL) {
-         return NGX_OK;
-     }
-@@ -5126,14 +6652,56 @@ ngx_http_upstream_process_cache_control(ngx_http_request_t *r,
-     if (r->cache == NULL) {
-         return NGX_OK;
-     }
++    if (u->conf->ignore_headers & NGX_HTTP_UPSTREAM_IGN_CACHE_CONTROL) {
++        return NGX_OK;
++    }
++
++    if (r->cache == NULL) {
++        return NGX_OK;
++    }
 +#endif
- 
++
      start = h->value.data;
      last = start + h->value.len;
  
@@ -42808,7 +42849,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (ngx_strlcasestrn(start, last, (u_char *) "no-cache", 8 - 1) != NULL
          || ngx_strlcasestrn(start, last, (u_char *) "no-store", 8 - 1) != NULL
          || ngx_strlcasestrn(start, last, (u_char *) "private", 7 - 1) != NULL)
-@@ -5141,14 +6709,30 @@ ngx_http_upstream_process_cache_control(ngx_http_request_t *r,
+@@ -5141,14 +6781,30 @@ ngx_http_upstream_process_cache_control(ngx_http_request_t *r,
          u->headers_in.no_cache = 1;
          return NGX_OK;
      }
@@ -42839,7 +42880,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      if (p) {
          n = ngx_http_upstream_process_delta_seconds(p + offset, last);
-@@ -5159,20 +6743,76 @@ ngx_http_upstream_process_cache_control(ngx_http_request_t *r,
+@@ -5159,20 +6815,76 @@ ngx_http_upstream_process_cache_control(ngx_http_request_t *r,
          }
  
          if (n == 0) {
@@ -42916,7 +42957,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (p) {
          n = ngx_http_upstream_process_delta_seconds(p + 23, last);
  
-@@ -5184,9 +6824,30 @@ extensions:
+@@ -5184,9 +6896,30 @@ extensions:
          r->cache->updating_sec = n;
          r->cache->error_sec = n;
      }
@@ -42947,7 +42988,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (p) {
          n = ngx_http_upstream_process_delta_seconds(p + 15, last);
  
-@@ -5197,6 +6858,7 @@ extensions:
+@@ -5197,6 +6930,7 @@ extensions:
  
          r->cache->error_sec = n;
      }
@@ -42955,7 +42996,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      }
  #endif
  
-@@ -5247,6 +6909,7 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5247,6 +6981,7 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
  
      u = r->upstream;
  
@@ -42963,7 +43004,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (u->headers_in.expires) {
          ngx_log_error(NGX_LOG_WARN, r->connection->log, 0,
                        "upstream sent duplicate header line: \"%V: %V\", "
-@@ -5260,12 +6923,20 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5260,12 +6995,20 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
  
      u->headers_in.expires = h;
      h->next = NULL;
@@ -42984,7 +43025,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5292,6 +6963,58 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5292,6 +7035,58 @@ ngx_http_upstream_process_expires(ngx_http_request_t *r, ngx_table_elt_t *h,
  }
  
  
@@ -43043,7 +43084,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t
  ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
      ngx_table_elt_t *h, ngx_uint_t offset)
-@@ -5320,7 +7043,14 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
+@@ -5320,7 +7115,14 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
      size_t      len;
      ngx_int_t   n;
  
@@ -43058,7 +43099,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5331,6 +7061,12 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
+@@ -5331,6 +7133,12 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
      len = h->value.len;
      p = h->value.data;
  
@@ -43071,7 +43112,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (p[0] != '@') {
          n = ngx_atoi(p, len);
  
-@@ -5346,7 +7082,11 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
+@@ -5346,7 +7154,11 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
              r->cache->valid_sec = ngx_time() + n;
              u->headers_in.no_cache = 0;
              u->headers_in.expired = 0;
@@ -43083,7 +43124,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          }
      }
  
-@@ -5359,6 +7099,9 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
+@@ -5359,6 +7171,9 @@ ngx_http_upstream_process_accel_expires(ngx_http_request_t *r,
          r->cache->valid_sec = n;
          u->headers_in.no_cache = 0;
          u->headers_in.expired = 0;
@@ -43093,7 +43134,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      }
      }
  #endif
-@@ -5390,7 +7133,14 @@ ngx_http_upstream_process_limit_rate(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5390,7 +7205,14 @@ ngx_http_upstream_process_limit_rate(ngx_http_request_t *r, ngx_table_elt_t *h,
      u->headers_in.x_accel_limit_rate = h;
      h->next = NULL;
  
@@ -43108,7 +43149,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5414,7 +7164,14 @@ ngx_http_upstream_process_buffering(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5414,7 +7236,14 @@ ngx_http_upstream_process_buffering(ngx_http_request_t *r, ngx_table_elt_t *h,
  
      u = r->upstream;
  
@@ -43123,7 +43164,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5451,7 +7208,14 @@ ngx_http_upstream_process_charset(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5451,7 +7280,14 @@ ngx_http_upstream_process_charset(ngx_http_request_t *r, ngx_table_elt_t *h,
  
      u = r->upstream;
  
@@ -43138,7 +43179,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5552,7 +7316,14 @@ ngx_http_upstream_process_vary(ngx_http_request_t *r,
+@@ -5552,7 +7388,14 @@ ngx_http_upstream_process_vary(ngx_http_request_t *r,
      size_t      len;
      ngx_str_t   vary;
  
@@ -43153,7 +43194,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -5830,43 +7601,154 @@ ngx_http_upstream_rewrite_refresh(ngx_http_request_t *r, ngx_table_elt_t *h,
+@@ -5830,43 +7673,154 @@ ngx_http_upstream_rewrite_refresh(ngx_http_request_t *r, ngx_table_elt_t *h,
      *ho = *h;
      ho->next = NULL;
  
@@ -43335,7 +43376,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      ho = ngx_list_push(&r->headers_out.headers);
      if (ho == NULL) {
-@@ -5903,7 +7785,14 @@ ngx_http_upstream_copy_allow_ranges(ngx_http_request_t *r,
+@@ -5903,7 +7857,14 @@ ngx_http_upstream_copy_allow_ranges(ngx_http_request_t *r,
  {
      ngx_table_elt_t  *ho;
  
@@ -43350,7 +43391,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          return NGX_OK;
      }
  
-@@ -6112,6 +8001,208 @@ ngx_http_upstream_status_variable(ngx_http_request_t *r,
+@@ -6112,6 +8073,208 @@ ngx_http_upstream_status_variable(ngx_http_request_t *r,
  }
  
  
@@ -43559,7 +43600,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static ngx_int_t
  ngx_http_upstream_response_time_variable(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data)
-@@ -6354,7 +8445,27 @@ ngx_http_upstream_cache_last_modified(ngx_http_request_t *r,
+@@ -6354,7 +8517,27 @@ ngx_http_upstream_cache_last_modified(ngx_http_request_t *r,
  {
      u_char  *p;
  
@@ -43587,7 +43628,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          || !r->upstream->conf->cache_revalidate
          || r->upstream->cache_status != NGX_HTTP_CACHE_EXPIRED
          || r->cache->last_modified == -1)
-@@ -6382,7 +8493,27 @@ static ngx_int_t
+@@ -6382,7 +8565,27 @@ static ngx_int_t
  ngx_http_upstream_cache_etag(ngx_http_request_t *r,
      ngx_http_variable_value_t *v, uintptr_t data)
  {
@@ -43615,7 +43656,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          || !r->upstream->conf->cache_revalidate
          || r->upstream->cache_status != NGX_HTTP_CACHE_EXPIRED
          || r->cache->etag.len == 0)
-@@ -6403,6 +8534,33 @@ ngx_http_upstream_cache_etag(ngx_http_request_t *r,
+@@ -6403,6 +8606,33 @@ ngx_http_upstream_cache_etag(ngx_http_request_t *r,
  #endif
  
  
@@ -43649,7 +43690,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  static char *
  ngx_http_upstream(ngx_conf_t *cf, ngx_command_t *cmd, void *dummy)
  {
-@@ -6814,7 +8972,12 @@ ngx_http_upstream_resolver(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+@@ -6814,7 +9044,12 @@ ngx_http_upstream_resolver(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
  {
      ngx_http_upstream_srv_conf_t  *uscf = conf;
  
@@ -43662,7 +43703,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      if (uscf->resolver) {
          return "is duplicate";
-@@ -6822,7 +8985,17 @@ ngx_http_upstream_resolver(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
+@@ -6822,7 +9057,17 @@ ngx_http_upstream_resolver(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
  
      value = cf->args->elts;
  
@@ -43680,7 +43721,7 @@ index 2ea54cc5189a..044b93b392f2 100644
      if (uscf->resolver == NULL) {
          return NGX_CONF_ERROR;
      }
-@@ -6916,6 +9089,10 @@ ngx_http_upstream_add(ngx_conf_t *cf, ngx_url_t *u, ngx_uint_t flags)
+@@ -6916,6 +9161,10 @@ ngx_http_upstream_add(ngx_conf_t *cf, ngx_url_t *u, ngx_uint_t flags)
      uscf->no_port = u->no_port;
  #if (NGX_HTTP_UPSTREAM_ZONE)
      uscf->resolver_timeout = NGX_CONF_UNSET_MSEC;
@@ -43691,7 +43732,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  #endif
  
      if (u->naddrs == 1 && (u->port || u->family == AF_UNIX)) {
-@@ -7146,6 +9323,64 @@ ngx_http_upstream_param_set_slot(ngx_conf_t *cf, ngx_command_t *cmd,
+@@ -7146,6 +9395,64 @@ ngx_http_upstream_param_set_slot(ngx_conf_t *cf, ngx_command_t *cmd,
  }
  
  
@@ -43756,7 +43797,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  ngx_int_t
  ngx_http_upstream_hide_headers_hash(ngx_conf_t *cf,
      ngx_http_upstream_conf_t *conf, ngx_http_upstream_conf_t *prev,
-@@ -7287,6 +9522,9 @@ ngx_http_upstream_merge_ssl_passwords(ngx_conf_t *cf,
+@@ -7287,6 +9594,9 @@ ngx_http_upstream_merge_ssl_passwords(ngx_conf_t *cf,
      }
  
      if (conf->ssl_certificate->lengths == NULL
@@ -43766,7 +43807,7 @@ index 2ea54cc5189a..044b93b392f2 100644
          && conf->ssl_certificate_key->lengths == NULL)
      {
          if (conf->ssl_passwords && conf->ssl_passwords->pool == NULL) {
-@@ -7358,6 +9596,24 @@ ngx_http_upstream_init_main_conf(ngx_conf_t *cf, void *conf)
+@@ -7358,6 +9668,24 @@ ngx_http_upstream_init_main_conf(ngx_conf_t *cf, void *conf)
      ngx_http_upstream_header_t     *header;
      ngx_http_upstream_srv_conf_t  **uscfp;
  
@@ -43792,7 +43833,7 @@ index 2ea54cc5189a..044b93b392f2 100644
  
      for (i = 0; i < umcf->upstreams.nelts; i++) {
 diff --git a/src/http/ngx_http_upstream.h b/src/http/ngx_http_upstream.h
-index 74d55ef1c547..46d6f95d3b49 100644
+index 74d55ef1c547..350902d37c3d 100644
 --- a/src/http/ngx_http_upstream.h
 +++ b/src/http/ngx_http_upstream.h
 @@ -57,15 +57,79 @@
@@ -44093,17 +44134,18 @@ index 74d55ef1c547..46d6f95d3b49 100644
      ngx_str_t                        method;
      ngx_str_t                        schema;
      ngx_str_t                        uri;
-@@ -417,6 +611,9 @@ struct ngx_http_upstream_s {
+@@ -417,6 +611,10 @@ struct ngx_http_upstream_s {
      unsigned                         keepalive:1;
      unsigned                         upgrade:1;
      unsigned                         error:1;
 +#if (NGX_EXT)
 +    unsigned                         error_page:1;
++    unsigned                         continuation:1;
 +#endif
  
      unsigned                         request_sent:1;
      unsigned                         request_body_sent:1;
-@@ -439,6 +636,20 @@ typedef struct {
+@@ -439,7 +637,26 @@ typedef struct {
  } ngx_http_upstream_param_t;
  
  
@@ -44122,9 +44164,15 @@ index 74d55ef1c547..46d6f95d3b49 100644
 +#endif
 +
  ngx_int_t ngx_http_upstream_create(ngx_http_request_t *r);
++#if (NGX_EXT)
++ngx_int_t ngx_http_upstream_create_next(ngx_http_request_t *r);
++void ngx_http_upstream_finalize_request(ngx_http_request_t *r,
++    ngx_http_upstream_t *u, ngx_int_t rc);
++#endif
  void ngx_http_upstream_init(ngx_http_request_t *r);
  ngx_int_t ngx_http_upstream_non_buffered_filter_init(void *data);
-@@ -452,10 +663,22 @@ char *ngx_http_upstream_param_set_slot(ngx_conf_t *cf, ngx_command_t *cmd,
+ ngx_int_t ngx_http_upstream_non_buffered_filter(void *data, ssize_t bytes);
+@@ -452,10 +669,22 @@ char *ngx_http_upstream_param_set_slot(ngx_conf_t *cf, ngx_command_t *cmd,
  ngx_int_t ngx_http_upstream_hide_headers_hash(ngx_conf_t *cf,
      ngx_http_upstream_conf_t *conf, ngx_http_upstream_conf_t *prev,
      ngx_str_t *default_hide_headers, ngx_hash_init_t *hash);
@@ -44147,7 +44195,7 @@ index 74d55ef1c547..46d6f95d3b49 100644
  
  
  #define ngx_http_conf_upstream_srv_conf(uscf, module)                         \
-@@ -465,6 +688,9 @@ ngx_int_t ngx_http_upstream_merge_ssl_passwords(ngx_conf_t *cf,
+@@ -465,6 +694,9 @@ ngx_int_t ngx_http_upstream_merge_ssl_passwords(ngx_conf_t *cf,
  extern ngx_module_t        ngx_http_upstream_module;
  extern ngx_conf_bitmask_t  ngx_http_upstream_cache_method_mask[];
  extern ngx_conf_bitmask_t  ngx_http_upstream_ignore_headers_masks[];
