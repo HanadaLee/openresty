@@ -282,6 +282,7 @@ The following nginx module projects are added to the official OpenResty bundle. 
 | [ngx_http_proxy_auth_netstorage_module](https://git.hanada.info/hanada/ngx_http_proxy_auth_netstorage_module) | Generates authentication headers for Akamai NetStorage upstream requests. |
 | [ngx_http_proxy_filter_module](https://git.hanada.info/hanada/ngx_http_proxy_filter_module) | Provides hooks for proxy access checks, request headers, response headers and bodies, and request finalization. |
 | [ngx_http_proxy_headers_control_module](https://git.hanada.info/hanada/ngx_http_proxy_headers_control_module) | Modifies HTTP upstream request and response headers. |
+| [ngx_http_proxy_redirect_follow_module](https://git.hanada.info/hanada/ngx_http_proxy_redirect_follow_module) | Follows upstream redirects without changing the client URI or cache key. |
 | [ngx_http_proxy_request_cookies_control_module](https://git.hanada.info/hanada/ngx_http_proxy_request_cookies_control_module) | Modifies cookies sent to HTTP upstreams. |
 | [ngx_http_proxy_set_module](https://git.hanada.info/hanada/ngx_http_proxy_set_module) | Assigns variables while processing HTTP upstream response headers. |
 | [ngx_http_qrcode_module](https://git.hanada.info/hanada/ngx_http_qrcode_module) | Generates and serves QR codes. |

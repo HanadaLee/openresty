@@ -102,8 +102,9 @@ ARG RESTY_NGX_HTTP_PROXY_AUTH_AWS_MODULE_VERSION="2.1.5"
 ARG RESTY_NGX_HTTP_PROXY_AUTH_BASIC_MODULE_VERSION="1.0.3"
 ARG RESTY_NGX_HTTP_PROXY_AUTH_INTERNAL_MODULE_VERSION="1.0.4"
 ARG RESTY_NGX_HTTP_PROXY_AUTH_NETSTORAGE_MODULE_VERSION="1.0.2"
-ARG RESTY_NGX_HTTP_PROXY_FILTER_MODULE_VERSION="1.0.4"
+ARG RESTY_NGX_HTTP_PROXY_FILTER_MODULE_VERSION="1.1.0"
 ARG RESTY_NGX_HTTP_PROXY_HEADERS_CONTROL_MODULE_VERSION="1.0.1"
+ARG RESTY_NGX_HTTP_PROXY_REDIRECT_FOLLOW_MODULE_VERSION="1.0.0"
 ARG RESTY_NGX_HTTP_PROXY_REQUEST_COOKIES_CONTROL_MODULE_VERSION="1.1.1"
 ARG RESTY_NGX_HTTP_PROXY_SET_MODULE_VERSION="1.0.2"
 ARG RESTY_NGX_HTTP_QRCODE_MODULE_VERSION="1.0.0"
@@ -309,6 +310,7 @@ ARG RESTY_NGX_HTTP_PROXY_AUTH_INTERNAL_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_AUTH_NETSTORAGE_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_FILTER_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_HEADERS_CONTROL_MODULE_VERSION
+ARG RESTY_NGX_HTTP_PROXY_REDIRECT_FOLLOW_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_REQUEST_COOKIES_CONTROL_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_SET_MODULE_VERSION
 ARG RESTY_NGX_HTTP_QRCODE_MODULE_VERSION
@@ -409,6 +411,7 @@ ARG RESTY_CONFIG_OPTIONS="\
     --add-module=/build/modules/ngx_http_proxy_request_cookies_control_module \
     --add-module=/build/modules/ngx_http_proxy_args_control_module \
     --add-module=/build/modules/ngx_http_proxy_set_module \
+    --add-module=/build/modules/ngx_http_proxy_redirect_follow_module \
     --add-module=/build/modules/ngx_http_qrcode_module \
     --add-module=/build/modules/ngx_http_replace_filter_module \
     --add-module=/build/modules/ngx_http_rewrite_status_filter_module \
@@ -564,6 +567,7 @@ RUN mkdir -p /build/modules \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_ARGS_CONTROL_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_args_control_module.git ngx_http_proxy_args_control_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_REQUEST_COOKIES_CONTROL_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_request_cookies_control_module.git ngx_http_proxy_request_cookies_control_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_HEADERS_CONTROL_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_headers_control_module.git ngx_http_proxy_headers_control_module \
+    && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_REDIRECT_FOLLOW_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_redirect_follow_module.git ngx_http_proxy_redirect_follow_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_AUTH_NETSTORAGE_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_auth_netstorage_module.git ngx_http_proxy_auth_netstorage_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_AUTH_AWS_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_auth_aws_module.git ngx_http_proxy_auth_aws_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_PROXY_AUTH_BASIC_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_proxy_auth_basic_module.git ngx_http_proxy_auth_basic_module \
@@ -764,7 +768,7 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && patch --force -p1 < /build/modules/ngx_http_extra_variables_module/patches/nginx-1.31.8+.patch \
     && patch --force -p1 < /build/modules/ngx_stream_extra_variables_module/patches/nginx-1.31.8+.patch \
     && patch --force -p1 < /build/modules/ngx_http_ssl_strict_server_name_module/patches/nginx-1.31.8+.patch \
-    && patch --force -p1 < /build/modules/ngx_http_proxy_filter_module/patches/nginx-request-builder-1.31.9+.patch \
+    && bash /build/modules/ngx_http_proxy_filter_module/util/apply-nginx-patches.sh "$NGINX_DIR" \
     && patch --force -p1 < /build/modules/ngx_http_grpc_filter_module/patches/nginx-request-builder-1.31.9+.patch \
     && patch --force -p1 < /build/modules/ngx_http_cache_purge_module/patches/nginx-cache-policy-1.31.9+.patch \
     && if [ "${RESTY_NGX_HTTP_CACHE_PURGE_MODULE_VERSION}" = "5.1.6" ]; then \

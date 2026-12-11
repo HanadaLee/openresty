@@ -17,6 +17,11 @@ if [[ "$(basename "$PWD")" == ngx_http_compression_module ]]; then
     [[ "$TEST_NGINX_DECOMPRESSION_ENCODINGS" == "$MOCK_EXPECT_DECODINGS" ]]
     [[ "$TEST_NGINX_ZSTD_TARGET_BLOCK_SIZE" == "$MOCK_EXPECT_BLOCK_SIZE" ]]
 fi
+if [[ "$(basename "$PWD")" == ngx_http_proxy_redirect_follow_module ]]; then
+    [[ "$TEST_NGINX_EXT_SLICE" == 1 && "$TEST_NGINX_FOLLOW_DYNAMIC" == 1 ]]
+    [[ "$TEST_NGINX_FOLLOW_EXPR" == 1 && "$TEST_NGINX_FOLLOW_SSL_WHEN" == 1 ]]
+    [[ "$TEST_NGINX_FOLLOW_HEADERS_CONTROL" == 1 && -z "${TEST_NGINX_FOLLOW_FILTER:-}" ]]
+fi
 for test in "$@"; do
     if grep -q 'Test::Nginx::Socket' "$test"; then
         [[ "$PERL5LIB" == "$TEST_NGINX_ROOT/lib:"* ]]

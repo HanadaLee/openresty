@@ -212,6 +212,12 @@ while IFS= read -r module_dir; do
                 export PERL5LIB="$PERL5LIB:$output"
                 export PERL5OPT="${PERL5OPT:+$PERL5OPT }-MRestyModuleTestConfig"
             fi
+            if [[ "$name" == ngx_http_proxy_redirect_follow_module ]]; then
+                export TEST_NGINX_EXT_SLICE=1 TEST_NGINX_FOLLOW_DYNAMIC=1
+                export TEST_NGINX_FOLLOW_EXPR="$TEST_NGINX_EXPR"
+                export TEST_NGINX_FOLLOW_SSL_WHEN="$TEST_NGINX_EXPR"
+                export TEST_NGINX_FOLLOW_HEADERS_CONTROL="$TEST_NGINX_EXPR"
+            fi
             if [[ "$name" == ngx_http_compression_module ]]; then
                 auto_config="${NGINX_BUILD_DIR:?}/ngx_auto_config.h"
                 [[ -r "$auto_config" ]] || exit 1

@@ -69,6 +69,14 @@ done
 echo 'PASS: filter framework tests run only in their own repository CI'
 unset MOCK_FILTER_MODULES
 
+module=ngx_http_proxy_redirect_follow_module
+mkdir -p "$MOCK_MODULE_ROOT/$module/t/fixtures"
+touch "$MOCK_MODULE_ROOT/$module/t/fixtures/marker"
+printf 'use Test::Nginx;\n' > "$MOCK_MODULE_ROOT/$module/t/redirect_follow.t"
+MOCK_REDIRECT_MODULE=1 MOCK_EXPR=1 MOCK_EXPECT_EXPR=1 run
+grep -Fxq "$module|redirect_follow.t" "$MOCK_MODULE_CALLS"
+echo 'PASS: redirect tests exercise the features built into the image'
+
 module=ngx_http_headers_control_module
 mkdir -p "$MOCK_MODULE_ROOT/$module/t/fixtures"
 touch "$MOCK_MODULE_ROOT/$module/t/fixtures/marker"
