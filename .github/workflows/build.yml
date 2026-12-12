@@ -130,7 +130,7 @@ jobs:
       - name: Restore prior production cache state at different addresses
         shell: bash
         env:
-          PREVIOUS_IMAGE: ghcr.io/hanadalee/openresty:1.31.10.1.406
+          PREVIOUS_IMAGE: ghcr.io/hanadalee/openresty:1.31.11.1.407
           CANDIDATE_IMAGE: ${{ env.GHCR_IMAGE }}:${{ inputs.version }}-${{ matrix.suffix }}
         run: python3 t/ci/persistent-cache-upgrade.py "$PREVIOUS_IMAGE" "$CANDIDATE_IMAGE"
 
