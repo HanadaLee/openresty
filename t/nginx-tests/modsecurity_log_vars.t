@@ -66,6 +66,31 @@ http {
             ';
         }
 
+        location /many {
+            modsecurity on;
+            modsecurity_rules '
+                SecRuleEngine On
+                SecRule ARGS "@streq hit" "id:1001,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1002,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1003,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1004,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1005,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1006,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1007,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1008,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1009,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1010,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1011,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1012,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1013,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1014,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1015,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1016,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1017,phase:2,log,pass"
+                SecRule ARGS "@streq hit" "id:1018,phase:2,log,pass"
+            ';
+        }
+
         location /mixed-logging {
             modsecurity on;
             modsecurity_rules '
@@ -147,7 +172,7 @@ $t->write_file("/block-phase3", "body");
 $t->write_file("/bypass", "body");
 $t->write_file("/cleared-request-header", "body");
 $t->run();
-$t->plan(29);
+$t->plan(30);
 
 ###############################################################################
 
@@ -160,6 +185,10 @@ like(log_line($t, '/pass'), qr/\|r=-$/,       'pass: no triggered rules');
 http_get('/match-logonly?arg=hit');
 like(log_line($t, '/match-logonly'), qr/\|i=0\|/,  'log-only: intervention=0');
 like(log_line($t, '/match-logonly'), qr/\|r=200$/, 'log-only: rule id captured');
+
+http_get('/many?arg=hit');
+my $ids = join ',', 1001 .. 1018;
+like(log_line($t, '/many'), qr/\|r=$ids$/, 'large rule set keeps order');
 
 # Multiple rules all matching: intervention=0, every id listed.
 http_get('/multi?arg=hit');

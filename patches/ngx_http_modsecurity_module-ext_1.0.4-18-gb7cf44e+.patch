@@ -125,7 +125,7 @@ index 03b8764..ecd8672 100644
          ngx_http_modsecurity_store_ctx_header(r, &data[i].key, &data[i].value);
  #endif
 diff --git a/src/ngx_http_modsecurity_module.c b/src/ngx_http_modsecurity_module.c
-index d3d9624..fc4a030 100644
+index d3d9624..a8ea639 100644
 --- a/src/ngx_http_modsecurity_module.c
 +++ b/src/ngx_http_modsecurity_module.c
 @@ -30,6 +30,11 @@
@@ -201,7 +201,7 @@ index d3d9624..fc4a030 100644
      ngx_http_modsecurity_init,             /* postconfiguration */
  
      ngx_http_modsecurity_create_main_conf, /* create main configuration */
-@@ -564,12 +595,119 @@ ngx_module_t ngx_http_modsecurity_module = {
+@@ -564,12 +595,126 @@ ngx_module_t ngx_http_modsecurity_module = {
  };
  
  
@@ -234,7 +234,7 @@ index d3d9624..fc4a030 100644
 +    size_t                       written;
 +    size_t                       i;
 +    size_t                       cap;
-+    int64_t                     *ids;
++    int64_t                     *ids, local[16];
 +    u_char                      *buf, *p, *end;
 +
 +    ctx = ngx_http_modsecurity_get_module_ctx(r);
@@ -254,9 +254,12 @@ index d3d9624..fc4a030 100644
 +        return NGX_ERROR;
 +    }
 +
-+    ids = ngx_pnalloc(r->pool, size * sizeof(int64_t));
-+    if (ids == NULL) {
-+        return NGX_ERROR;
++    ids = local;
++    if (size > sizeof(local) / sizeof(local[0])) {
++        ids = ngx_palloc(r->pool, size * sizeof(int64_t));
++        if (ids == NULL) {
++            return NGX_ERROR;
++        }
 +    }
 +
 +    written = msc_get_rules_messages_rule_ids(ctx->modsec_transaction,
@@ -280,6 +283,10 @@ index d3d9624..fc4a030 100644
 +            *p++ = ',';
 +        }
 +        p = ngx_snprintf(p, end - p, "%L", ids[i]);
++    }
++
++    if (ids != local && size * sizeof(int64_t) > r->pool->max) {
++        ngx_pfree(r->pool, ids);
 +    }
 +
 +    v->data = buf;
@@ -321,7 +328,7 @@ index d3d9624..fc4a030 100644
      int rc = 0;
  
      cmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_core_module);
-@@ -601,12 +739,20 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
+@@ -601,12 +746,20 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
       *       check if last phase will not hold the request.
       *
       */
@@ -343,7 +350,7 @@ index d3d9624..fc4a030 100644
      *h_log = ngx_http_modsecurity_log_handler;
  
  
-@@ -724,6 +870,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
+@@ -724,6 +877,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
      conf->pool = cf->pool;
      conf->transaction_id = NGX_CONF_UNSET_PTR;
      conf->use_error_log = NGX_CONF_UNSET;
@@ -351,7 +358,7 @@ index d3d9624..fc4a030 100644
  #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
      conf->sanity_checks_enabled = NGX_CONF_UNSET;
  #endif
-@@ -764,6 +911,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -764,6 +918,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
      ngx_conf_merge_value(c->enable, p->enable, 0);
      ngx_conf_merge_ptr_value(c->transaction_id, p->transaction_id, NULL);
      ngx_conf_merge_value(c->use_error_log, p->use_error_log, 1);
