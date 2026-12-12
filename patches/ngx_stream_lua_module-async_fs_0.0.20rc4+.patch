@@ -22,10 +22,10 @@ index 434960a99a9c258fe5d8935b5137d21813e03b2e..1c30fafc04c678d8b2a3902da4e0aab6
                  $ngx_addon_dir/src/ngx_stream_lua_pcrefix.h \
 diff --git a/src/ngx_stream_lua_async_fs.c b/src/ngx_stream_lua_async_fs.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..a472f71586190c4f9e52527a98ed9caa61fd0e22
+index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae1082a0fe
 --- /dev/null
 +++ b/src/ngx_stream_lua_async_fs.c
-@@ -0,0 +1,1290 @@
+@@ -0,0 +1,1291 @@
 +
 +/*
 + * Copyright (C) Yichun Zhang (agentzh)
@@ -296,7 +296,8 @@ index 0000000000000000000000000000000000000000..a472f71586190c4f9e52527a98ed9caa
 +            goto done;
 +        }
 +
-+        capacity += ngx_min(capacity, limit + 1 - capacity);
++        /* A growing file may have reported a size of zero. */
++        capacity += ngx_min(ngx_max(capacity, 4096), limit + 1 - capacity);
 +        buf = ngx_alloc(capacity, log);
 +        if (buf == NULL) {
 +            fs_ctx->err = NGX_ENOMEM;

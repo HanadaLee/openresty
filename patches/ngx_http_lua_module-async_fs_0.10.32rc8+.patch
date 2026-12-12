@@ -30,10 +30,10 @@ index e53be37ecb667db70c400b46f921c172e1b6007e..eb1d94827213451467585240145832df
  # ----------------------------------------
 diff --git a/src/ngx_http_lua_async_fs.c b/src/ngx_http_lua_async_fs.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..f4dac59c4372e7d981362ccbc8931c41133de09e
+index 0000000000000000000000000000000000000000..3b03c5ce1692b439e0f41b46c32d04d75e6af253
 --- /dev/null
 +++ b/src/ngx_http_lua_async_fs.c
-@@ -0,0 +1,1308 @@
+@@ -0,0 +1,1309 @@
 +
 +/*
 + * Copyright (C) Yichun Zhang (agentzh)
@@ -304,7 +304,8 @@ index 0000000000000000000000000000000000000000..f4dac59c4372e7d981362ccbc8931c41
 +            goto done;
 +        }
 +
-+        capacity += ngx_min(capacity, limit + 1 - capacity);
++        /* A growing file may have reported a size of zero. */
++        capacity += ngx_min(ngx_max(capacity, 4096), limit + 1 - capacity);
 +        buf = ngx_alloc(capacity, log);
 +        if (buf == NULL) {
 +            fs_ctx->err = NGX_ENOMEM;
