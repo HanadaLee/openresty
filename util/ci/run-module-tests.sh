@@ -10,6 +10,8 @@ init_test_run modules
 
 # A read-only bind does not freeze files being edited on the host.
 cp "$repository_root/util/run-module-tests.sh" "$test_snapshot/"
+cp "$repository_root/t/ci/fixtures/ngx_http_cache_purge_module-test-ports_5.1.11.patch" \
+    "$test_snapshot/"
 mkdir -p "$test_snapshot/harnesses"
 git_mirror="${RESTY_GIT_MIRROR:-github.com}"
 weighttp_revision=7eb9b9cd125eaf505bfbc1c8ba1c5dafed1092e0
@@ -48,6 +50,9 @@ run_test_phase module-regressions docker run --rm --init \
         export PATH="/test-weighttp-build/src:$PATH"
         command -v weighttp
         perl -MCrypt::Misc -e '\''die "CryptX 0.067 or newer is required\n" if $Crypt::Misc::VERSION < 0.067'\''
+
+        patch --batch --fuzz=0 -p1 -d /build/modules/ngx_http_cache_purge_module \
+            < /input/ngx_http_cache_purge_module-test-ports_5.1.11.patch
 
         export NGINX_BUILD_DIR="$NGINX_SOURCE/objs"
         /usr/local/openresty/sbin/nginx -V > /results/nginx-build.txt 2>&1

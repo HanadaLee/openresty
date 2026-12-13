@@ -1,0 +1,24 @@
+--- a/t/native_propagation_runtime.py
++++ b/t/native_propagation_runtime.py
+@@ -83,11 +83,13 @@
+-def reserve_port():
+-    with socket.socket() as sock:
+-        sock.bind(('127.0.0.1', 0))
+-        return sock.getsockname()[1]
+-
+-
+-ports = {'l1': reserve_port(), 'l2': reserve_port()}
+-tls_port = reserve_port() if args.tls else None
++# Keep the sockets bound together until all listener ports are assigned.
++with socket.socket() as l1, socket.socket() as l2, socket.socket() as tls:
++    l1.bind(('127.0.0.1', 0))
++    l2.bind(('127.0.0.1', 0))
++    ports = {'l1': l1.getsockname()[1], 'l2': l2.getsockname()[1]}
++    tls_port = None
++    if args.tls:
++        tls.bind(('127.0.0.1', 0))
++        tls_port = tls.getsockname()[1]
++
+ if args.tls:
+     subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+         '-keyout', str(root / 'server.key'), '-out', str(root / 'server.crt'),
