@@ -1,3 +1,157 @@
+Changes with OpenResty bundle 1.31.11.1.408                      14 Dec 2026
+
+    *) Change: auth-internal 2.0.0 replaces $auth_internal_result with
+       $auth_internal_verify. The new variable is not found when disabled,
+       returns NONE for a missing credential, SUCCESS for a valid credential,
+       and FAILED with a reason otherwise.
+
+    *) Change: auth-internal 2.0.0 replaces auth_internal_empty_deny and
+       auth_internal_failure_deny with auth_internal_deny. The default is
+       invalid; list none, invalid, and empty_key as required by the site.
+
+    *) Feature: cache-purge 5.1.11 supports local-only PURGE requests. It
+       also batches cache index lookups and reduces queued message sizes.
+
+    *) Bugfix: sorted-args 0.3.2 rebuilds its parsed arguments when the
+       request arguments change. It also avoids rescanning the full list
+       during deduplication and avoids constructing the sorted string to
+       decide whether a separator is needed.
+
+    *) Bugfix: qrcode 1.1.0 releases generated PNG data with the request
+       pool and fixes parameter defaults and inheritance. QR parameters
+       can be set inside when blocks; qrcode_gen remains a location handler.
+
+    *) Bugfix: lua-var 2.0.1 invalidates only affected request variable
+       slots after header or argument changes and indexes published prefixes
+       and members without invalidating the worker-wide index.
+
+    *) Bugfix: headers-control 1.0.2 propagates bitmap allocation errors.
+       It groups exact header names at configuration time.
+
+    *) Change: proxy and gRPC header controls 1.0.2 group exact upstream
+       header names at configuration time.
+
+    *) Bugfix: CORS 0.1.2 skips policy evaluation when disabled and limits
+       repeated credential/wildcard conflict warnings.
+
+    *) Bugfix: proxy-auth-netstorage 1.0.3 checks the HMAC result before
+       encoding it.
+
+    *) Change: proxy-auth-aws 2.1.6 uses stack buffers for intermediate
+       signing keys and uses the native nginx logging API.
+
+    *) Change: proxy-auth-internal 1.0.5 builds the internal signature
+       directly in the outgoing buffer for HTTP and gRPC requests.
+
+    *) Change: proxy-args-control 1.0.4 and proxy-request-cookies-control
+       1.1.3 index rule conflicts and compact kept values in place. They
+       defer parsing until a matching rule needs the argument or Cookie
+       list, preserving the outgoing bytes if no rule changes them.
+
+    *) Change: proxy-set 1.0.3, grpc-set 1.0.3, and HTTP and Stream log-set
+       1.0.1 track repeated variable assignments with local bitmaps while
+       preserving rule order and set handlers.
+
+    *) Change: compression 1.0.3 compiles Accept-Encoding combinations at
+       configuration time and compares them without copying request tokens.
+
+    *) Change: stat 1.0.1 reuses statistics definitions and batches writes
+       by output file in HTTP and Stream.
+
+    *) Change: HTTP extra-variables 2.0.1 reuses the request's upstream SNI
+       copy. Stream extra-variables 1.1.1 returns 0 for $upstream_tries
+       when no upstream attempt was made. Both avoid formatting common
+       counter values.
+
+    *) Change: HTTP and Stream error-log-write 1.0.1 skip expanding messages
+       below the effective log level.
+
+    *) Change: HTTP and Stream label 1.0.1 prepare label values at
+       configuration time.
+
+    *) Change: grpc-filter 1.0.5 and proxy-filter 1.1.1 do not allocate
+       request state for an empty finalize chain.
+
+    *) Change: internal-redirect 2.0.1 builds the input URI only when a rule
+       reaches its regular expression.
+
+    *) Change: limit-traffic-rate-filter 2.1.3 uses the admission snapshot
+       for the initial rate and keeps recalculating the rate for the body.
+
+    *) Change: loop-detect 1.0.1 assembles CDN-Loop from request header
+       slices.
+
+    *) Change: rewrite-status-filter 1.0.1 skips inherited scopes with no
+       rules.
+
+    *) Change: secure-link-hash 2.0.1 and secure-link-hmac 0.4.1 resolve
+       algorithms at configuration time. secure-link-sign 1.0.1 avoids
+       copying paths to dynamic public keys before loading them.
+
+    *) Change: sysguard 0.2.1 incrementally maintains response time averages.
+
+    *) Change: ua-parser 1.0.1 reuses parsed fields while the source UA is
+       unchanged.
+
+    *) Change: security-headers-filter 0.1.4 evaluates HSTS options only
+       when emitting HSTS.
+
+    *) Bugfix: lua-upstream-state 1.0.5 prepares the peer address before
+       appending a state entry.
+
+    *) Change: lua-config 2.0.3 prepares parent-first configuration order
+       during merging.
+
+    *) Change: expr 1.0.4 reuses numeric parsing within one evaluation.
+       Runtime conditions continue to be reevaluated.
+
+    *) Change: var 1.2.2 resolves literal file paths at configuration time.
+       File contents and dynamic paths are still read at runtime.
+
+    *) Change: lua-resty-cookie 0.5.1 creates multi-value arrays on demand.
+       lua-resty-multipart-parser 1.2.1 scans a smaller window for short
+       part headers, and lua-resty-m3u8 0.2.2 reads lines without copying
+       the full playlist.
+
+    *) Change: lua-resty-gd 2.3.3.5 passes immutable strings directly to
+       synchronous image decoders. lua-lolhtml 1.1.1 allocates attribute
+       snapshots in blocks.
+
+    *) Change: lua-resty-captcha 1.0.5 batches secure random reads and
+       requires a working secure random source for generated characters.
+
+    *) Change: dynamic upstream keepalive and TLS session lookup reuse the
+       key hash for a selected peer.
+
+    *) Change: HTTP and Stream async_fs use a larger minimum buffer growth
+       step when the file has grown.
+
+    *) Change: ModSecurity uses stack storage for small rule ID lists.
+
+
+Changes with OpenResty bundle 1.31.11.1.407                      11 Dec 2026
+
+    *) Change: based on nginx 1.31.11. The build prepares the nginx archive
+       from the official source tag and supports explicit local ports of
+       the OpenResty patch series.
+
+    *) Feature: HTTP/1.1 proxy requests to directly resolved dynamic
+       upstreams support keepalive and TLS session reuse. Configured
+       upstream groups continue to manage their own connections.
+
+    *) Feature: the upstream continuation API can send another upstream
+       request while retaining the original request and cache decision.
+
+    *) Feature: proxy-redirect-follow 1.0.0 follows upstream redirects
+       through proxy_filter while recording each upstream attempt.
+
+    *) Feature: the upstream cache methods directives accept additional
+       request methods.
+
+    *) Bugfix: HTTP extra-variables 1.1.1 records the upstream TLS SNI
+       after it is available on the connection.
+
+
 Changes with OpenResty bundle 1.31.10.1.406                      08 Dec 2026
 
     *) Feature: the image includes lua-resty-ldap 0.3.1 with lua_pack and
