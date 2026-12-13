@@ -53,8 +53,7 @@ http {
         server_name protected.test;
 
         auth_internal on;
-        auth_internal_empty_deny on;
-        auth_internal_failure_deny on;
+        auth_internal_deny none invalid empty_key;
         auth_internal_timeout 60s;
 
         expr socket_peer str_eq $realip_remote_addr 127.0.0.1;
@@ -69,7 +68,7 @@ http {
         }
         ssl_strict_server_name on;
 
-        return 200 "protected:$auth_internal_result:$remote_addr";
+        return 200 "protected:$auth_internal_verify:$remote_addr";
     }
 
     server {
@@ -87,7 +86,7 @@ http {
         skip_post_read on;
         auth_internal on;
         auth_internal_secret primary;
-        auth_internal_empty_deny on;
+        auth_internal_deny none invalid empty_key;
         server_redirect origin.test;
 
         return 200 "skipped:$host:$remote_addr";
@@ -110,7 +109,7 @@ for my $tls (qw/TLSv1_2 TLSv1_3/) {
 		"$tls: authenticated request still requires matching SNI");
 	like(request($tls, 'origin.test', 'protected.test',
 		'X-Fingerprint' => $token, 'X-Real-IP' => '192.0.2.10'),
-		qr/200 OK.*\r\n\r\nprotected:success:192\.0\.2\.10$/s,
+		qr/200 OK.*\r\n\r\nprotected:SUCCESS:192\.0\.2\.10$/s,
 		"$tls: authenticated SNI policy uses real IP");
 	like(request($tls, 'origin.test', 'protected.test',
 		'X-Fingerprint' => $token, 'X-Real-IP' => '192.0.2.11'),
