@@ -1,3 +1,12 @@
+Changes with OpenResty bundle 1.31.11.1.409                      24 Dec 2026
+
+    *) Feature: ngx_lua_config_module 2.1.0 supports a fallback block
+       alongside named variants in HTTP and Stream configuration schemas.
+       When no variant matches, the fallback receives all arguments,
+       including the first token. Named variants retain their validation
+       rules and take precedence regardless of declaration order.
+
+
 Changes with OpenResty bundle 1.31.11.1.408                      14 Dec 2026
 
     *) Change: auth-internal 2.0.0 replaces $auth_internal_result with
