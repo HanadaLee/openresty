@@ -122,6 +122,10 @@ http {
             proxy_pass http://127.0.0.1:8081;
         }
         location /age/ {
+            expr replacement str_eq \$http_x_replacement yes;
+            when replacement {
+                proxy_cache_lock_age 5s;
+            }
             proxy_cache_lock_age 150ms;
             proxy_pass http://127.0.0.1:8081;
         }
@@ -331,7 +335,9 @@ for my $case ('200', 'late-304', '200-after', 'late-304-after') {
 	my $a = begin($uri);
 	wait_for(sub { @{hits($uri)} == 2 }, "$uri original owner");
 	sleep 0.2;
-	my $b = begin($uri);
+	# Only the original owner should age out during this handoff. Give the
+	# replacement time to publish even when the old response is delayed.
+	my $b = begin($uri, "X-Replacement: yes\r\n");
 	wait_for(sub { @{hits($uri)} == 3 }, "$uri new owner");
 	if ($case =~ /-after$/) {
 		release($uri, 3);
@@ -344,13 +350,15 @@ for my $case ('200', 'late-304', '200-after', 'late-304-after') {
 		release($uri, 2);
 		finish($a);
 		my $c = begin($uri);
-		sleep 0.08;
+		# Hold the replacement past the original 150ms age.
+		sleep 0.2;
 		is(scalar @{hits($uri)}, 3, "$uri late owner cannot unlock replacement");
 		release($uri, 3);
 		is(finish($b)->{body}, 'body-3', "$uri replacement owner entity");
 		is(finish($c)->{body}, 'body-3', "$uri follower entity");
 		is(get($uri)->{body}, 'body-3', "$uri old owner cannot overwrite replacement");
 	}
+	is(scalar @{hits($uri)}, 3, "$uri no further origin request after handoff");
 }
 
 # The same key can be populated by a location with a much longer lock age.
