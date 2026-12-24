@@ -1,3 +1,11 @@
+Changes with OpenResty bundle 1.31.11.1.410                      24 Dec 2026
+
+    *) Feature: ngx_lua_config_module 2.2.0 supports repeatable typed
+       options in HTTP and Stream configuration schemas. Each occurrence
+       is validated separately. Lua reads the values as a list in
+       declaration order.
+
+
 Changes with OpenResty bundle 1.31.11.1.409                      24 Dec 2026
 
     *) Feature: ngx_lua_config_module 2.1.0 supports a fallback block
