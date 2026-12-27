@@ -16,6 +16,7 @@ ARG RESTY_LUAROCKS_VERSION="3.13.0"
 ARG RESTY_LUA_RESTY_BALANCER_VERSION="0.05"
 ARG RESTY_LUA_RESTY_MLCACHE_VERSION="2.8.1"
 ARG RESTY_LUA_RESTY_COOKIE_VERSION="0.5.2"
+ARG RESTY_LUA_RESTY_MAXMINDDB_VERSION="1.3.7"
 ARG RESTY_LIBMAXMINDDB_VERSION="1.14.1"
 ARG RESTY_SREGEX_VERSION="v0.0.1"
 ARG RESTY_UAP_CPP_COMMIT="bc4494ccd1a7ff474d13b5c3e3cf37a6d2c72f52"
@@ -64,7 +65,6 @@ ARG RESTY_LUA_RESTY_EXPR_VERSION="1.3.2-0"
 ARG RESTY_API7_LUA_RESTY_REDIS_CONNECTOR_VERSION="0.13.0-0"
 ARG RESTY_LUA_RESTY_REDIS_CLUSTER_VERSION="1.3.5-0"
 ARG RESTY_LUA_RESTY_TIMER_NG_VERSION="0.2.7-1"
-ARG RESTY_LUA_RESTY_MAXMINDDB_VERSION="1.3.7-1"
 ARG RESTY_LUA_RESTY_M3U8_VERSION="0.2.3-1"
 ARG RESTY_LUA_RESTY_CTX_VERSION="1.0.1-1"
 ARG RESTY_LUA_RESTY_GD_VERSION="2.3.3.6-1"
@@ -204,6 +204,7 @@ ARG RESTY_LUAROCKS_VERSION
 ARG RESTY_LUA_RESTY_BALANCER_VERSION
 ARG RESTY_LUA_RESTY_MLCACHE_VERSION
 ARG RESTY_LUA_RESTY_COOKIE_VERSION
+ARG RESTY_LUA_RESTY_MAXMINDDB_VERSION
 ARG RESTY_LIBMAXMINDDB_VERSION
 ARG RESTY_SREGEX_VERSION
 ARG RESTY_UAP_CPP_COMMIT
@@ -266,7 +267,6 @@ ARG RESTY_LUA_RESTY_EXPR_VERSION
 ARG RESTY_API7_LUA_RESTY_REDIS_CONNECTOR_VERSION
 ARG RESTY_LUA_RESTY_REDIS_CLUSTER_VERSION
 ARG RESTY_LUA_RESTY_TIMER_NG_VERSION
-ARG RESTY_LUA_RESTY_MAXMINDDB_VERSION
 ARG RESTY_LUA_RESTY_M3U8_VERSION
 ARG RESTY_LUA_RESTY_CTX_VERSION
 ARG RESTY_LUA_RESTY_GD_VERSION
@@ -620,6 +620,7 @@ RUN mkdir -p /build/lualib \
     && git clone --depth=1 --branch v${RESTY_LUA_RESTY_BALANCER_VERSION} https://${RESTY_GIT_MIRROR}/openresty/lua-resty-balancer.git lua-resty-balancer \
     && git clone --depth=1 --branch ${RESTY_LUA_RESTY_MLCACHE_VERSION} https://${RESTY_GIT_REPO}/hanada/lua-resty-mlcache.git lua-resty-mlcache \
     && git clone --depth=1 --branch "${RESTY_LUA_RESTY_COOKIE_VERSION}" https://${RESTY_GIT_REPO}/hanada/lua-resty-cookie.git lua-resty-cookie \
+    && git clone --depth=1 --branch "v${RESTY_LUA_RESTY_MAXMINDDB_VERSION}" https://${RESTY_GIT_MIRROR}/anjia0532/lua-resty-maxminddb.git lua-resty-maxminddb \
     && git clone --depth=1 --branch "v${RESTY_LUA_RESTY_SAML_VERSION}" https://${RESTY_GIT_MIRROR}/api7/lua-resty-saml.git lua-resty-saml
 
 # Build foundational native libraries.
@@ -846,6 +847,8 @@ RUN mkdir -p /usr/local/openresty/share \
     && cp -r lua-resty-balancer/lib/* /usr/local/openresty/lualib/ \
     && install -m 755 lua-resty-balancer/librestychash.so /usr/local/openresty/lualib/ \
     && cp -r lua-resty-mlcache/lib/* /usr/local/openresty/lualib/ \
+    && cp -r lua-resty-maxminddb/lib/* /usr/local/openresty/lualib/ \
+    && install -Dm644 lua-resty-maxminddb/LICENSE /usr/local/openresty/share/licenses/lua-resty-maxminddb/LICENSE \
     && cd lua-resty-saml \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-signature_verification_0.2.7.patch \
@@ -895,7 +898,6 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && patch --batch --forward --fuzz=0 -p1 -d /usr/local/openresty/luajit/share/lua/5.1 < /build/patches/api7-lua-resty-redis-connector-on_client_0.13.0-0+.patch \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-redis-cluster "${RESTY_LUA_RESTY_REDIS_CLUSTER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-timer-ng "${RESTY_LUA_RESTY_TIMER_NG_VERSION}" \
-    && /usr/local/openresty/luajit/bin/luarocks install lua-resty-maxminddb "${RESTY_LUA_RESTY_MAXMINDDB_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-m3u8 "${RESTY_LUA_RESTY_M3U8_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-ctx "${RESTY_LUA_RESTY_CTX_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-gd "${RESTY_LUA_RESTY_GD_VERSION}" \

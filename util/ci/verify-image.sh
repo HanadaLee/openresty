@@ -76,6 +76,24 @@ run_test_phase ldap-runtime docker run --rm --network none "$image" /usr/local/o
     assert(require("resty.ldap").ldap_authenticate)
     assert(require("resty.ldap.protocol").simple_bind_request("cn=ci", "fixture"))
 '
+expected_libmaxminddb="$(sed -nE 's/^ARG RESTY_LIBMAXMINDDB_VERSION="([^"]+)"$/\1/p' "$repository_root/Dockerfile" | head -n 1)"
+run_test_phase maxminddb-runtime docker run --rm --network none \
+    -e "EXPECTED_LIBMAXMINDDB=${expected_libmaxminddb}" "$image" sh -ec '
+        if [ -n "$(find /usr/local/openresty/luajit -name "libmaxminddb.so*")" ]; then
+            echo "Unexpected duplicate libmaxminddb under /usr/local/openresty/luajit" >&2
+            exit 1
+        fi
+        /usr/local/openresty/bin/resty -e '\''
+            local ffi = require("ffi")
+            local geo = require("resty.maxminddb")
+            assert(geo._VERSION)
+            local lib = ffi.load("libmaxminddb")
+            local ver = ffi.string(lib.MMDB_lib_version())
+            local expected = os.getenv("EXPECTED_LIBMAXMINDDB")
+            assert(expected and #expected > 0, "missing EXPECTED_LIBMAXMINDDB")
+            assert(ver == expected, "expected libmaxminddb " .. expected .. ", got " .. ver)
+        '\''
+    '
 run_test_phase saml-runtime docker run --rm --network none \
     -v "$repository_root/t/ci/saml-runtime.lua:/tmp/saml-ci.lua:ro" "$image" sh -ec '
         rocks=/usr/local/openresty/luajit/bin/luarocks
