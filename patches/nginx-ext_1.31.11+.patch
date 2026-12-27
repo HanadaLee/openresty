@@ -7562,7 +7562,7 @@ index a53192260..70b468454 100644
      ngx_str_set(&shm.name, "nginx_shared_zone");
      shm.log = cycle->log;
 diff --git a/src/event/ngx_event_openssl.c b/src/event/ngx_event_openssl.c
-index 490c99f9a..791ac4c72 100644
+index 490c99f9a..008fffc8d 100644
 --- a/src/event/ngx_event_openssl.c
 +++ b/src/event/ngx_event_openssl.c
 @@ -19,10 +19,19 @@
@@ -7893,19 +7893,20 @@ index 490c99f9a..791ac4c72 100644
  #ifdef SSL_READ_EARLY_DATA_SUCCESS
      if (c->ssl->try_early_data) {
          return ngx_ssl_try_early_data(c);
-@@ -2278,6 +2522,11 @@ ngx_ssl_handshake(ngx_connection_t *c)
+@@ -2278,6 +2522,12 @@ ngx_ssl_handshake(ngx_connection_t *c)
  
          c->ssl->handshaked = 1;
  
 +#if (NGX_EXT)
 +        tp = ngx_timeofday();
-+        c->ssl->handshake_end_msec = tp->sec * 1000 + tp->msec;
++        c->ssl->handshake_end_sec = tp->sec;
++        c->ssl->handshake_end_msec = tp->msec;
 +#endif
 +
          return NGX_OK;
      }
  
-@@ -2317,6 +2566,17 @@ ngx_ssl_handshake(ngx_connection_t *c)
+@@ -2317,6 +2567,17 @@ ngx_ssl_handshake(ngx_connection_t *c)
          return NGX_AGAIN;
      }
  
@@ -7923,7 +7924,7 @@ index 490c99f9a..791ac4c72 100644
      err = (sslerr == SSL_ERROR_SYSCALL) ? ngx_errno : 0;
  
      if (sslerr == SSL_ERROR_SYSCALL && ERR_peek_error() == 0 && err == 0) {
-@@ -2475,6 +2735,17 @@ ngx_ssl_try_early_data(ngx_connection_t *c)
+@@ -2475,6 +2736,17 @@ ngx_ssl_try_early_data(ngx_connection_t *c)
          return NGX_AGAIN;
      }
  
@@ -7941,7 +7942,7 @@ index 490c99f9a..791ac4c72 100644
      err = (sslerr == SSL_ERROR_SYSCALL) ? ngx_errno : 0;
  
      if (sslerr == SSL_ERROR_SYSCALL && ERR_peek_error() == 0 && err == 0) {
-@@ -3058,6 +3329,9 @@ ngx_chain_t *
+@@ -3058,6 +3330,9 @@ ngx_chain_t *
  ngx_ssl_send_chain(ngx_connection_t *c, ngx_chain_t *in, off_t limit)
  {
      int           n;
@@ -7951,7 +7952,7 @@ index 490c99f9a..791ac4c72 100644
      ngx_uint_t    flush;
      ssize_t       send, size, file_size;
      ngx_buf_t    *buf;
-@@ -3163,6 +3437,45 @@ ngx_ssl_send_chain(ngx_connection_t *c, ngx_chain_t *in, off_t limit)
+@@ -3163,6 +3438,45 @@ ngx_ssl_send_chain(ngx_connection_t *c, ngx_chain_t *in, off_t limit)
  
      for ( ;; ) {
  
@@ -7997,7 +7998,7 @@ index 490c99f9a..791ac4c72 100644
          while (in && buf->last < buf->end && send < limit) {
              if (in->buf->last_buf || in->buf->flush) {
                  flush = 1;
-@@ -3346,6 +3659,11 @@ ngx_ssl_write(ngx_connection_t *c, u_char *data, size_t size)
+@@ -3346,6 +3660,11 @@ ngx_ssl_write(ngx_connection_t *c, u_char *data, size_t size)
  
      if (n > 0) {
  
@@ -8009,7 +8010,7 @@ index 490c99f9a..791ac4c72 100644
          if (c->ssl->saved_read_handler) {
  
              if (c->read->handler == ngx_ssl_read_handler) {
-@@ -6121,8 +6439,32 @@ ngx_ssl_get_server_name(ngx_connection_t *c, ngx_pool_t *pool, ngx_str_t *s)
+@@ -6121,8 +6440,32 @@ ngx_ssl_get_server_name(ngx_connection_t *c, ngx_pool_t *pool, ngx_str_t *s)
      size_t       len;
      const char  *name;
  
@@ -8042,7 +8043,7 @@ index 490c99f9a..791ac4c72 100644
      if (name) {
          len = ngx_strlen(name);
  
-@@ -6840,6 +7182,100 @@ ngx_ssl_get_client_v_remain(ngx_connection_t *c, ngx_pool_t *pool, ngx_str_t *s)
+@@ -6840,6 +7183,108 @@ ngx_ssl_get_client_v_remain(ngx_connection_t *c, ngx_pool_t *pool, ngx_str_t *s)
  }
  
  
@@ -8051,23 +8052,29 @@ index 490c99f9a..791ac4c72 100644
 +ngx_int_t
 +ngx_ssl_get_handshake_time(ngx_connection_t *c, ngx_pool_t *pool, ngx_str_t *s)
 +{
-+    ngx_msec_int_t   ms;
 +    u_char          *p;
 +    ngx_time_t      *tp;
++    ngx_msec_int_t   ms;
 +
-+    if (c->ssl == NULL || c->ssl->handshake_start_msec == 0) {
++    if (c->ssl == NULL
++        || (c->ssl->handshake_start_sec == 0
++            && c->ssl->handshake_start_msec == 0))
++    {
 +        ngx_str_null(s);
 +
 +        return NGX_OK;
 +    }
 +
-+    tp = ngx_timeofday();
-+
-+    if (c->ssl->handshake_end_msec == 0) {
-+        ms = tp->sec * 1000 + tp->msec - c->ssl->handshake_start_msec;
++    if (c->ssl->handshake_end_sec == 0 && c->ssl->handshake_end_msec == 0) {
++        tp = ngx_timeofday();
++        ms = (ngx_msec_int_t)
++             ((tp->sec - c->ssl->handshake_start_sec) * 1000
++              + (tp->msec - c->ssl->handshake_start_msec));
 +
 +    } else {
-+        ms = c->ssl->handshake_end_msec - c->ssl->handshake_start_msec;
++        ms = (ngx_msec_int_t)
++             ((c->ssl->handshake_end_sec - c->ssl->handshake_start_sec) * 1000
++              + (c->ssl->handshake_end_msec - c->ssl->handshake_start_msec));
 +    }
 +
 +    ms = ngx_max(ms, 0);
@@ -8088,23 +8095,24 @@ index 490c99f9a..791ac4c72 100644
 +ngx_ssl_get_handshake_start_msec(ngx_connection_t *c, ngx_pool_t *pool,
 +    ngx_str_t *s)
 +{
-+    ngx_msec_t       ms;
-+    u_char          *p;
++    u_char  *p;
 +
-+    if (c->ssl == NULL || c->ssl->handshake_start_msec == 0) {
++    if (c->ssl == NULL
++        || (c->ssl->handshake_start_sec == 0
++            && c->ssl->handshake_start_msec == 0))
++    {
 +        ngx_str_null(s);
 +
 +        return NGX_OK;
 +    }
-+
-+    ms = c->ssl->handshake_start_msec;
 +
 +    p = ngx_pnalloc(pool, NGX_TIME_T_LEN + 4);
 +    if (p == NULL) {
 +        return NGX_ERROR;
 +    }
 +
-+    s->len = ngx_sprintf(p, "%T.%03M", (time_t) ms / 1000, ms % 1000) - p;
++    s->len = ngx_sprintf(p, "%T.%03M", c->ssl->handshake_start_sec,
++                         c->ssl->handshake_start_msec) - p;
 +    s->data = p;
 +
 +    return NGX_OK;
@@ -8115,23 +8123,24 @@ index 490c99f9a..791ac4c72 100644
 +ngx_ssl_get_handshake_end_msec(ngx_connection_t *c, ngx_pool_t *pool,
 +    ngx_str_t *s)
 +{
-+    ngx_msec_t       ms;
-+    u_char          *p;
++    u_char  *p;
 +
-+    if (c->ssl == NULL || c->ssl->handshake_end_msec == 0) {
++    if (c->ssl == NULL
++        || (c->ssl->handshake_end_sec == 0
++            && c->ssl->handshake_end_msec == 0))
++    {
 +        ngx_str_null(s);
 +
 +        return NGX_OK;
 +    }
-+
-+    ms = c->ssl->handshake_end_msec;
 +
 +    p = ngx_pnalloc(pool, NGX_TIME_T_LEN + 4);
 +    if (p == NULL) {
 +        return NGX_ERROR;
 +    }
 +
-+    s->len = ngx_sprintf(p, "%T.%03M", (time_t) ms / 1000, ms % 1000) - p;
++    s->len = ngx_sprintf(p, "%T.%03M", c->ssl->handshake_end_sec,
++                         c->ssl->handshake_end_msec) - p;
 +    s->data = p;
 +
 +    return NGX_OK;
@@ -8144,7 +8153,7 @@ index 490c99f9a..791ac4c72 100644
  ngx_ssl_parse_time(
  #if OPENSSL_VERSION_NUMBER > 0x10100000L
 diff --git a/src/event/ngx_event_openssl.h b/src/event/ngx_event_openssl.h
-index 1538cf062..94930cd14 100644
+index 1538cf062..a2a7e8e9d 100644
 --- a/src/event/ngx_event_openssl.h
 +++ b/src/event/ngx_event_openssl.h
 @@ -94,9 +94,28 @@
@@ -8194,12 +8203,14 @@ index 1538cf062..94930cd14 100644
  };
  
  
-@@ -125,6 +155,16 @@ struct ngx_ssl_connection_s {
+@@ -125,6 +155,18 @@ struct ngx_ssl_connection_s {
      ngx_event_handler_pt        saved_read_handler;
      ngx_event_handler_pt        saved_write_handler;
  
 +#if (NGX_EXT)
++    time_t                      handshake_start_sec;
 +    ngx_msec_t                  handshake_start_msec;
++    time_t                      handshake_end_sec;
 +    ngx_msec_t                  handshake_end_msec;
 +    ngx_event_t                *handshake_delay;
 +
@@ -8211,7 +8222,7 @@ index 1538cf062..94930cd14 100644
      ngx_ssl_ocsp_t             *ocsp;
  
      u_char                      early_buf;
-@@ -145,6 +185,11 @@ struct ngx_ssl_connection_s {
+@@ -145,6 +187,11 @@ struct ngx_ssl_connection_s {
      unsigned                    early_preread:1;
      unsigned                    write_blocked:1;
      unsigned                    sni_accepted:1;
@@ -8223,7 +8234,7 @@ index 1538cf062..94930cd14 100644
  };
  
  
-@@ -154,7 +199,11 @@ struct ngx_ssl_connection_s {
+@@ -154,7 +201,11 @@ struct ngx_ssl_connection_s {
  #define NGX_SSL_DFLT_BUILTIN_SCACHE  -5
  
  
@@ -8235,7 +8246,7 @@ index 1538cf062..94930cd14 100644
  
  typedef struct ngx_ssl_sess_id_s  ngx_ssl_sess_id_t;
  
-@@ -227,6 +276,12 @@ typedef struct {
+@@ -227,6 +278,12 @@ typedef struct {
  #define NGX_SSL_CACHE_INVALIDATE  0x80000000
  
  
@@ -8248,7 +8259,7 @@ index 1538cf062..94930cd14 100644
  ngx_int_t ngx_ssl_init(ngx_log_t *log);
  ngx_int_t ngx_ssl_create(ngx_ssl_t *ssl, ngx_uint_t protocols, void *data);
  
-@@ -237,6 +292,19 @@ ngx_int_t ngx_ssl_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl,
+@@ -237,6 +294,19 @@ ngx_int_t ngx_ssl_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl,
  ngx_int_t ngx_ssl_connection_certificate(ngx_connection_t *c, ngx_pool_t *pool,
      ngx_str_t *cert, ngx_str_t *key, ngx_ssl_cache_t *cache,
      ngx_array_t *passwords);
@@ -8268,7 +8279,7 @@ index 1538cf062..94930cd14 100644
  ngx_int_t ngx_ssl_certificate_compression(ngx_conf_t *cf, ngx_ssl_t *ssl,
      ngx_uint_t enable);
  
-@@ -249,12 +317,16 @@ ngx_int_t ngx_ssl_trusted_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl,
+@@ -249,12 +319,16 @@ ngx_int_t ngx_ssl_trusted_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl,
  ngx_int_t ngx_ssl_crl(ngx_conf_t *cf, ngx_ssl_t *ssl, ngx_str_t *crl);
  ngx_int_t ngx_ssl_stapling(ngx_conf_t *cf, ngx_ssl_t *ssl,
      ngx_str_t *file, ngx_str_t *responder, ngx_uint_t verify);
@@ -8285,7 +8296,7 @@ index 1538cf062..94930cd14 100644
  
  ngx_int_t ngx_ssl_ocsp_validate(ngx_connection_t *c);
  ngx_int_t ngx_ssl_ocsp_get_status(ngx_connection_t *c, const char **s);
-@@ -378,6 +450,17 @@ ngx_int_t ngx_ssl_get_client_v_remain(ngx_connection_t *c, ngx_pool_t *pool,
+@@ -378,6 +452,17 @@ ngx_int_t ngx_ssl_get_client_v_remain(ngx_connection_t *c, ngx_pool_t *pool,
  ngx_int_t ngx_ssl_get_client_sigalg(ngx_connection_t *c, ngx_pool_t *pool,
      ngx_str_t *s);
  
@@ -10231,7 +10242,7 @@ index dcdaa908f..c12f1a853 100644
  ngx_quic_compat_message_callback(int write_p, int version, int content_type,
      const void *buf, size_t len, SSL *ssl, void *arg)
 diff --git a/src/event/quic/ngx_event_quic_ssl.c b/src/event/quic/ngx_event_quic_ssl.c
-index d357f759e..5cd65dd75 100644
+index d357f759e..c8f52cda8 100644
 --- a/src/event/quic/ngx_event_quic_ssl.c
 +++ b/src/event/quic/ngx_event_quic_ssl.c
 @@ -697,10 +697,37 @@ ngx_quic_handle_crypto_frame(ngx_connection_t *c, ngx_quic_header_t *pkt,
@@ -10295,19 +10306,20 @@ index d357f759e..5cd65dd75 100644
              ngx_ssl_connection_error(c, sslerr, 0, "SSL_do_handshake() failed");
              return NGX_ERROR;
          }
-@@ -760,6 +802,11 @@ ngx_quic_handshake(ngx_connection_t *c)
+@@ -760,6 +802,12 @@ ngx_quic_handshake(ngx_connection_t *c)
  
      c->ssl->handshaked = 1;
  
 +#if (NGX_EXT)
 +    tp = ngx_timeofday();
-+    c->ssl->handshake_end_msec = tp->sec * 1000 + tp->msec;
++    c->ssl->handshake_end_sec = tp->sec;
++    c->ssl->handshake_end_msec = tp->msec;
 +#endif
 +
      frame = ngx_quic_alloc_frame(c);
      if (frame == NULL) {
          return NGX_ERROR;
-@@ -867,6 +914,9 @@ ngx_quic_init_connection(ngx_connection_t *c)
+@@ -867,6 +915,9 @@ ngx_quic_init_connection(ngx_connection_t *c)
      size_t                  clen;
      ssize_t                 len;
      ngx_str_t               dcid;
@@ -10317,13 +10329,14 @@ index d357f759e..5cd65dd75 100644
      ngx_ssl_conn_t         *ssl_conn;
      ngx_quic_socket_t      *qsock;
      ngx_quic_connection_t  *qc;
-@@ -904,6 +954,11 @@ ngx_quic_init_connection(ngx_connection_t *c)
+@@ -904,6 +955,12 @@ ngx_quic_init_connection(ngx_connection_t *c)
          return NGX_ERROR;
      }
  
 +#if (NGX_EXT)
 +    tp = ngx_timeofday();
-+    c->ssl->handshake_start_msec = tp->sec * 1000 + tp->msec;
++    c->ssl->handshake_start_sec = tp->sec;
++    c->ssl->handshake_start_msec = tp->msec;
 +#endif
 +
      c->ssl->no_wait_shutdown = 1;
@@ -38268,7 +38281,7 @@ index 15215c531..8af2e24e6 100644
      ngx_null_string,        /* "506 Variant Also Negotiates" */
      ngx_string("507 Insufficient Storage"),
 diff --git a/src/http/ngx_http_request.c b/src/http/ngx_http_request.c
-index 4177c4de8..a5c067735 100644
+index 4177c4de8..45e21cf72 100644
 --- a/src/http/ngx_http_request.c
 +++ b/src/http/ngx_http_request.c
 @@ -9,6 +9,10 @@
@@ -38317,19 +38330,20 @@ index 4177c4de8..a5c067735 100644
      ngx_connection_t          *c;
      ngx_http_connection_t     *hc;
      ngx_http_ssl_srv_conf_t   *sscf;
-@@ -785,6 +803,11 @@ ngx_http_ssl_handshake(ngx_event_t *rev)
+@@ -785,6 +803,12 @@ ngx_http_ssl_handshake(ngx_event_t *rev)
                  return;
              }
  
 +#if (NGX_EXT)
 +            tp = ngx_timeofday();
-+            c->ssl->handshake_start_msec = tp->sec * 1000 + tp->msec;
++            c->ssl->handshake_start_sec = tp->sec;
++            c->ssl->handshake_start_msec = tp->msec;
 +#endif
 +
              ngx_reusable_connection(c, 0);
  
              rc = ngx_ssl_handshake(c);
-@@ -810,6 +833,12 @@ ngx_http_ssl_handshake(ngx_event_t *rev)
+@@ -810,6 +834,12 @@ ngx_http_ssl_handshake(ngx_event_t *rev)
  
          c->log->action = "waiting for request";
  
@@ -38342,7 +38356,7 @@ index 4177c4de8..a5c067735 100644
          rev->handler = ngx_http_wait_request_handler;
          ngx_http_wait_request_handler(rev);
  
-@@ -902,7 +931,11 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+@@ -902,7 +932,11 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
      }
  
      if (c->ssl->sni_accepted) {
@@ -38354,7 +38368,7 @@ index 4177c4de8..a5c067735 100644
      }
  
      if (c->ssl->handshake_rejected) {
-@@ -979,6 +1012,10 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+@@ -979,6 +1013,10 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
  
      c->ssl->buffer_size = sscf->buffer_size;
  
@@ -38365,7 +38379,7 @@ index 4177c4de8..a5c067735 100644
      if (sscf->ssl.ctx) {
          if (SSL_set_SSL_CTX(ssl_conn, sscf->ssl.ctx) == NULL) {
              goto error;
-@@ -1019,6 +1056,10 @@ done:
+@@ -1019,6 +1057,10 @@ done:
  
      sscf = ngx_http_get_module_srv_conf(hc->conf_ctx, ngx_http_ssl_module);
  
@@ -38376,7 +38390,7 @@ index 4177c4de8..a5c067735 100644
      if (sscf->reject_handshake) {
          c->ssl->handshake_rejected = 1;
          *ad = SSL_AD_UNRECOGNIZED_NAME;
-@@ -1027,6 +1068,7 @@ done:
+@@ -1027,6 +1069,7 @@ done:
  
      c->ssl->sni_accepted = 1;
      return SSL_TLSEXT_ERR_OK;
@@ -38384,7 +38398,7 @@ index 4177c4de8..a5c067735 100644
  
  error:
  
-@@ -1034,6 +1076,137 @@ error:
+@@ -1034,6 +1077,137 @@ error:
      return SSL_TLSEXT_ERR_ALERT_FATAL;
  }
  
@@ -38522,7 +38536,7 @@ index 4177c4de8..a5c067735 100644
  #endif
  
  
-@@ -3000,6 +3173,18 @@ ngx_http_finalize_connection(ngx_http_request_t *r)
+@@ -3000,6 +3174,18 @@ ngx_http_finalize_connection(ngx_http_request_t *r)
  {
      ngx_http_core_loc_conf_t  *clcf;
  
@@ -38541,7 +38555,7 @@ index 4177c4de8..a5c067735 100644
  #if (NGX_HTTP_V2)
      if (r->stream) {
          ngx_http_close_request(r, 0);
-@@ -3223,6 +3408,12 @@ ngx_http_test_reading(ngx_http_request_t *r)
+@@ -3223,6 +3409,12 @@ ngx_http_test_reading(ngx_http_request_t *r)
  
      ngx_log_debug0(NGX_LOG_DEBUG_HTTP, c->log, 0, "http test reading");
  
@@ -38554,7 +38568,7 @@ index 4177c4de8..a5c067735 100644
  #if (NGX_HTTP_V2)
  
      if (r->stream) {
-@@ -3972,6 +4163,13 @@ ngx_http_close_request(ngx_http_request_t *r, ngx_int_t rc)
+@@ -3972,6 +4164,13 @@ ngx_http_close_request(ngx_http_request_t *r, ngx_int_t rc)
      }
  #endif
  
@@ -38568,7 +38582,7 @@ index 4177c4de8..a5c067735 100644
      ngx_http_free_request(r, rc);
      ngx_http_close_connection(c);
  }
-@@ -4032,6 +4230,9 @@ ngx_http_free_request(ngx_http_request_t *r, ngx_int_t rc)
+@@ -4032,6 +4231,9 @@ ngx_http_free_request(ngx_http_request_t *r, ngx_int_t rc)
      log->action = "closing request";
  
      if (r->connection->timedout
@@ -38578,7 +38592,7 @@ index 4177c4de8..a5c067735 100644
  #if (NGX_HTTP_V3)
          && r->connection->quic == NULL
  #endif
-@@ -4133,6 +4334,9 @@ static u_char *
+@@ -4133,6 +4335,9 @@ static u_char *
  ngx_http_log_error(ngx_log_t *log, u_char *buf, size_t len)
  {
      u_char              *p;
@@ -38588,7 +38602,7 @@ index 4177c4de8..a5c067735 100644
      ngx_http_request_t  *r;
      ngx_http_log_ctx_t  *ctx;
  
-@@ -4150,6 +4354,28 @@ ngx_http_log_error(ngx_log_t *log, u_char *buf, size_t len)
+@@ -4150,6 +4355,28 @@ ngx_http_log_error(ngx_log_t *log, u_char *buf, size_t len)
      r = ctx->request;
  
      if (r) {
@@ -46879,7 +46893,7 @@ index 19f87216f..2f2c6d227 100644
          {
              if (ngx_ssl_certificate(cf, pscf->ssl,
 diff --git a/src/stream/ngx_stream_ssl_module.c b/src/stream/ngx_stream_ssl_module.c
-index be1e50335..c29434b44 100644
+index be1e50335..35b90a6e9 100644
 --- a/src/stream/ngx_stream_ssl_module.c
 +++ b/src/stream/ngx_stream_ssl_module.c
 @@ -9,6 +9,10 @@
@@ -47077,19 +47091,20 @@ index be1e50335..c29434b44 100644
      s = c->data;
  
      cscf = ngx_stream_get_module_srv_conf(s, ngx_stream_core_module);
-@@ -528,6 +637,11 @@ ngx_stream_ssl_init_connection(ngx_ssl_t *ssl, ngx_connection_t *c)
+@@ -528,6 +637,12 @@ ngx_stream_ssl_init_connection(ngx_ssl_t *ssl, ngx_connection_t *c)
          return NGX_ERROR;
      }
  
 +#if (NGX_EXT)
 +    tp = ngx_timeofday();
-+    c->ssl->handshake_start_msec = tp->sec * 1000 + tp->msec;
++    c->ssl->handshake_start_sec = tp->sec;
++    c->ssl->handshake_start_msec = tp->msec;
 +#endif
 +
      rc = ngx_ssl_handshake(c);
  
      if (rc == NGX_ERROR) {
-@@ -591,7 +705,11 @@ ngx_stream_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+@@ -591,7 +706,11 @@ ngx_stream_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
      }
  
      if (c->ssl->sni_accepted) {
@@ -47101,7 +47116,7 @@ index be1e50335..c29434b44 100644
      }
  
      if (c->ssl->handshake_rejected) {
-@@ -688,6 +806,10 @@ done:
+@@ -688,6 +807,10 @@ done:
  
      sscf = ngx_stream_get_module_srv_conf(s, ngx_stream_ssl_module);
  
@@ -47112,7 +47127,7 @@ index be1e50335..c29434b44 100644
      if (sscf->reject_handshake) {
          c->ssl->handshake_rejected = 1;
          *ad = SSL_AD_UNRECOGNIZED_NAME;
-@@ -696,6 +818,7 @@ done:
+@@ -696,6 +819,7 @@ done:
  
      c->ssl->sni_accepted = 1;
      return SSL_TLSEXT_ERR_OK;
@@ -47120,7 +47135,7 @@ index be1e50335..c29434b44 100644
  
  error:
  
-@@ -703,6 +826,177 @@ error:
+@@ -703,6 +827,177 @@ error:
      return SSL_TLSEXT_ERR_ALERT_FATAL;
  }
  
@@ -47298,7 +47313,7 @@ index be1e50335..c29434b44 100644
  #endif
  
  
-@@ -885,6 +1179,34 @@ ngx_stream_ssl_add_variables(ngx_conf_t *cf)
+@@ -885,6 +1180,34 @@ ngx_stream_ssl_add_variables(ngx_conf_t *cf)
  }
  
  
@@ -47333,7 +47348,7 @@ index be1e50335..c29434b44 100644
  static void *
  ngx_stream_ssl_create_srv_conf(ngx_conf_t *cf)
  {
-@@ -917,12 +1239,27 @@ ngx_stream_ssl_create_srv_conf(ngx_conf_t *cf)
+@@ -917,12 +1240,27 @@ ngx_stream_ssl_create_srv_conf(ngx_conf_t *cf)
      sscf->certificates = NGX_CONF_UNSET_PTR;
      sscf->certificate_keys = NGX_CONF_UNSET_PTR;
      sscf->certificate_cache = NGX_CONF_UNSET_PTR;
@@ -47361,7 +47376,7 @@ index be1e50335..c29434b44 100644
      sscf->verify = NGX_CONF_UNSET_UINT;
      sscf->verify_depth = NGX_CONF_UNSET_UINT;
      sscf->builtin_session_cache = NGX_CONF_UNSET;
-@@ -938,6 +1275,84 @@ ngx_stream_ssl_create_srv_conf(ngx_conf_t *cf)
+@@ -938,6 +1276,84 @@ ngx_stream_ssl_create_srv_conf(ngx_conf_t *cf)
  }
  
  
@@ -47446,7 +47461,7 @@ index be1e50335..c29434b44 100644
  static char *
  ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
  {
-@@ -958,7 +1373,13 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -958,7 +1374,13 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
      ngx_conf_merge_value(conf->certificate_compression,
                           prev->certificate_compression, 0);
  
@@ -47460,7 +47475,7 @@ index be1e50335..c29434b44 100644
  
      ngx_conf_merge_bitmask_value(conf->protocols, prev->protocols,
                           (NGX_CONF_BITMASK_SET|NGX_SSL_DEFAULT_PROTOCOLS));
-@@ -970,6 +1391,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -970,6 +1392,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
      ngx_conf_merge_ptr_value(conf->certificate_keys, prev->certificate_keys,
                           NULL);
  
@@ -47472,7 +47487,7 @@ index be1e50335..c29434b44 100644
      ngx_conf_merge_ptr_value(conf->certificate_cache, prev->certificate_cache,
                           NULL);
  
-@@ -1019,7 +1445,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1019,7 +1446,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
              return NGX_CONF_ERROR;
          }
  
@@ -47484,7 +47499,7 @@ index be1e50335..c29434b44 100644
          return NGX_CONF_OK;
      }
  
-@@ -1040,6 +1470,10 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1040,6 +1471,10 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
      {
      static ngx_ssl_client_hello_arg cb = { ngx_stream_ssl_servername };
  
@@ -47495,7 +47510,7 @@ index be1e50335..c29434b44 100644
      if (ngx_ssl_set_client_hello_callback(&conf->ssl, &cb) != NGX_OK) {
          return NGX_CONF_ERROR;
      }
-@@ -1077,7 +1511,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1077,7 +1512,11 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
  
  #else
          ngx_log_error(NGX_LOG_EMERG, cf->log, 0,
@@ -47507,7 +47522,7 @@ index be1e50335..c29434b44 100644
                        "\"ssl_certificate\" and \"ssl_certificate_key\" "
                        "directives are not supported on this platform");
          return NGX_CONF_ERROR;
-@@ -1094,13 +1532,23 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1094,13 +1533,23 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
              return NGX_CONF_ERROR;
          }
  
@@ -47531,7 +47546,7 @@ index be1e50335..c29434b44 100644
  
      if (conf->verify) {
  
-@@ -1135,6 +1583,16 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1135,6 +1584,16 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
          return NGX_CONF_ERROR;
      }
  
@@ -47548,7 +47563,7 @@ index be1e50335..c29434b44 100644
      if (conf->ocsp) {
  
          if (conf->verify == 3) {
-@@ -1199,12 +1657,14 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -1199,12 +1658,14 @@ ngx_stream_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
  
      if (conf->stapling) {
  
@@ -47563,7 +47578,7 @@ index be1e50335..c29434b44 100644
  
          if (ngx_ssl_stapling(cf, &conf->ssl, &conf->stapling_file,
                               &conf->stapling_responder, conf->stapling_verify)
-@@ -1239,6 +1699,12 @@ ngx_stream_ssl_compile_certificates(ngx_conf_t *cf,
+@@ -1239,6 +1700,12 @@ ngx_stream_ssl_compile_certificates(ngx_conf_t *cf,
      key = conf->certificate_keys->elts;
      nelts = conf->certificates->nelts;
  
@@ -47576,7 +47591,7 @@ index be1e50335..c29434b44 100644
      for (i = 0; i < nelts; i++) {
  
          if (ngx_stream_script_variables_count(&cert[i])) {
-@@ -1694,6 +2160,7 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
+@@ -1694,6 +2161,7 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
      ngx_stream_core_main_conf_t   *cmcf;
  
      cmcf = ngx_stream_conf_get_module_main_conf(cf, ngx_stream_core_module);
@@ -47584,7 +47599,7 @@ index be1e50335..c29434b44 100644
      cscfp = cmcf->servers.elts;
  
      for (s = 0; s < cmcf->servers.nelts; s++) {
-@@ -1724,6 +2191,7 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
+@@ -1724,6 +2192,7 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
              }
          }
      }
@@ -47592,7 +47607,7 @@ index be1e50335..c29434b44 100644
  
      h = ngx_array_push(&cmcf->phases[NGX_STREAM_SSL_PHASE].handlers);
      if (h == NULL) {
-@@ -1753,7 +2221,11 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
+@@ -1753,7 +2222,11 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
                  continue;
              }
  
@@ -47604,7 +47619,7 @@ index be1e50335..c29434b44 100644
                  ngx_log_error(NGX_LOG_EMERG, cf->log, 0,
                                "no \"ssl_certificate\" is defined for "
                                "the \"listen ... ssl\" directive in %s:%ui",
-@@ -1772,7 +2244,13 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
+@@ -1772,7 +2245,13 @@ ngx_stream_ssl_init(ngx_conf_t *cf)
                  cscf = cscfp[s];
                  sscf = cscf->ctx->srv_conf[ngx_stream_ssl_module.ctx_index];
  
