@@ -1,0 +1,555 @@
+diff --git a/lua/resty/saml.lua b/lua/resty/saml.lua
+index 01ab555..c62f40f 100644
+--- a/lua/resty/saml.lua
++++ b/lua/resty/saml.lua
+@@ -165,18 +165,27 @@ local function sp_acs_url(opts)
+     return opts.sp_acs_url or saml_get_redirect_uri(opts.login_callback_uri)
+ end
+ 
++local xml_entities = {
++    ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;",
++    ['"'] = "&quot;", ["'"] = "&apos;",
++}
++
++local function xml_escape(value)
++    return (tostring(value):gsub("[&<>\"']", xml_entities))
++end
++
+ local function interp(s, tab)
+     return s:gsub('($%b{})', function(w)
+         local key = w:sub(3, -2)
+         if not key:find(".", 2, true) then
+-            return tab[key] or ""
++            return xml_escape(tab[key] or "")
+         else
+             local t = tab
+             for k in key:gmatch("%a+") do
+                 t = t[k]
+                 if not t then return "" end
+             end
+-            return t
++            return xml_escape(t)
+         end
+     end)
+ end
+@@ -219,6 +228,14 @@ local function logout_request(opts, name_id, session_index)
+     })
+ end
+ 
++local function local_request_uri(uri)
++    if type(uri) ~= "string" or uri:sub(1, 1) ~= "/" or uri:sub(2, 2) == "/"
++        or uri:find("[\\%c]") then
++        return "/"
++    end
++    return uri
++end
++
+ -- request_uri is where to return once the IdP answers. It defaults to what is
+ -- being asked for, and is passed in when a login is restarted from somewhere
+ -- else, where ngx.var.request_uri is that somewhere else.
+@@ -246,7 +263,7 @@ local function login(self, opts, request_uri)
+     end
+ 
+     local state = uuid.generate_v4()
+-    request_uri = request_uri or ngx.var.request_uri
++    request_uri = local_request_uri(request_uri or ngx.var.request_uri)
+     -- kept so the callback can tell the answer to this request from the answer
+     -- to some other one
+     local request_id = generate_saml_id()
+@@ -698,7 +715,7 @@ local function login_callback(self, opts)
+         ngx.exit(503)
+     end
+ 
+-    local request_uri = sess:get("request_uri")
++    local request_uri = local_request_uri(sess:get("request_uri"))
+ 
+     -- A session minted before this SP kept the ID of the request it issued has
+     -- nothing for the assertion to name, and refusing dead-ends a login that is
+diff --git a/src/binding.c b/src/binding.c
+index 177af73..9176189 100644
+--- a/src/binding.c
++++ b/src/binding.c
+@@ -1,3 +1,7 @@
++#include <limits.h>
++
++#define MAX_REDIRECT_XML (8 * 1024 * 1024)
++
+ #if MAX_MEM_LEVEL >= 8
+ #  define DEF_MEM_LEVEL 8
+ #else
+@@ -117,12 +121,15 @@ saml_binding_status_t saml_binding_redirect_create(xmlSecKey* key, char* saml_ty
+   unsigned char* deflated = malloc(stream.avail_out);
+   stream.next_out = deflated;
+ 
+-  if (deflate(&stream, Z_FINISH) != Z_STREAM_END) {
++  if (deflated == NULL || deflate(&stream, Z_FINISH) != Z_STREAM_END) {
++    free(deflated);
+     deflateEnd(&stream);
+     return SAML_ZLIB_ERROR;
+   }
+ 
+   char* b64_encoded = saml_base64_encode(deflated, stream.total_out);
++  deflateEnd(&stream);
++  free(deflated);
+ 
+   redirect_concat_args(saml_type, b64_encoded, sig_alg, relay_state, query);
+   free(b64_encoded);
+@@ -136,6 +143,7 @@ saml_binding_status_t saml_binding_redirect_create(xmlSecKey* key, char* saml_ty
+   char* sig_encoded = saml_base64_encode(xmlSecBufferGetData(ctx->result), xmlSecBufferGetSize(ctx->result));
+   xmlSecTransformCtxDestroy(ctx);
+   char* sig_uri = saml_uri_encode(sig_encoded);
++  free(sig_encoded);
+   str_cat(query, "&Signature=", sizeof("&Signature=") - 1);
+   str_cat(query, sig_uri, strlen(sig_uri));
+   free(sig_uri);
+@@ -144,7 +152,7 @@ saml_binding_status_t saml_binding_redirect_create(xmlSecKey* key, char* saml_ty
+ }
+ 
+ saml_binding_status_t saml_binding_redirect_parse(char* content, char* sig_alg, xmlDoc** doc) {
+-  if (content == NULL) {
++  if (content == NULL || *content == '\0') {
+     return SAML_NO_CONTENT;
+   } else if (sig_alg == NULL) {
+     return SAML_NO_SIG_ALG;
+@@ -157,7 +165,10 @@ saml_binding_status_t saml_binding_redirect_parse(char* content, char* sig_alg,
+ 
+   byte* decoded = NULL;
+   int decoded_len;
+-  if (saml_base64_decode(content, strlen(content), &decoded, &decoded_len) < 0) {
++  size_t content_len = strlen(content);
++  if (content_len > INT_MAX
++      || saml_base64_decode(content, content_len, &decoded, &decoded_len) < 0
++      || decoded_len == 0) {
+     if (decoded != NULL) {
+       free(decoded);
+     }
+@@ -172,30 +183,46 @@ saml_binding_status_t saml_binding_redirect_parse(char* content, char* sig_alg,
+     .avail_in = decoded_len,
+   };
+   if (inflateInit2(&stream, -15) != Z_OK) {
++    free(decoded);
+     return SAML_ZLIB_ERROR;
+   }
+ 
+-  str_t xml;
+-  str_init(&xml, decoded_len * 2);
+-  int zlib_res;
+-  do {
+-    stream.next_out = (unsigned char*)xml.data + xml.len;
+-    stream.avail_out = xml.total - xml.len;
++  /* One extra byte lets inflate finish a message exactly at the limit. */
++  size_t capacity = 4096;
++  char* xml = malloc(capacity);
++  int zlib_res = Z_MEM_ERROR;
++  while (xml != NULL) {
++    stream.next_out = (unsigned char*)xml + stream.total_out;
++    stream.avail_out = capacity - stream.total_out;
+     zlib_res = inflate(&stream, Z_NO_FLUSH);
+-    xml.len = stream.total_out;
+-    if (zlib_res == Z_BUF_ERROR && stream.avail_out == 0) {
+-      str_grow(&xml);
+-    } else if (zlib_res == Z_BUF_ERROR || zlib_res == Z_DATA_ERROR) {
+-      inflateEnd(&stream);
+-      return SAML_INVALID_COMPRESSION;
+-    } else if (zlib_res != Z_OK && zlib_res != Z_STREAM_END) {
+-      inflateEnd(&stream);
+-      return SAML_ZLIB_ERROR;
++    if (stream.total_out > MAX_REDIRECT_XML) {
++      zlib_res = Z_DATA_ERROR;
++      break;
++    }
++    if (zlib_res != Z_OK) {
++      break;
++    }
++    if (stream.avail_out == 0) {
++      capacity = capacity >= MAX_REDIRECT_XML / 2
++          ? MAX_REDIRECT_XML + 1 : capacity * 2;
++      char* grown = realloc(xml, capacity);
++      if (grown == NULL) {
++        zlib_res = Z_MEM_ERROR;
++        break;
++      }
++      xml = grown;
+     }
+-  } while (zlib_res != Z_STREAM_END);
++  }
+   inflateEnd(&stream);
++  free(decoded);
++  if (zlib_res != Z_STREAM_END) {
++    free(xml);
++    return zlib_res == Z_BUF_ERROR || zlib_res == Z_DATA_ERROR
++        ? SAML_INVALID_COMPRESSION : SAML_ZLIB_ERROR;
++  }
+ 
+-  *doc = xmlReadMemory((char*)xml.data, xml.len, "tmp.xml", NULL, 0);
++  *doc = xmlReadMemory(xml, stream.total_out, "tmp.xml", NULL, 0);
++  free(xml);
+   if (*doc == NULL) {
+     return SAML_INVALID_XML;
+   }
+@@ -287,17 +314,33 @@ saml_binding_status_t saml_binding_post_create(xmlSecKey* key, char* saml_type,
+   xmlChar* buf;
+   int buf_len;
+   xmlDocDumpMemory(doc, &buf, &buf_len);
+-  xmlFree(doc);
++  xmlFreeDoc(doc);
+ 
+   char* result = saml_base64_encode((byte*)buf, buf_len);
+   xmlFree(buf);
+ 
++  /* The signed payload is base64. Escape the remaining double-quoted attributes. */
++  xmlChar* action = xmlEncodeSpecialChars(NULL, (const xmlChar*)destination);
++  xmlChar* name = xmlEncodeSpecialChars(NULL, (const xmlChar*)saml_type);
++  xmlChar* state = relay_state == NULL
++      ? NULL : xmlEncodeSpecialChars(NULL, (const xmlChar*)relay_state);
++  if (action == NULL || name == NULL
++      || (relay_state != NULL && state == NULL)) {
++    xmlFree(action);
++    xmlFree(name);
++    xmlFree(state);
++    free(result);
++    return SAML_XMLSEC_ERROR;
++  }
++
+   str_init(html, 1024);
+   str_cat(html, FORM_PRE, sizeof(FORM_PRE) - 1);
+-  str_cat(html, destination, strlen(destination));
++  str_cat(html, (char*)action, xmlStrlen(action));
++  xmlFree(action);
+ 
+   str_cat(html, FORM_INPUT_NAME, sizeof(FORM_INPUT_NAME) - 1);
+-  str_cat(html, saml_type, strlen(saml_type));
++  str_cat(html, (char*)name, xmlStrlen(name));
++  xmlFree(name);
+   str_cat(html, FORM_INPUT_VALUE, sizeof(FORM_INPUT_VALUE) - 1);
+   str_cat(html, result, strlen(result));
+   free(result);
+@@ -306,7 +349,8 @@ saml_binding_status_t saml_binding_post_create(xmlSecKey* key, char* saml_type,
+     str_cat(html, FORM_INPUT_NAME, sizeof(FORM_INPUT_NAME) - 1);
+     str_cat(html, "RelayState", sizeof("RelayState") - 1);
+     str_cat(html, FORM_INPUT_VALUE, sizeof(FORM_INPUT_VALUE) - 1);
+-    str_cat(html, relay_state, strlen(relay_state));
++    str_cat(html, (char*)state, xmlStrlen(state));
++    xmlFree(state);
+   }
+   str_cat(html, FORM_POST, sizeof(FORM_POST) - 1);
+ 
+diff --git a/src/codecs.c b/src/codecs.c
+index 3662d94..e620173 100644
+--- a/src/codecs.c
++++ b/src/codecs.c
+@@ -62,6 +62,9 @@ int saml_base64_decode(const char* in, int in_len, byte** out, int* out_len) {
+ 
+   const char* stop = in + in_len;
+   *out = malloc((in_len / 4) * 3);
++  if (*out == NULL && in_len != 0) {
++    return -1;
++  }
+   byte* o = *out;
+   uint32_t sum;
+ 
+diff --git a/src/lua_saml.c b/src/lua_saml.c
+index 3b0aaba..a7dbbe8 100644
+--- a/src/lua_saml.c
++++ b/src/lua_saml.c
+@@ -129,7 +129,6 @@ static int init(lua_State* L) {
+   luaL_argcheck(L, lua_isboolean(L, 2) || lua_isnil(L, 2), 2, "debug must be a boolean");
+   opts.debug = lua_toboolean(L, 2);
+   opts.data_dir = luaL_checklstring(L, 3, NULL);
+-  lua_pop(L, 2);
+ 
+   if (saml_init(&opts) < 0) {
+     lua_pushstring(L, "saml initialization failed");
+@@ -155,7 +154,6 @@ static int base64_encode(lua_State* L) {
+ 
+   size_t in_len;
+   const char* in = luaL_checklstring(L, 1, &in_len);
+-  lua_pop(L, 1);
+ 
+   char* out = saml_base64_encode((byte*)in, in_len);
+   lua_pushstring(L, out);
+@@ -169,9 +167,8 @@ static int base64_decode(lua_State* L) {
+ 
+   size_t in_len;
+   const char* in = luaL_checklstring(L, 1, &in_len);
+-  lua_pop(L, 1);
+ 
+-  byte* out;
++  byte* out = NULL;
+   int out_len;
+   if (saml_base64_decode(in, in_len, &out, &out_len) < 0) {
+     lua_pushnil(L);
+@@ -189,7 +186,6 @@ static int uri_encode(lua_State* L) {
+   lua_settop(L, 1);
+ 
+   const char* in = luaL_checklstring(L, 1, NULL);
+-  lua_pop(L, 1);
+ 
+   char* out = saml_uri_encode(in);
+   lua_pushstring(L, out);
+@@ -202,7 +198,6 @@ static int uri_decode(lua_State* L) {
+   lua_settop(L, 1);
+ 
+   const char* in = luaL_checklstring(L, 1, NULL);
+-  lua_pop(L, 1);
+ 
+   char* out;
+   if (saml_uri_decode(in, &out) < 0) {
+@@ -227,7 +222,6 @@ static int doc_read_memory(lua_State* L) {
+   lua_settop(L, 1);
+   size_t buf_len;
+   const char* buf = luaL_checklstring(L, 1, &buf_len);
+-  lua_pop(L, 1);
+ 
+   xmlDoc* doc = xmlReadMemory(buf, buf_len, "tmp.xml", NULL, 0);
+   if (doc == NULL) {
+@@ -248,7 +242,6 @@ Read a file with xml text and parse its contents into a libxml2 document
+ static int doc_read_file(lua_State* L) {
+   lua_settop(L, 1);
+   const char* filename = luaL_checklstring(L, 1, NULL);
+-  lua_pop(L, 1);
+ 
+   xmlDoc* doc = xmlReadFile(filename, NULL, 0);
+   if (doc == NULL) {
+@@ -318,7 +311,6 @@ Get the name of the root element in the document
+ static int doc_root_name(lua_State* L) {
+   lua_settop(L, 1);
+   xmlDoc* doc = doc_check(L, 1);
+-  lua_pop(L, 1);
+ 
+   xmlNode* root = xmlDocGetRootElement(doc);
+   if (root == NULL) {
+@@ -735,7 +727,6 @@ static int key_read_memory(lua_State* L) {
+   const xmlSecByte* key_data = (xmlSecByte*)luaL_checklstring(L, 1, &key_len);
+ 
+   int format = get_key_format(L, 2);
+-  lua_pop(L, 2);
+ 
+   xmlSecKey* key = xmlSecCryptoAppKeyLoadMemory(key_data, key_len, format, NULL, NULL, NULL);
+   if (key == NULL) {
+@@ -759,7 +750,6 @@ static int key_read_file(lua_State* L) {
+   const char* key_file = luaL_checklstring(L, 1, NULL);
+ 
+   int format = get_key_format(L, 2);
+-  lua_pop(L, 2);
+ 
+   xmlSecKey* key = xmlSecCryptoAppKeyLoad(key_file, format, NULL, NULL, NULL);
+   if (key == NULL) {
+@@ -788,7 +778,6 @@ static int key_add_cert_memory(lua_State* L) {
+   const unsigned char* cert = (unsigned char*)luaL_checklstring(L, 2, &cert_len);
+ 
+   int format = get_key_format(L, 3);
+-  lua_pop(L, 3);
+ 
+   if (xmlSecCryptoAppKeyCertLoadMemory(key, cert, cert_len, format) < 0) {
+     lua_pushboolean(L, 0);
+@@ -814,8 +803,6 @@ static int key_add_ca_memory(lua_State* L) {
+   size_t cert_len;
+   const unsigned char* cert = (unsigned char*)luaL_checklstring(L, 2, &cert_len);
+ 
+-  lua_pop(L, 2);
+-
+   if (xmlSecCryptoAppKeysMngrCertLoadMemory(mngr, cert, cert_len, xmlSecKeyDataFormatPem, xmlSecKeyDataTypeTrusted) < 0) {
+     lua_pushboolean(L, 0);
+   } else {
+@@ -841,8 +828,6 @@ static int key_add_cert_file(lua_State* L) {
+ 
+   const char* cert_file = luaL_checklstring(L, 2, NULL);
+ 
+-  lua_pop(L, 2);
+-
+   if (xmlSecCryptoAppKeyCertLoad(key, cert_file, xmlSecKeyDataFormatPem) < 0) {
+     lua_pushboolean(L, 0);
+   } else {
+@@ -883,33 +868,28 @@ static int create_keys_mngr(lua_State* L) {
+     return 2;
+   }
+ 
++  /* Own the manager before key_check can raise a Lua argument error. */
++  keys_mngr_new(L, mngr);
+   xmlSecKey* key = NULL;
+   xmlSecKey* copy = NULL;
+   for (int i = 1; i < len + 1; i++) {
+     lua_rawgeti(L, 1, i);
+-    key = key_check(L, 2);
+-    luaL_argcheck(L, key != NULL, 2, "`xmlSecKey*' expected");
++    key = key_check(L, 3);
+     copy = xmlSecKeyDuplicate(key); // Copy needed because manager owns key memory
+     if (copy == NULL) {
+-      xmlSecKeysMngrDestroy(mngr);
+-      lua_pop(L, 2);
+       lua_pushnil(L);
+       lua_pushstring(L, "copy key failed");
++      return 2;
+     }
+ 
+     if (xmlSecCryptoAppDefaultKeysMngrAdoptKey(mngr, copy)) {
+       xmlSecKeyDestroy(copy);
+-      xmlSecKeysMngrDestroy(mngr);
+-      lua_pop(L, 2);
+       lua_pushnil(L);
+       lua_pushstring(L, "adopt key failed");
+       return 2;
+     }
+     lua_pop(L, 1); // xmlSecKey*
+   }
+-  lua_pop(L, 1); // arg 1 (table of xmlSecKey*)
+-
+-  keys_mngr_new(L, mngr);
+   lua_pushnil(L);
+   return 2;
+ }
+@@ -925,7 +905,6 @@ static int find_transform_by_href(lua_State* L) {
+   lua_settop(L, 1);
+ 
+   const xmlChar* href = (xmlChar*)luaL_checklstring(L, 1, NULL);
+-  lua_pop(L, 1);
+ 
+   xmlSecTransformId transform_id = xmlSecTransformIdListFindByHref(xmlSecTransformIdsGet(), href, xmlSecTransformUriTypeAny);
+   if (transform_id == NULL) {
+@@ -957,8 +936,6 @@ static int sign_binary(lua_State* L) {
+   size_t data_len;
+   unsigned char* data = (unsigned char*)luaL_checklstring(L, 3, &data_len);
+ 
+-  lua_pop(L, 3);
+-
+   xmlSecTransformCtx* ctx = saml_sign_binary(key, transform_id, data, data_len);
+   if (ctx == NULL) {
+     lua_pushnil(L);
+@@ -1027,7 +1004,7 @@ static int sign_doc(lua_State* L) {
+   xmlDoc* doc = doc_check(L, 3);
+ 
+   saml_doc_opts_t opts;
+-  lua_pop(L, sign_get_opts(L, 4, &opts));
++  sign_get_opts(L, 4, &opts);
+ 
+   int res = saml_sign_doc(key, transform_id, doc, &opts);
+   if (res == 0) {
+@@ -1060,6 +1037,9 @@ static int sign_xml(lua_State* L) {
+   size_t data_len;
+   const char* data = luaL_checklstring(L, 3, &data_len);
+ 
++  saml_doc_opts_t opts;
++  sign_get_opts(L, 4, &opts);
++
+   xmlDoc* doc = xmlReadMemory(data, data_len, "tmp.xml", NULL, 0);
+   if (doc == NULL) {
+     lua_settop(L, 0);
+@@ -1068,9 +1048,6 @@ static int sign_xml(lua_State* L) {
+     return 2;
+   }
+ 
+-  saml_doc_opts_t opts;
+-  lua_pop(L, sign_get_opts(L, 4, &opts));
+-
+   int res = saml_sign_doc(key, transform_id, doc, &opts);
+   if (res == 0) {
+     xmlChar* buf;
+@@ -1112,8 +1089,6 @@ static int verify_binary(lua_State* L) {
+   size_t sig_len;
+   unsigned char* sig = (unsigned char*)luaL_checklstring(L, 4, &sig_len);
+ 
+-  lua_pop(L, 4);
+-
+   int res = saml_verify_binary(cert, transform_id, data, data_len, sig, sig_len);
+   if (res < 0) {
+     lua_pushnil(L);
+@@ -1146,13 +1121,11 @@ static int verify_doc(lua_State* L) {
+   saml_doc_opts_t opts;
+   if (lua_isnoneornil(L, 3)) {
+     opts.id_attr = NULL;
+-    lua_pop(L, lua_isnone(L, 3) ? 2 : 3);
+   } else {
+     luaL_checktype(L, 3, LUA_TTABLE);
+     lua_getfield(L, 3, "id_attr");
+ 
+     opts.id_attr = (xmlChar*)luaL_checklstring(L, 4, NULL); // TODO: can be null
+-    lua_pop(L, 4);
+   }
+ 
+   int res = saml_verify_doc(mngr, doc, &opts);
+@@ -1177,7 +1150,6 @@ static int binding_redirect_create(lua_State* L) {
+   char* content = (char*)luaL_checklstring(L, 3, NULL);
+   char* sig_alg = (char*)luaL_checklstring(L, 4, NULL);
+   char* relay_state = (char*)luaL_checklstring(L, 5, NULL);
+-  lua_pop(L, 5);
+ 
+   str_t query;
+   saml_binding_status_t res = saml_binding_redirect_create(key, saml_type, content, sig_alg, relay_state, &query);
+@@ -1274,7 +1246,6 @@ static int binding_post_create(lua_State* L) {
+     relay_state = (char*)luaL_checklstring(L, 5, NULL);
+   }
+   char* destination = (char*)luaL_checklstring(L, 6, NULL);
+-  lua_pop(L, 6);
+ 
+   str_t html;
+   saml_binding_status_t res = saml_binding_post_create(key, saml_type, content, sig_alg, relay_state, destination, &html);
+@@ -1296,10 +1267,9 @@ static int binding_post_parse(lua_State* L) {
+   char* content = (char*)luaL_checklstring(L, 1, NULL);
+   luaL_checktype(L, 2, LUA_TFUNCTION);
+ 
+-  lua_remove(L, 1);
+-
+   xmlDoc* doc = NULL;
+   saml_binding_status_t res = saml_binding_post_parse(content, &doc);
++  lua_remove(L, 1);
+   if (res != SAML_OK) {
+     lua_pop(L, 1);
+     if (doc != NULL) {
+@@ -1322,9 +1292,8 @@ static int binding_post_parse(lua_State* L) {
+     return 2;
+   }
+   xmlSecKeysMngr* mngr = keys_mngr_check(L, 2);
+-  lua_pop(L, 1);
+-
+   res = saml_binding_post_verify(mngr, doc);
++  lua_pop(L, 1);
+ 
+   if (res != SAML_OK) {
+     lua_pushstring(L, saml_binding_error_msg(res));
+diff --git a/src/sig.c b/src/sig.c
+index 28f9f07..7bd29e9 100644
+--- a/src/sig.c
++++ b/src/sig.c
+@@ -118,6 +118,7 @@ static void add_id(xmlDoc* doc, xmlNode* node, const xmlChar* name) {
+       xmlChar* value = xmlNodeListGetString(doc, attr->children, 1);
+       if (value != NULL) {
+         xmlAddID(NULL, doc, value, attr);
++        xmlFree(value);
+       }
+       return;
+     }
+@@ -155,16 +156,19 @@ int saml_sign_doc(xmlSecKey* key, xmlSecTransformId transform_id, xmlDoc* doc, s
+   if (opts->insert_after_ns != NULL && opts->insert_after_el != NULL) {
+     xmlNode* target = xmlSecFindNode(root, opts->insert_after_el, opts->insert_after_ns);
+     if (target == NULL) {
++      xmlFreeNode(sig);
+       saml_log("insertion point node not found");
+       return 1;
+     }
+ 
+     if (xmlAddNextSibling(target, sig) == NULL) {
++      xmlFreeNode(sig);
+       saml_log("adding signature node failed");
+       return -1;
+     }
+-  } else {
+-    xmlAddChild(root, sig);
++  } else if (xmlAddChild(root, sig) == NULL) {
++    xmlFreeNode(sig);
++    return -1;
+   }
+ 
+   // <dsig:Reference/>
+diff --git a/src/xml.c b/src/xml.c
+index 2822672..397ad6c 100644
+--- a/src/xml.c
++++ b/src/xml.c
+@@ -347,6 +347,7 @@ void saml_attrs_free(saml_attr_t* attrs, size_t attrs_len) {
+           xmlFree(attrs[i].values[j]);
+         }
+       }
++      free(attrs[i].values);
+     }
+   }
+   free(attrs);

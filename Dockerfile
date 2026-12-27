@@ -851,6 +851,8 @@ RUN mkdir -p /usr/local/openresty/share \
     && cp -r lua-resty-mlcache/lib/* /usr/local/openresty/lualib/ \
     && cd lua-resty-saml \
     && patch --force -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-signature_verification_0.2.7.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-hardening_0.2.7.patch \
     && make -j${RESTY_J} saml.so \
         XMLSEC1_CFLAGS="$(pkg-config --cflags xmlsec1-openssl)" \
         XMLSEC1_LDFLAGS="$(pkg-config --libs xmlsec1-openssl) -lz" \
