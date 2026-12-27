@@ -76,7 +76,7 @@ new file mode 100644
 index 0000000..b64ff7a
 --- /dev/null
 +++ b/lib/resty/core/http.lua
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,465 @@
 +local base = require "resty.core.base"
 +base.allows_subsystem("http", "stream")
 +
@@ -197,13 +197,7 @@ index 0000000..b64ff7a
 +        end
 +    end
 +
-+    local out = ffi_new(new_headers, #fields)
-+    for i = 1, #fields do
-+        set_str(out[i - 1].key, fields[i][1])
-+        set_str(out[i - 1].value, fields[i][2])
-+    end
-+
-+    return out, fields
++    return fields
 +end
 +
 +
@@ -453,12 +447,24 @@ index 0000000..b64ff7a
 +        return nil, "invalid HTTP request headers"
 +    end
 +
-+    local fields, refs = request_headers(headers or EMPTY)
-+    if not fields then
-+        return nil, refs
++    local refs, message = request_headers(headers or EMPTY)
++    if not refs then
++        return nil, message
 +    end
 +
 +    local input = ffi_new(new_request)
++    local result = ffi_new(new_result)
++    local fields = ffi_new(new_headers, #refs)
++    local err = get_string_buf(256)
++    local errlen = get_size_ptr()
++
++    -- Raw pointers do not keep Lua strings or the header array alive.
++    local anchors = { server, url, method, body, fields, refs }
++    for i = 1, #refs do
++        set_str(fields[i - 1].key, refs[i][1])
++        set_str(fields[i - 1].value, refs[i][2])
++    end
++
 +    set_str(input.server, server)
 +    set_str(input.url, url)
 +    set_str(input.method, method)
@@ -472,12 +478,10 @@ index 0000000..b64ff7a
 +    input.nheaders = #refs
 +    input.response_limit = limit or 0
 +
-+    local result = ffi_new(new_result)
-+    local err = get_string_buf(256)
-+    local errlen = get_size_ptr()
 +    errlen[0] = 256
-+
 +    local rc = request(r, input, result, err, errlen)
++    base.clear_tab(anchors)
++
 +    if rc == 0 then
 +        local handle = ffi.gc(result[0], stream_release)
 +        if iterator then
