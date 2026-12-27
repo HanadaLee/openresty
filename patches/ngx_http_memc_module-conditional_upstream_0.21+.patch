@@ -1,0 +1,270 @@
+diff --git a/src/ngx_http_memc_module.c b/src/ngx_http_memc_module.c
+index 5b534d2..5f169a5 100644
+--- a/src/ngx_http_memc_module.c
++++ b/src/ngx_http_memc_module.c
+@@ -19,6 +19,10 @@
+ #include <ngx_http.h>
+ #include <nginx.h>
+ 
++#if (NGX_EXT && NGX_EXPR)
++#include <ngx_http_expr_module.h>
++#endif
++
+ 
+ static void *ngx_http_memc_create_loc_conf(ngx_conf_t *cf);
+ static char *ngx_http_memc_merge_loc_conf(ngx_conf_t *cf, void *parent,
+@@ -62,24 +66,51 @@ static ngx_command_t  ngx_http_memc_commands[] = {
+       NULL },
+ 
+     { ngx_string("memc_connect_timeout"),
++#if (NGX_EXT && NGX_EXPR)
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF
++                        |NGX_HTTP_MAIN_WHEN_CONF|NGX_HTTP_SRV_WHEN_CONF
++                        |NGX_HTTP_LOC_WHEN_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_conditional_msec_slot,
++      NGX_HTTP_LOC_CONF_OFFSET,
++      offsetof(ngx_http_memc_loc_conf_t, upstream.connect_timeout_conf),
++#else
+       NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF|NGX_CONF_TAKE1,
+       ngx_conf_set_msec_slot,
+       NGX_HTTP_LOC_CONF_OFFSET,
+       offsetof(ngx_http_memc_loc_conf_t, upstream.connect_timeout),
++#endif
+       NULL },
+ 
+     { ngx_string("memc_send_timeout"),
++#if (NGX_EXT && NGX_EXPR)
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF
++                        |NGX_HTTP_MAIN_WHEN_CONF|NGX_HTTP_SRV_WHEN_CONF
++                        |NGX_HTTP_LOC_WHEN_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_conditional_msec_slot,
++      NGX_HTTP_LOC_CONF_OFFSET,
++      offsetof(ngx_http_memc_loc_conf_t, upstream.send_timeout_conf),
++#else
+       NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF|NGX_CONF_TAKE1,
+       ngx_conf_set_msec_slot,
+       NGX_HTTP_LOC_CONF_OFFSET,
+       offsetof(ngx_http_memc_loc_conf_t, upstream.send_timeout),
++#endif
+       NULL },
+ 
+     { ngx_string("memc_read_timeout"),
++#if (NGX_EXT && NGX_EXPR)
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF
++                        |NGX_HTTP_MAIN_WHEN_CONF|NGX_HTTP_SRV_WHEN_CONF
++                        |NGX_HTTP_LOC_WHEN_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_conditional_msec_slot,
++      NGX_HTTP_LOC_CONF_OFFSET,
++      offsetof(ngx_http_memc_loc_conf_t, upstream.read_timeout_conf),
++#else
+       NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF|NGX_CONF_TAKE1,
+       ngx_conf_set_msec_slot,
+       NGX_HTTP_LOC_CONF_OFFSET,
+       offsetof(ngx_http_memc_loc_conf_t, upstream.read_timeout),
++#endif
+       NULL },
+ 
+     { ngx_string("memc_buffer_size"),
+@@ -90,10 +121,19 @@ static ngx_command_t  ngx_http_memc_commands[] = {
+       NULL },
+ 
+     { ngx_string("memc_next_upstream"),
++#if (NGX_EXT && NGX_EXPR)
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF
++                        |NGX_HTTP_MAIN_WHEN_CONF|NGX_HTTP_SRV_WHEN_CONF
++                        |NGX_HTTP_LOC_WHEN_CONF|NGX_CONF_1MORE,
++      ngx_conf_set_conditional_bitmask_slot,
++      NGX_HTTP_LOC_CONF_OFFSET,
++      offsetof(ngx_http_memc_loc_conf_t, upstream.next_upstream_conf),
++#else
+       NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF|NGX_CONF_1MORE,
+       ngx_conf_set_bitmask_slot,
+       NGX_HTTP_LOC_CONF_OFFSET,
+       offsetof(ngx_http_memc_loc_conf_t, upstream.next_upstream),
++#endif
+       &ngx_http_memc_next_upstream_masks },
+ 
+     { ngx_string("memc_upstream_max_fails"),
+@@ -118,10 +158,18 @@ static ngx_command_t  ngx_http_memc_commands[] = {
+       NULL },
+ 
+     { ngx_string("memc_ignore_client_abort"),
++#if (NGX_EXT && NGX_EXPR)
++      NGX_HTTP_LOC_CONF|NGX_HTTP_LIF_CONF|NGX_HTTP_LOC_WHEN_CONF
++                       |NGX_CONF_FLAG,
++      ngx_conf_set_conditional_flag_slot,
++      NGX_HTTP_LOC_CONF_OFFSET,
++      offsetof(ngx_http_memc_loc_conf_t, upstream.ignore_client_abort_conf),
++#else
+       NGX_HTTP_LOC_CONF|NGX_HTTP_LIF_CONF|NGX_CONF_FLAG,
+       ngx_conf_set_flag_slot,
+       NGX_HTTP_LOC_CONF_OFFSET,
+       offsetof(ngx_http_memc_loc_conf_t, upstream.ignore_client_abort),
++#endif
+       NULL },
+ 
+       ngx_null_command
+@@ -182,17 +230,26 @@ ngx_http_memc_create_loc_conf(ngx_conf_t *cf)
+ 
+     conf->flags_to_last_modified = NGX_CONF_UNSET;
+ 
++#if (NGX_EXT && NGX_EXPR)
++    conf->upstream.connect_timeout_conf = NGX_CONF_UNSET_PTR;
++    conf->upstream.send_timeout_conf = NGX_CONF_UNSET_PTR;
++    conf->upstream.read_timeout_conf = NGX_CONF_UNSET_PTR;
++#else
+     conf->upstream.connect_timeout = NGX_CONF_UNSET_MSEC;
+     conf->upstream.send_timeout = NGX_CONF_UNSET_MSEC;
+     conf->upstream.read_timeout = NGX_CONF_UNSET_MSEC;
++#endif
+ 
+     conf->upstream.buffer_size = NGX_CONF_UNSET_SIZE;
+ 
++#if (NGX_EXT && NGX_EXPR)
++    conf->upstream.ignore_client_abort_conf = NGX_CONF_UNSET_PTR;
++#else
+     conf->upstream.ignore_client_abort = NGX_CONF_UNSET;
++#endif
+ 
+     /* the hardcoded values */
+     conf->upstream.cyclic_temp_file = 0;
+-    conf->upstream.buffering = 0;
+     conf->upstream.send_lowat = 0;
+     conf->upstream.bufs.num = 0;
+     conf->upstream.busy_buffers_size = 0;
+@@ -200,8 +257,15 @@ ngx_http_memc_create_loc_conf(ngx_conf_t *cf)
+     conf->upstream.temp_file_write_size = 0;
+     conf->upstream.intercept_errors = 1;
+     conf->upstream.intercept_404 = 1;
++#if (NGX_EXT && NGX_EXPR)
++    conf->upstream.buffering_conf = NGX_CONF_UNSET_PTR;
++    conf->upstream.pass_request_headers_conf = NGX_CONF_UNSET_PTR;
++    conf->upstream.pass_request_body_conf = NGX_CONF_UNSET_PTR;
++#else
++    conf->upstream.buffering = 0;
+     conf->upstream.pass_request_headers = 0;
+     conf->upstream.pass_request_body = 0;
++#endif
+ 
+     return conf;
+ }
+@@ -216,6 +280,52 @@ ngx_http_memc_merge_loc_conf(ngx_conf_t *cf, void *parent, void *child)
+     ngx_conf_merge_value(conf->flags_to_last_modified,
+                          prev->flags_to_last_modified, 0);
+ 
++#if (NGX_EXT && NGX_EXPR)
++    if (ngx_conf_init_expr_flag_value(cf,
++                                      &conf->upstream.buffering_conf, 0)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    if (ngx_conf_init_expr_flag_value(cf,
++                                   &conf->upstream.pass_request_headers_conf, 0)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    if (ngx_conf_init_expr_flag_value(cf,
++                                      &conf->upstream.pass_request_body_conf, 0)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    if (ngx_conf_merge_expr_msec_value(cf,
++                                     &conf->upstream.connect_timeout_conf,
++                                     prev->upstream.connect_timeout_conf, 60000)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    if (ngx_conf_merge_expr_msec_value(cf,
++                                       &conf->upstream.send_timeout_conf,
++                                       prev->upstream.send_timeout_conf, 60000)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    if (ngx_conf_merge_expr_msec_value(cf,
++                                       &conf->upstream.read_timeout_conf,
++                                       prev->upstream.read_timeout_conf, 60000)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++#else
+     ngx_conf_merge_msec_value(conf->upstream.connect_timeout,
+                               prev->upstream.connect_timeout, 60000);
+ 
+@@ -224,11 +334,36 @@ ngx_http_memc_merge_loc_conf(ngx_conf_t *cf, void *parent, void *child)
+ 
+     ngx_conf_merge_msec_value(conf->upstream.read_timeout,
+                               prev->upstream.read_timeout, 60000);
++#endif
+ 
+     ngx_conf_merge_size_value(conf->upstream.buffer_size,
+                               prev->upstream.buffer_size,
+                               (size_t) ngx_pagesize);
+ 
++#if (NGX_EXT && NGX_EXPR)
++    if (ngx_conf_merge_expr_bitmask_value(cf,
++                                          &conf->upstream.next_upstream_conf,
++                                          prev->upstream.next_upstream_conf,
++                                          (NGX_CONF_BITMASK_SET
++                                           |NGX_HTTP_UPSTREAM_FT_ERROR
++                                           |NGX_HTTP_UPSTREAM_FT_TIMEOUT))
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    {
++        ngx_uint_t                    i;
++        ngx_conf_expr_bitmask_ctx_t  *bm;
++
++        bm = conf->upstream.next_upstream_conf->elts;
++        for (i = 0; i < conf->upstream.next_upstream_conf->nelts; i++) {
++            if (bm[i].value & NGX_HTTP_UPSTREAM_FT_OFF) {
++                bm[i].value = NGX_CONF_BITMASK_SET|NGX_HTTP_UPSTREAM_FT_OFF;
++            }
++        }
++    }
++#else
+     ngx_conf_merge_bitmask_value(conf->upstream.next_upstream,
+                                  prev->upstream.next_upstream,
+                                  (NGX_CONF_BITMASK_SET
+@@ -239,6 +374,7 @@ ngx_http_memc_merge_loc_conf(ngx_conf_t *cf, void *parent, void *child)
+         conf->upstream.next_upstream = NGX_CONF_BITMASK_SET
+                                        |NGX_HTTP_UPSTREAM_FT_OFF;
+     }
++#endif
+ 
+     if (conf->upstream.upstream == NULL) {
+         conf->upstream.upstream = prev->upstream.upstream;
+@@ -248,8 +384,21 @@ ngx_http_memc_merge_loc_conf(ngx_conf_t *cf, void *parent, void *child)
+         conf->cmds_allowed = prev->cmds_allowed;
+     }
+ 
++#if (NGX_EXT && NGX_EXPR)
++    if (ngx_conf_merge_expr_flag_value(cf,
++                                       &conf->upstream.ignore_client_abort_conf,
++                                       prev->upstream.ignore_client_abort_conf,
++                                       0)
++        != NGX_OK)
++    {
++        return NGX_CONF_ERROR;
++    }
++
++    ngx_http_upstream_init_conditional_conf(&conf->upstream);
++#else
+     ngx_conf_merge_value(conf->upstream.ignore_client_abort,
+                          prev->upstream.ignore_client_abort, 0);
++#endif
+ 
+     return NGX_CONF_OK;
+ }

@@ -20,7 +20,7 @@ select STDERR; $| = 1;
 select STDOUT; $| = 1;
 
 my $t = Test::Nginx->new()->has(qw/http cache fastcgi uwsgi scgi grpc
-	memcached tunnel http_ssl ngx_expr_module/)->plan(9);
+	memcached tunnel http_ssl ngx_expr_module/)->plan(10);
 
 $t->write_file_expand('nginx.conf', <<'EOF');
 
@@ -178,6 +178,21 @@ http {
             memcached_pass 127.0.0.1:8095;
         }
 
+        location /memc {
+            set $memc_cmd get;
+            set $memc_key key;
+
+            when enabled {
+                memc_connect_timeout 1s;
+                memc_send_timeout 1s;
+                memc_read_timeout 1s;
+                memc_next_upstream error timeout;
+                memc_ignore_client_abort on;
+            }
+
+            memc_pass 127.0.0.1:1;
+        }
+
         location /redis {
             set $redis_key key;
 
@@ -238,6 +253,7 @@ like(request('/scgi'), qr/502 Bad Gateway/, 'scgi condition path');
 like(request('/grpc'), qr/502 Bad Gateway/, 'grpc condition path');
 like(request('/memcached'), qr/502 Bad Gateway/,
 	'memcached condition path');
+like(request('/memc'), qr/502 Bad Gateway/, 'memc condition path');
 like(request('/redis'), qr/502 Bad Gateway/, 'redis condition path');
 like(request('/redis2'), qr/502 Bad Gateway/, 'redis2 condition path');
 

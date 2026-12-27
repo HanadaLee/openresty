@@ -773,6 +773,9 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
            patch --batch --forward --fuzz=0 -d /build/modules/ngx_http_cache_purge_module -p1 \
                < /build/patches/ngx_http_cache_purge_module-early_read_guard_5.1.6.patch; \
        fi \
+    && cd "${OPENRESTY_DIR}"/bundle/memc-nginx-module-* \
+    && echo "patching ngx_http_memc_module" \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_memc_module-conditional_upstream_0.21+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/redis-nginx-module-* \
     && echo "patching ngx_http_redis_module" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_redis_module-conditional_upstream_0.40+.patch \
