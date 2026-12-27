@@ -737,6 +737,7 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-expose_request_struct_0.0.18RC2+.patch \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-access_by_lua_0.0.18RC2+.patch \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-resolve_0.0.18RC2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-client_hello_retry_0.0.18RC2+.patch \
     && echo "patching ngx_stream_lua_module for ngx.fs" \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-async_fs_0.0.20rc4+.patch \
     && patch --force -p1 < /build/patches/ngx_stream_lua_module-http_client_0.0.20rc4+.patch \

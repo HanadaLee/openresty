@@ -25,7 +25,7 @@
  };
 --- a/src/ngx_stream_lua_balancer.c
 +++ b/src/ngx_stream_lua_balancer.c
-@@ -46,6 +46,35 @@
+@@ -46,6 +46,38 @@
  
  
  #if (NGX_STREAM_SSL && HAVE_NGX_STREAM_BALANCER_EXPORT_PATCH)
@@ -44,6 +44,7 @@
 +    ngx_rbtree_t                          tree;
 +    ngx_rbtree_node_t                     sentinel;
 +    ngx_queue_t                           queue;
++    size_t                                verify_offset;
 +    ngx_uint_t                            nelts;
 +    ngx_uint_t                            max;
 +};
@@ -52,6 +53,8 @@
 +typedef struct {
 +    ngx_stream_lua_balancer_ssl_cache_t  *cache;
 +    ngx_str_t                             key;
++    ngx_str_t                             name;
++    ngx_flag_t                            verify;
 +    uint32_t                              hash;
 +} ngx_stream_lua_balancer_ssl_peer_t;
 +
@@ -61,7 +64,7 @@
  static ngx_int_t ngx_stream_lua_balancer_set_session(ngx_peer_connection_t *pc,
      void *data);
  static void ngx_stream_lua_balancer_save_session(ngx_peer_connection_t *pc,
-@@ -71,6 +100,11 @@
+@@ -71,6 +103,11 @@
      ngx_stream_lua_request_t *r);
  void ngx_stream_lua_balancer_free_peer(ngx_peer_connection_t *pc, void *data,
      ngx_uint_t state);
@@ -73,7 +76,7 @@
  
  
  ngx_int_t
-@@ -227,6 +261,15 @@
+@@ -227,6 +264,15 @@
  ngx_stream_lua_balancer_init(ngx_conf_t *cf,
      ngx_stream_upstream_srv_conf_t *us)
  {
@@ -89,7 +92,7 @@
      if (ngx_stream_upstream_init_round_robin(cf, us) != NGX_OK) {
          return NGX_ERROR;
      }
-@@ -474,13 +517,263 @@
+@@ -474,13 +520,306 @@
  
  
  #if (NGX_STREAM_SSL && HAVE_NGX_STREAM_BALANCER_EXPORT_PATCH)
@@ -125,12 +128,29 @@
 +ngx_stream_lua_balancer_ssl_init(ngx_conf_t *cf,
 +    ngx_stream_lua_srv_conf_t *lscf)
 +{
++    ngx_command_t                        *cmd;
 +    ngx_pool_cleanup_t                   *cln;
 +    ngx_stream_lua_balancer_ssl_cache_t  *cache;
 +
 +    ngx_conf_init_uint_value(lscf->balancer.ssl_session_cache_size, 256);
 +
 +    if (lscf->balancer.ssl_session_cache_size == 0) {
++        return NGX_OK;
++    }
++
++    /* The proxy module keeps its server configuration type private. */
++    for (cmd = ngx_stream_proxy_module.commands; cmd->name.len; cmd++) {
++        if (cmd->set == ngx_conf_set_flag_slot
++            && ngx_strcmp(cmd->name.data, "proxy_ssl_verify") == 0)
++        {
++            break;
++        }
++    }
++
++    if (cmd->name.len == 0) {
++        ngx_conf_log_error(NGX_LOG_WARN, cf, 0,
++                           "cannot find proxy_ssl_verify, "
++                           "disabling balancer SSL session cache");
 +        return NGX_OK;
 +    }
 +
@@ -152,6 +172,7 @@
 +    ngx_rbtree_init(&cache->tree, &cache->sentinel,
 +                    ngx_str_rbtree_insert_value);
 +    ngx_queue_init(&cache->queue);
++    cache->verify_offset = cmd->offset;
 +    cache->nelts = 0;
 +    cache->max = lscf->balancer.ssl_session_cache_size;
 +    cln->handler = ngx_stream_lua_balancer_ssl_cleanup;
@@ -173,6 +194,18 @@
 +
 +    peer = SSL_get_ex_data(c->ssl->connection,
 +                           ngx_stream_lua_balancer_ssl_index);
++    if (peer == NULL) {
++        return;
++    }
++
++    /* New sessions can arrive before the proxy checks the certificate. */
++    if (peer->verify
++        && (SSL_get_verify_result(c->ssl->connection) != X509_V_OK
++            || ngx_ssl_check_host(c, &peer->name) != NGX_OK))
++    {
++        return;
++    }
++
 +    cache = peer->cache;
 +
 +    /* TLS 1.3 tickets can arrive after the upstream request has finished. */
@@ -218,7 +251,7 @@
 +static void
 +ngx_stream_lua_balancer_ssl_restore(ngx_peer_connection_t *pc,
 +    ngx_stream_lua_balancer_ssl_cache_t *cache, ngx_str_t *name,
-+    ngx_str_t *alpn)
++    ngx_str_t *alpn, ngx_flag_t verify)
 +{
 +    u_char                              *p;
 +    size_t                               len;
@@ -250,7 +283,7 @@
 +    parts[3] = *name;
 +    parts[4] = *alpn;
 +
-+    len = sizeof(ctx);
++    len = sizeof(SSL_CTX *) + sizeof(ngx_flag_t);
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        len += sizeof(size_t) + parts[i].len;
 +    }
@@ -261,12 +294,21 @@
 +    }
 +
 +    peer->cache = cache;
++    peer->verify = verify;
 +    peer->key.len = len;
 +    peer->key.data = (u_char *) (peer + 1);
-+    p = ngx_cpymem(peer->key.data, &ctx, sizeof(ctx));
++    p = ngx_cpymem(peer->key.data, &ctx, sizeof(SSL_CTX *));
++    p = ngx_cpymem(p, &verify, sizeof(ngx_flag_t));
 +
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        p = ngx_cpymem(p, &parts[i].len, sizeof(size_t));
++
++        /* Retain the name in the connection pool for late TLS tickets. */
++        if (i == 3) {
++            peer->name.len = parts[i].len;
++            peer->name.data = p;
++        }
++
 +        if (parts[i].len) {
 +            p = ngx_cpymem(p, parts[i].data, parts[i].len);
 +        }
@@ -318,6 +360,8 @@
  {
      ngx_stream_lua_balancer_peer_data_t        *bp = data;
  
++    u_char                               *conf;
++    ngx_flag_t                            verify;
 +    ngx_stream_session_t                 *s;
 +    ngx_stream_proxy_ctx_t               *pctx;
 +#ifdef HAVE_PROXY_SSL_PATCH
@@ -345,16 +389,18 @@
 +#endif
 +
 +        pctx = ngx_stream_get_module_ctx(s, ngx_stream_proxy_module);
-+        if (pctx) {
++        conf = ngx_stream_get_module_srv_conf(s, ngx_stream_proxy_module);
++        if (pctx != NULL && conf != NULL) {
++            verify = *(ngx_flag_t *) (conf + cache->verify_offset);
 +            ngx_stream_lua_balancer_ssl_restore(pc, cache,
 +                                                &s->upstream->ssl_name,
-+                                                &pctx->ssl_alpn);
++                                                &pctx->ssl_alpn, verify);
 +        }
 +
          return NGX_OK;
      }
  
-@@ -494,7 +787,7 @@
+@@ -494,7 +833,7 @@
      ngx_stream_lua_balancer_peer_data_t        *bp = data;
  
      if (bp->sockaddr && bp->socklen) {

@@ -25,7 +25,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae1082a0fe
 --- /dev/null
 +++ b/src/ngx_stream_lua_async_fs.c
-@@ -0,0 +1,1291 @@
+@@ -0,0 +1,1284 @@
 +
 +/*
 + * Copyright (C) Yichun Zhang (agentzh)
@@ -53,7 +53,7 @@ index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae
 +
 +#define NGX_STREAM_LUA_FS_FILE_MT         "ngx_lua_fs_file"
 +#define NGX_STREAM_LUA_FS_POOL_NAME_MAX   64
-+#define NGX_STREAM_LUA_FS_FILE_SIZE       ((size_t) -1)
++#define NGX_STREAM_LUA_FS_DEFAULT_LIMIT   (16 * 1024 * 1024)
 +
 +/* LuaJIT strings are smaller than 0x7fffff00 bytes. */
 +#define NGX_STREAM_LUA_FS_MAX_SIZE        0x7ffffeff
@@ -242,22 +242,16 @@ index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae
 +
 +    limit = fs_ctx->size;
 +
-+    if (ngx_file_size(&fi) < 0
-+        || ngx_file_size(&fi) > NGX_STREAM_LUA_FS_MAX_SIZE
-+        || (limit != NGX_STREAM_LUA_FS_FILE_SIZE
-+            && (uint64_t) ngx_file_size(&fi) > limit))
-+    {
++    if (ngx_file_size(&fi) < 0 || (uint64_t) ngx_file_size(&fi) > limit) {
 +        fs_ctx->err = EFBIG;
 +        goto done;
 +    }
 +
++    /* Use the reported size as a hint and probe one byte past the limit. */
 +    capacity = (size_t) ngx_file_size(&fi) + 1;
-+
-+    if (limit == NGX_STREAM_LUA_FS_FILE_SIZE) {
-+        limit = capacity - 1;
++    if (capacity == 1) {
++        capacity = ngx_min(limit + 1, 4096);
 +    }
-+
-+    limit = ngx_min(limit, NGX_STREAM_LUA_FS_MAX_SIZE);
 +
 +    buf = ngx_alloc(capacity, log);
 +    if (buf == NULL) {
@@ -371,6 +365,7 @@ index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae
 +            if (fs_ctx->flags & O_APPEND) {
 +                fs_ctx->nbytes = ngx_write_fd(fs_ctx->fd, fs_ctx->buf,
 +                                             fs_ctx->size);
++
 +            } else {
 +                fs_ctx->nbytes = pwrite(fs_ctx->fd, fs_ctx->buf, fs_ctx->size,
 +                                       fs_ctx->offset);
@@ -551,9 +546,7 @@ index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae
 +        if (fs_ctx->err) {
 +            lua_pushnil(L);
 +
-+            if (fs_ctx->err == EFBIG
-+                && fs_ctx->size != NGX_STREAM_LUA_FS_FILE_SIZE)
-+            {
++            if (fs_ctx->err == EFBIG) {
 +                last = ngx_snprintf(msg, sizeof(msg),
 +                                    "file exceeds the maximum size %uz",
 +                                    fs_ctx->size);
@@ -1050,7 +1043,7 @@ index 0000000000000000000000000000000000000000..f63c188317079c1565f20d95bc03d0ae
 +
 +    if (op == NGX_STREAM_LUA_FS_OP_READ_FILE) {
 +        if (lua_isnoneornil(L, 2)) {
-+            size = NGX_STREAM_LUA_FS_FILE_SIZE;
++            size = NGX_STREAM_LUA_FS_DEFAULT_LIMIT;
 +
 +        } else {
 +            max_size = luaL_checknumber(L, 2);

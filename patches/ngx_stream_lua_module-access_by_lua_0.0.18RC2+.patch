@@ -20,10 +20,10 @@ index 56c7b55..d541c25 100644
  # ----------------------------------------
 diff --git a/src/ngx_stream_lua_accessby.c b/src/ngx_stream_lua_accessby.c
 new file mode 100644
-index 0000000..e910f31
+index 0000000..6a1b333
 --- /dev/null
 +++ b/src/ngx_stream_lua_accessby.c
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,335 @@
 +
 +/*
 + * Copyright (C) Hanada <im@hanada.info>
@@ -120,13 +120,21 @@ index 0000000..e910f31
 +        rc = ctx->resume_handler(r);
 +        dd("wev handler returns %d", (int) rc);
 +
++        if (ctx->exited) {
++            rc = ctx->exit_code;
++        }
++
 +        if (rc == NGX_ERROR || rc > NGX_OK) {
 +            ngx_stream_lua_finalize_request(ctx->request, rc);
 +            return NGX_DONE;
 +        }
 +
-+        if (rc == NGX_OK || rc == NGX_DONE) {
++        if (rc == NGX_DONE || rc == NGX_AGAIN) {
 +            return rc;
++        }
++
++        if (ctx->exited && rc == NGX_OK) {
++            return NGX_OK;
 +        }
 +
 +        return NGX_DECLINED;
@@ -306,10 +314,15 @@ index 0000000..e910f31
 +        r->read_event_handler = ngx_stream_lua_block_reading;
 +    }
 +
++    r->write_event_handler = ngx_stream_lua_request_empty_handler;
 +    rc = ngx_stream_lua_run_thread(L, r, ctx, 0);
 +
 +    ngx_log_debug1(NGX_LOG_DEBUG_STREAM, r->connection->log, 0,
 +                   "access run thread returned %d", (int) rc);
++
++    if (ctx->exited) {
++        rc = ctx->exit_code;
++    }
 +
 +    if (rc == NGX_ERROR || rc > NGX_OK) {
 +        return rc;
@@ -317,35 +330,31 @@ index 0000000..e910f31
 +
 +    c = r->connection;
 +
-+    if (rc == NGX_AGAIN) {
-+        rc = ngx_stream_lua_run_posted_threads(c, L, r, ctx, 0);
-+
-+        if (rc == NGX_ERROR || rc == NGX_DONE || rc > NGX_OK) {
-+            return rc;
-+        }
-+
-+        if (rc != NGX_OK) {
-+            return NGX_DECLINED;
-+        }
-+
-+    } else if (rc == NGX_DONE) {
++    if (rc == NGX_DONE) {
 +        ngx_stream_lua_finalize_request(r, NGX_DONE);
++    }
 +
++    if (rc == NGX_AGAIN || rc == NGX_DONE) {
 +        rc = ngx_stream_lua_run_posted_threads(c, L, r, ctx, 0);
 +
 +        if (rc == NGX_ERROR || rc == NGX_DONE || rc > NGX_OK) {
 +            return rc;
-+        }
-+
-+        if (rc != NGX_OK) {
-+            return NGX_DECLINED;
 +        }
 +    }
 +
-+    if (rc == NGX_OK) {
++    if (ctx->exited) {
++        rc = ctx->exit_code;
++    }
++
++    if (rc == NGX_ERROR || rc > NGX_OK) {
++        return rc;
++    }
++
++    if (ctx->exited && rc == NGX_OK) {
 +        return NGX_OK;
 +    }
 +
++    /* Continue with the remaining stream access handlers. */
 +    return NGX_DECLINED;
 +}
 +
@@ -758,7 +767,7 @@ diff --git a/src/ngx_stream_lua_socket_tcp.c b/src/ngx_stream_lua_socket_tcp.c
 index e579d59..e5b3e5e 100644
 --- a/src/ngx_stream_lua_socket_tcp.c
 +++ b/src/ngx_stream_lua_socket_tcp.c
-@@ -5865,7 +5865,8 @@ ngx_stream_lua_req_socket_tcp(lua_State *L)
+@@ -6010,7 +6010,8 @@ ngx_stream_lua_req_socket_tcp(lua_State *L)
      }
  
      ngx_stream_lua_check_context(L, ctx, NGX_STREAM_LUA_CONTEXT_CONTENT
@@ -784,7 +793,7 @@ diff --git a/src/ngx_stream_lua_uthread.c b/src/ngx_stream_lua_uthread.c
 index e91baca..21d18fc 100644
 --- a/src/ngx_stream_lua_uthread.c
 +++ b/src/ngx_stream_lua_uthread.c
-@@ -232,7 +232,7 @@ ngx_stream_lua_uthread_kill(lua_State *L)
+@@ -275,7 +275,7 @@ ngx_stream_lua_uthread_kill(lua_State *L)
      }
  
      ngx_stream_lua_check_context(L, ctx, NGX_STREAM_LUA_CONTEXT_CONTENT
