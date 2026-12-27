@@ -10,69 +10,93 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
 - [Building](#building)
 - [Testing](#testing)
 - [Components](#components)
-  - [Components of official OpenResty bundle](#components-of-official-openresty-bundle)
-  - [Components of this OpenResty bundle](#components-of-this-openresty-bundle)
-  - [Components from LuaRocks](#components-from-luarocks)
-- [Module Overview](#module-overview)
+  - [Official OpenResty Bundle](#official-openresty-bundle)
+  - [Additional Nginx Modules](#additional-nginx-modules)
+  - [Additional Lua Libraries](#additional-lua-libraries)
+  - [Other Libraries and Components](#other-libraries-and-components)
 - [Additional Features](#additional-features)
   - [Resolver](#resolver)
-    - [nameserver](#nameserver)
-    - [resolver](#resolver-1)
-    - [resolver\_next\_nameserver](#resolver_next_nameserver)
-    - [resolver\_next\_nameserver\_timeout](#resolver_next_nameserver_timeout)
-    - [resolver\_next\_nameserver\_tries](#resolver_next_nameserver_tries)
-  - [lua-resty-core](#lua-resty-core)
-    - [ngx.resolve](#ngxresolve)
-    - [ngx.http](#ngxhttp)
-  - [ngx\_http\_client\_module](#ngx_http_client_module)
-    - [client](#client)
-  - [ngx\_http\_lua\_module](#ngx_http_lua_module)
-    - [balancer\_ssl\_session\_cache](#balancer_ssl_session_cache)
-    - [tcpsock:getbytes](#tcpsockgetbytes)
-    - [ngx.fs](#ngxfs)
-    - [preaccess\_by\_lua\_block](#preaccess_by_lua_block)
-    - [preaccess\_by\_lua\_file](#preaccess_by_lua_file)
-    - [preaccess\_by\_lua\_no\_postpone](#preaccess_by_lua_no_postpone)
-  - [ngx\_http\_core\_module](#ngx_http_core_module)
-    - [auto\_redirect](#auto_redirect)
-    - [Support for https\_allow\_http in listen directive](#support-for-https_allow_http-in-listen-directive)
-    - [Enhancement of unique request id](#enhancement-of-unique-request-id)
+    - [Named DNS server groups](#named-dns-server-groups)
+      - [nameserver](#nameserver)
+    - [Extended TTL and stale caching](#extended-ttl-and-stale-caching)
+      - [resolver](#resolver-1)
+    - [Failover and retry controls](#failover-and-retry-controls)
+      - [resolver\_next\_nameserver](#resolver_next_nameserver)
+      - [resolver\_next\_nameserver\_timeout](#resolver_next_nameserver_timeout)
+      - [resolver\_next\_nameserver\_tries](#resolver_next_nameserver_tries)
+  - [Lua](#lua)
+    - [Extended Lua APIs](#extended-lua-apis)
+      - [ngx.resolve](#ngxresolve)
+      - [ngx.http](#ngxhttp)
+      - [ngx.fs](#ngxfs)
+      - [tcpsock:getbytes](#tcpsockgetbytes)
+    - [Balancer upstream TLS session cache](#balancer-upstream-tls-session-cache)
+      - [balancer\_ssl\_session\_cache](#balancer_ssl_session_cache)
+    - [Preaccess phase Lua handlers](#preaccess-phase-lua-handlers)
+      - [preaccess\_by\_lua\_block](#preaccess_by_lua_block)
+      - [preaccess\_by\_lua\_file](#preaccess_by_lua_file)
+      - [preaccess\_by\_lua\_no\_postpone](#preaccess_by_lua_no_postpone)
+    - [Stream access phase Lua handlers](#stream-access-phase-lua-handlers)
+      - [access\_by\_lua\_block](#access_by_lua_block)
+      - [access\_by\_lua\_file](#access_by_lua_file)
+      - [access\_by\_lua\_no\_postpone](#access_by_lua_no_postpone)
+  - [Core](#core)
+    - [Trailing-slash location redirects](#trailing-slash-location-redirects)
+      - [auto\_redirect](#auto_redirect)
+    - [Accepting HTTP and HTTPS on the same port](#accepting-http-and-https-on-the-same-port)
+      - [listen](#listen)
+    - [Request ID generation and inheritance](#request-id-generation-and-inheritance)
+      - [request\_id\_algorithm](#request_id_algorithm)
+      - [request\_id\_header](#request_id_header)
     - [Configurable default error pages](#configurable-default-error-pages)
-    - [Support for ignoring invalid Range header](#support-for-ignoring-invalid-range-header)
-    - [Conditional error\_page](#conditional-error_page)
-    - [More directives for not modified checking](#more-directives-for-not-modified-checking)
-  - [ngx\_http\_ssl\_module](#ngx_http_ssl_module)
-    - [ssl\_certificate\_load](#ssl_certificate_load)
-    - [ssl\_certificate\_compression](#ssl_certificate_compression)
-    - [ssl\_ocsp\_http\_client](#ssl_ocsp_http_client)
-    - [ssl\_stapling\_http\_client](#ssl_stapling_http_client)
-    - [Conditional ssl\_reject\_handshake](#conditional-ssl_reject_handshake)
-    - [ssl\_delay\_handshake](#ssl_delay_handshake)
-    - [Optimizing TLS over TCP to reduce latency](#optimizing-tls-over-tcp-to-reduce-latency)
-    - [Variables about SSL handshake timestamps and time spent](#variables-about-ssl-handshake-timestamps-and-time-spent)
-  - [ngx\_http\_slice\_filter\_module](#ngx_http_slice_filter_module)
-    - [slice](#slice)
-    - [slice\_size](#slice_size)
-    - [slice\_bypass](#slice_bypass)
-    - [slice\_verify\_etag](#slice_verify_etag)
-    - [slice\_verify\_last\_modified](#slice_verify_last_modified)
-    - [$slice\_error](#slice_error)
-  - [ngx\_http\_sub\_filter\_module](#ngx_http_sub_filter_module)
-    - [Conditional sub\_filter](#conditional-sub_filter)
-  - [ngx\_http\_proxy\_module and related modules](#ngx_http_proxy_module-and-related-modules)
+      - [error\_page\_format](#error_page_format)
+      - [error\_page\_field](#error_page_field)
+    - [Ignoring invalid Range headers](#ignoring-invalid-range-headers)
+      - [ignore\_invalid\_range](#ignore_invalid_range)
+    - [Conditional error pages](#conditional-error-pages)
+      - [error\_page](#error_page)
+    - [Conditional request and not-modified checking](#conditional-request-and-not-modified-checking)
+      - [ignore\_if\_unmodified\_since](#ignore_if_unmodified_since)
+      - [ignore\_if\_match](#ignore_if_match)
+      - [not\_modified\_check](#not_modified_check)
+  - [Internal HTTP Client](#internal-http-client)
+    - [Internal client servers](#internal-client-servers)
+      - [client](#client)
+  - [SSL](#ssl)
+    - [On-demand certificate loading](#on-demand-certificate-loading)
+      - [ssl\_certificate\_load](#ssl_certificate_load)
+    - [TLS certificate compression](#tls-certificate-compression)
+      - [ssl\_certificate\_compression](#ssl_certificate_compression)
+    - [OCSP verification and stapling HTTP clients](#ocsp-verification-and-stapling-http-clients)
+      - [ssl\_ocsp\_http\_client](#ssl_ocsp_http_client)
+      - [ssl\_stapling\_http\_client](#ssl_stapling_http_client)
+    - [Handshake delay and conditional rejection](#handshake-delay-and-conditional-rejection)
+      - [ssl\_reject\_handshake](#ssl_reject_handshake)
+      - [ssl\_delay\_handshake](#ssl_delay_handshake)
+    - [Dynamic TLS record sizing](#dynamic-tls-record-sizing)
+      - [ssl\_dynamic\_record](#ssl_dynamic_record)
+      - [ssl\_dynamic\_record\_timeout](#ssl_dynamic_record_timeout)
+      - [ssl\_dynamic\_record\_low\_size](#ssl_dynamic_record_low_size)
+      - [ssl\_dynamic\_record\_high\_size](#ssl_dynamic_record_high_size)
+      - [ssl\_dynamic\_record\_threshold](#ssl_dynamic_record_threshold)
+    - [SSL handshake timing variables](#ssl-handshake-timing-variables)
+  - [Proxy and its friends](#proxy-and-its-friends)
     - [Keepalive for dynamic upstreams](#keepalive-for-dynamic-upstreams)
       - [proxy\_dynamic\_keepalive](#proxy_dynamic_keepalive)
       - [proxy\_dynamic\_keepalive\_requests](#proxy_dynamic_keepalive_requests)
       - [proxy\_dynamic\_keepalive\_time](#proxy_dynamic_keepalive_time)
       - [proxy\_dynamic\_keepalive\_timeout](#proxy_dynamic_keepalive_timeout)
-    - [proxy\_ssl\_session\_reuse](#proxy_ssl_session_reuse)
-    - [proxy\_ssl\_certificate\_load](#proxy_ssl_certificate_load)
-    - [gRPC upstream request header variables](#grpc-upstream-request-header-variables)
-    - [gRPC upstream URI](#grpc-upstream-uri)
-    - [gRPC upstream method](#grpc-upstream-method)
+    - [Upstream TLS session reuse and certificate loading](#upstream-tls-session-reuse-and-certificate-loading)
+      - [proxy\_ssl\_session\_reuse](#proxy_ssl_session_reuse)
+      - [proxy\_ssl\_certificate\_load](#proxy_ssl_certificate_load)
+    - [gRPC upstream extensions](#grpc-upstream-extensions)
+      - [grpc\_pass](#grpc_pass)
+      - [grpc\_method](#grpc_method)
     - [Conditional upstream directives](#conditional-upstream-directives)
     - [Support for inheritance in "proxy\_set\_header" and its friends](#support-for-inheritance-in-proxy_set_header-and-its-friends)
-    - [Enhancement of upstream cookie handler](#enhancement-of-upstream-cookie-handler)
+      - [proxy\_set\_header\_inherit](#proxy_set_header_inherit)
+      - [fastcgi\_param\_inherit](#fastcgi_param_inherit)
+    - [Upstream cookie handling](#upstream-cookie-handling)
       - [proxy\_cookie\_value](#proxy_cookie_value)
       - [proxy\_cookie\_max\_age](#proxy_cookie_max_age)
       - [proxy\_hide\_cookie](#proxy_hide_cookie)
@@ -81,51 +105,51 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
       - [proxy\_cache\_lock\_early\_read](#proxy_cache_lock_early_read)
       - [proxy\_cache\_lock\_expired](#proxy_cache_lock_expired)
       - [proxy\_cache\_lock\_poll\_interval](#proxy_cache_lock_poll_interval)
-    - [proxy\_cache\_methods](#proxy_cache_methods)
     - [Persistent cache zones](#persistent-cache-zones)
-    - [Enhancement of upstream cache control](#enhancement-of-upstream-cache-control)
+      - [proxy\_cache\_path](#proxy_cache_path)
+    - [Upstream cache control](#upstream-cache-control)
       - [proxy\_ignore\_cache\_control](#proxy_ignore_cache_control)
       - [proxy\_ignore\_headers](#proxy_ignore_headers)
       - [proxy\_cache\_min\_age](#proxy_cache_min_age)
       - [proxy\_cache\_stale\_if\_error](#proxy_cache_stale_if_error)
       - [proxy\_cache\_stale\_while\_revalidate](#proxy_cache_stale_while_revalidate)
+      - [proxy\_cache\_methods](#proxy_cache_methods)
       - [proxy\_cache\_types](#proxy_cache_types)
       - [proxy\_cache\_valid](#proxy_cache_valid)
       - [proxy\_cache\_vary](#proxy_cache_vary)
       - [proxy\_cache\_min\_length](#proxy_cache_min_length)
       - [proxy\_cache\_max\_length](#proxy_cache_max_length)
-  - [ngx\_http\_upstream\_module](#ngx_http_upstream_module)
+  - [Upstream](#upstream)
     - [Upstream errors](#upstream-errors)
-  - [ngx\_http\_realip\_module](#ngx_http_realip_module)
+    - [Upstream variables](#upstream-variables)
+  - [Slice Filter](#slice-filter)
+    - [Conditional slicing and bypass](#conditional-slicing-and-bypass)
+      - [slice](#slice)
+      - [slice\_size](#slice_size)
+      - [slice\_bypass](#slice_bypass)
+    - [Slice response validation](#slice-response-validation)
+      - [slice\_verify\_etag](#slice_verify_etag)
+      - [slice\_verify\_last\_modified](#slice_verify_last_modified)
+    - [Slice errors](#slice-errors)
+  - [Sub Filter](#sub-filter)
+    - [Conditional response substitution](#conditional-response-substitution)
+      - [sub\_filter](#sub_filter)
+  - [Real IP](#real-ip)
     - [Configuring real client IP with multiple request headers](#configuring-real-client-ip-with-multiple-request-headers)
-  - [ngx\_http\_rewrite\_module](#ngx_http_rewrite_module)
-    - [Additional operators for the "if" directive](#additional-operators-for-the-if-directive)
-    - ["if" with multiple conditions](#if-with-multiple-conditions)
-    - [Support for "elif" and "else" directives](#support-for-elif-and-else-directives)
-    - [Support for "goto" directive](#support-for-goto-directive)
-  - [ngx\_http\_log\_module](#ngx_http_log_module)
-    - [Conditional access\_log](#conditional-access_log)
-  - [ngx\_http\_modsecurity\_module (3rd-party module)](#ngx_http_modsecurity_module-3rd-party-module)
-    - [modsecurity\_bypass](#modsecurity_bypass)
-  - [ngx\_stream\_lua\_module](#ngx_stream_lua_module)
-    - [access\_by\_lua\_block](#access_by_lua_block)
-    - [access\_by\_lua\_file](#access_by_lua_file)
-    - [access\_by\_lua\_no\_postpone](#access_by_lua_no_postpone)
-  - [ngx\_stream\_log\_module](#ngx_stream_log_module)
-    - [Conditional access\_log](#conditional-access_log-1)
-  - [ngx\_stream\_ssl\_module](#ngx_stream_ssl_module)
-    - [ssl\_certificate\_load](#ssl_certificate_load-1)
-    - [ssl\_certificate\_compression](#ssl_certificate_compression-1)
-    - [ssl\_ocsp\_http\_client](#ssl_ocsp_http_client-1)
-    - [ssl\_stapling\_http\_client](#ssl_stapling_http_client-1)
-    - [ssl\_reject\_handshake](#ssl_reject_handshake)
-    - [ssl\_delay\_handshake](#ssl_delay_handshake-1)
-    - [Variables about SSL handshake timestamps and time spent](#variables-about-ssl-handshake-timestamps-and-time-spent-1)
-  - [ngx\_stream\_proxy\_module](#ngx_stream_proxy_module)
-    - [proxy\_ssl\_certificate\_load](#proxy_ssl_certificate_load-1)
-  - [ngx\_stream\_upstream\_module](#ngx_stream_upstream_module)
-    - [Extra variables for upstream information](#extra-variables-for-upstream-information)
-- [LuaRocks](#luarocks)
+      - [real\_ip\_header](#real_ip_header)
+  - [Rewrite](#rewrite)
+    - [Extended conditional expressions](#extended-conditional-expressions)
+      - [if](#if)
+    - [Conditional branching and named jumps](#conditional-branching-and-named-jumps)
+      - [elif](#elif)
+      - [else](#else)
+      - [goto](#goto)
+  - [Access Log](#access-log)
+    - [Conditional and sampled access logging](#conditional-and-sampled-access-logging)
+      - [access\_log](#access_log)
+  - [ModSecurity](#modsecurity)
+    - [Conditional ModSecurity bypass](#conditional-modsecurity-bypass)
+      - [modsecurity\_bypass](#modsecurity_bypass)
 - [Copyright \& License](#copyright--license)
 
 # Description
@@ -187,107 +211,51 @@ The `nginx-tests` suite includes cross-worker tests for [proxy_cache_lock_early_
 
 # Components
 
-## Components of official OpenResty bundle
+## Official OpenResty Bundle
 
 For details on OpenResty's bundled components and features, refer to [openresty.org](https://openresty.org/).
 
 [Back to TOC](#table-of-contents)
 
-## Components of this OpenResty bundle
+## Additional Nginx Modules
 
-The following components are additionally bundled with OpenResty, some of which are developed and maintained by Hanada.
-
-See [Module Overview](#module-overview) for the additional nginx modules and their functions. Other bundled components include:
-
-* [coreruleset](https://github.com/coreruleset/coreruleset)
-* [uap-core](https://github.com/ua-parser/uap-core)
-* [luarocks](https://luarocks.org/)
-* [lua-resty-balancer](https://github.com/openresty/lua-resty-balancer)
-* [lua-resty-mlcache](https://git.hanada.info/hanada/lua-resty-mlcache)
-* [lua-resty-cookie](https://git.hanada.info/hanada/lua-resty-cookie)
-* [lua-resty-maxminddb](https://github.com/anjia0532/lua-resty-maxminddb)
-* [lua-resty-saml](https://github.com/api7/lua-resty-saml)
-
-## Components from LuaRocks
-* [lua-lolhtml](https://git.hanada.info/hanada/lua-lolhtml)
-* [lua-resty-multipart-parser](https://github.com/HanadaLee/lua-resty-multipart-parser)
-* binaryheap
-* luafilesystem
-* penlight
-* net-url
-* api7-dkjson
-* lyaml
-* lrandom
-* luaxxhash
-* xml2lua
-* lua-ffi-zlib
-* lua-resty-openssl
-* lua-resty-http
-* lua-resty-hmac-ffi
-* lua-resty-ljsonschema
-* lua-resty-jwt
-* lua_pack
-* lpeg
-* lua-resty-ldap
-* lua-resty-session
-* lua-resty-openidc
-* lua-resty-jit-uuid
-* lua-resty-timer
-* lua-resty-kafka
-* lua-resty-template
-* lua-resty-worker-events
-* lua-resty-healthcheck
-* lua-resty-ipmatcher
-* lua-resty-expr
-* api7-lua-resty-redis-connector
-* lua-resty-redis-cluster
-* lua-resty-timer-ng
-* lua-resty-m3u8
-* lua-resty-ctx
-* lua-resty-gd
-* lua-resty-captcha
-
-[Back to TOC](#table-of-contents)
-
-# Module Overview
-
-The following nginx module projects are added to the official OpenResty bundle. Follow each project link for its directives, variables, and examples.
+The following nginx module projects are added to the official OpenResty bundle, many of which are developed and maintained by Hanada. Modules prefixed with `ngx_http_` or `ngx_stream_` apply to HTTP or Stream respectively; unprefixed modules apply to both unless noted otherwise. Follow each project link for directives, variables, and examples.
 
 | Project | Function |
 | --- | --- |
 | [ngx_backtrace_module](https://git.hanada.info/hanada/ngx_backtrace_module) | Records stack traces when nginx processes terminate abnormally. |
-| [ngx_expr_module](https://git.hanada.info/hanada/ngx_expr_module) | Defines named expressions and `when` blocks for conditional HTTP and Stream configuration. |
-| [ngx_geoip2_module](https://git.hanada.info/hanada/ngx_geoip2_module) | Looks up geographic and network information in MaxMind databases for HTTP and Stream. |
-| [ngx_http_access_control_module](https://git.hanada.info/hanada/ngx_http_access_control_module) | Applies variable-based access rules to HTTP requests. |
+| [ngx_expr_module](https://git.hanada.info/hanada/ngx_expr_module) | Defines named expressions and `when` blocks for conditional configuration. |
+| [ngx_geoip2_module](https://git.hanada.info/hanada/ngx_geoip2_module) | Looks up geographic and network information in MaxMind databases. |
+| [ngx_http_access_control_module](https://git.hanada.info/hanada/ngx_http_access_control_module) | Applies variable-based access rules. |
 | [ngx_http_auth_internal_module](https://git.hanada.info/hanada/ngx_http_auth_internal_module) | Validates internal authentication fingerprints received in request headers. |
 | [ngx_http_cache_dechunk_filter_module](https://git.hanada.info/hanada/ngx_http_cache_dechunk_filter_module) | Enables byte-range responses from cached content originally received with chunked transfer encoding. |
 | [ngx_http_cache_purge_module](https://git.hanada.info/hanada/ngx_http_cache_purge_module) | Builds cache keys and a persistent RocksDB index; deletes or invalidates entries by URL, prefix, host, or tag, with background processing and parent propagation. |
 | [ngx_http_compression_module](https://git.hanada.info/hanada/ngx_http_compression_module) | Provides gzip, Brotli, Zstd, and deflate compression and decompression, precompressed files, Accept-Encoding normalization, and Vary handling. |
 | [ngx_http_cors_module](https://git.hanada.info/hanada/ngx_http_cors_module) | Configures Cross-Origin Resource Sharing response headers and preflight handling. |
-| [ngx_http_delay_module](https://git.hanada.info/hanada/ngx_http_delay_module) | Delays HTTP request processing. |
-| [ngx_http_error_log_write_module](https://git.hanada.info/hanada/ngx_http_error_log_write_module) | Writes configured messages to the error log during HTTP request processing. |
+| [ngx_http_delay_module](https://git.hanada.info/hanada/ngx_http_delay_module) | Delays request processing. |
+| [ngx_http_error_log_write_module](https://git.hanada.info/hanada/ngx_http_error_log_write_module) | Writes configured messages to the error log. |
 | [ngx_http_extra_variables_module](https://git.hanada.info/hanada/ngx_http_extra_variables_module) | Exposes request, response, cache, and upstream information, including request measurements and upstream timing. |
 | [ngx_http_grpc_filter_module](https://git.hanada.info/hanada/ngx_http_grpc_filter_module) | Provides equivalent hooks for gRPC upstream requests and responses. |
 | [ngx_http_grpc_headers_control_module](https://git.hanada.info/hanada/ngx_http_grpc_headers_control_module) | Modifies gRPC upstream request and response headers. |
 | [ngx_http_grpc_set_module](https://git.hanada.info/hanada/ngx_http_grpc_set_module) | Assigns variables while processing gRPC upstream response headers. |
 | [ngx_http_headers_control_module](https://git.hanada.info/hanada/ngx_http_headers_control_module) | Sets, removes, appends, and rewrites client request and response headers. |
 | [ngx_http_internal_redirect_module](https://git.hanada.info/hanada/ngx_http_internal_redirect_module) | Performs internal redirects in configurable request phases and supports HTTP redirects. |
-| [ngx_http_label_module](https://git.hanada.info/hanada/ngx_http_label_module) | Defines HTTP configuration labels exposed as variables. |
+| [ngx_http_label_module](https://git.hanada.info/hanada/ngx_http_label_module) | Defines configuration labels exposed as variables. |
 | [ngx_http_limit_traffic_rate_filter_module](https://git.hanada.info/hanada/ngx_http_limit_traffic_rate_filter_module) | Shares a download bandwidth limit among concurrent responses with the same key, across workers. |
-| [ngx_http_log_set_module](https://git.hanada.info/hanada/ngx_http_log_set_module) | Assigns variables before HTTP access logs are written. |
+| [ngx_http_log_set_module](https://git.hanada.info/hanada/ngx_http_log_set_module) | Assigns variables before access logs are written. |
 | [ngx_http_loop_detect_module](https://git.hanada.info/hanada/ngx_http_loop_detect_module) | Detects forwarding loops using the `CDN-Loop` request header. |
-| [ngx_http_modsecurity_module](https://github.com/owasp-modsecurity/ModSecurity-nginx) | Connects HTTP request processing to the ModSecurity v3 web application firewall. |
-| [ngx_http_phase_control_module](https://git.hanada.info/hanada/ngx_http_phase_control_module) | Skips selected HTTP processing phases before their handlers run. |
-| [ngx_http_proxy_args_control_module](https://git.hanada.info/hanada/ngx_http_proxy_args_control_module) | Modifies query arguments sent to HTTP upstreams. |
+| [ngx_http_modsecurity_module](https://github.com/owasp-modsecurity/ModSecurity-nginx) | Integrates the ModSecurity v3 web application firewall. |
+| [ngx_http_phase_control_module](https://git.hanada.info/hanada/ngx_http_phase_control_module) | Skips selected request processing phases before their handlers run. |
+| [ngx_http_proxy_args_control_module](https://git.hanada.info/hanada/ngx_http_proxy_args_control_module) | Modifies query arguments sent to upstreams. |
 | [ngx_http_proxy_auth_aws_module](https://git.hanada.info/hanada/ngx_http_proxy_auth_aws_module) | Generates AWS Signature Version 4 authentication for S3 upstream requests. |
 | [ngx_http_proxy_auth_basic_module](https://git.hanada.info/hanada/ngx_http_proxy_auth_basic_module) | Generates HTTP Basic authentication for upstream requests. |
 | [ngx_http_proxy_auth_internal_module](https://git.hanada.info/hanada/ngx_http_proxy_auth_internal_module) | Generates internal authentication fingerprints for upstream requests. |
 | [ngx_http_proxy_auth_netstorage_module](https://git.hanada.info/hanada/ngx_http_proxy_auth_netstorage_module) | Generates authentication headers for Akamai NetStorage upstream requests. |
 | [ngx_http_proxy_filter_module](https://git.hanada.info/hanada/ngx_http_proxy_filter_module) | Provides hooks for proxy access checks, request headers, response headers and bodies, and request finalization. |
-| [ngx_http_proxy_headers_control_module](https://git.hanada.info/hanada/ngx_http_proxy_headers_control_module) | Modifies HTTP upstream request and response headers. |
+| [ngx_http_proxy_headers_control_module](https://git.hanada.info/hanada/ngx_http_proxy_headers_control_module) | Modifies upstream request and response headers. |
 | [ngx_http_proxy_redirect_follow_module](https://git.hanada.info/hanada/ngx_http_proxy_redirect_follow_module) | Follows upstream redirects without changing the client URI or cache key. |
-| [ngx_http_proxy_request_cookies_control_module](https://git.hanada.info/hanada/ngx_http_proxy_request_cookies_control_module) | Modifies cookies sent to HTTP upstreams. |
-| [ngx_http_proxy_set_module](https://git.hanada.info/hanada/ngx_http_proxy_set_module) | Assigns variables while processing HTTP upstream response headers. |
+| [ngx_http_proxy_request_cookies_control_module](https://git.hanada.info/hanada/ngx_http_proxy_request_cookies_control_module) | Modifies cookies sent to upstreams. |
+| [ngx_http_proxy_set_module](https://git.hanada.info/hanada/ngx_http_proxy_set_module) | Assigns variables while processing upstream response headers. |
 | [ngx_http_qrcode_module](https://git.hanada.info/hanada/ngx_http_qrcode_module) | Generates and serves QR codes. |
 | [ngx_http_replace_filter_module](https://github.com/openresty/replace-filter-nginx-module) | Replaces matching response body content using regular expressions. |
 | [ngx_http_rewrite_status_filter_module](https://git.hanada.info/hanada/ngx_http_rewrite_status_filter_module) | Rewrites response status codes. |
@@ -303,22 +271,95 @@ The following nginx module projects are added to the official OpenResty bundle. 
 | [ngx_http_ua_parser_module](https://git.hanada.info/hanada/ngx_http_ua_parser_module) | Parses User-Agent values into browser, operating system, and device information. |
 | [ngx_http_upstream_log_module](https://git.hanada.info/hanada/ngx_http_upstream_log_module) | Writes a separate log entry for each upstream attempt, with conditional logging and sampling. |
 | [ngx_http_weserv_module](https://github.com/weserv/images) | Resizes, transforms, and converts images using libvips. |
-| [ngx_lua_config_module](https://git.hanada.info/hanada/ngx_lua_config_module) | Declares typed HTTP and Stream directives and named upstream groups for Lua to read through `resty.config`. |
+| [ngx_lua_config_module](https://git.hanada.info/hanada/ngx_lua_config_module) | Declares typed directives and named upstream groups for Lua to read through `resty.config`. |
 | [ngx_lua_events_module](https://github.com/Kong/lua-resty-events) | Supports publish/subscribe event delivery between nginx worker processes. |
-| [ngx_lua_upstream_state_module](https://git.hanada.info/hanada/ngx_lua_upstream_state_module) | Lets Lua populate HTTP and Stream upstream state, timing, and peer information. |
-| [ngx_lua_var_module](https://git.hanada.info/hanada/ngx_lua_var_module) | Registers writable HTTP and Stream variables and variable prefixes for Lua, and provides indexed access through `resty.var`. |
-| [ngx_ssl_fingerprint_module](https://git.hanada.info/hanada/ngx_ssl_fingerprint_module) | Exposes JA3 and JA4 TLS client fingerprints for HTTP and Stream, including HTTP/3. |
-| [ngx_stat_module](https://git.hanada.info/hanada/ngx_stat_module) | Aggregates configurable HTTP and Stream metrics by group and time window. |
-| [ngx_stream_access_control_module](https://git.hanada.info/hanada/ngx_stream_access_control_module) | Applies variable-based access rules to Stream sessions. |
-| [ngx_stream_error_log_write_module](https://git.hanada.info/hanada/ngx_stream_error_log_write_module) | Writes configured messages to the error log during Stream session processing. |
+| [ngx_lua_upstream_state_module](https://git.hanada.info/hanada/ngx_lua_upstream_state_module) | Lets Lua populate upstream state, timing, and peer information. |
+| [ngx_lua_var_module](https://git.hanada.info/hanada/ngx_lua_var_module) | Registers writable variables and variable prefixes for Lua, and provides indexed access through `resty.var`. |
+| [ngx_ssl_fingerprint_module](https://git.hanada.info/hanada/ngx_ssl_fingerprint_module) | Exposes JA3 and JA4 TLS client fingerprints, including HTTP/3. |
+| [ngx_stat_module](https://git.hanada.info/hanada/ngx_stat_module) | Aggregates configurable metrics by group and time window. |
+| [ngx_stream_access_control_module](https://git.hanada.info/hanada/ngx_stream_access_control_module) | Applies variable-based access rules. |
+| [ngx_stream_error_log_write_module](https://git.hanada.info/hanada/ngx_stream_error_log_write_module) | Writes configured messages to the error log. |
 | [ngx_stream_extra_variables_module](https://git.hanada.info/hanada/ngx_stream_extra_variables_module) | Exposes connection, session, and upstream information, including per-attempt timing and byte counts. |
-| [ngx_stream_label_module](https://git.hanada.info/hanada/ngx_stream_label_module) | Defines Stream configuration labels exposed as variables. |
-| [ngx_stream_log_set_module](https://git.hanada.info/hanada/ngx_stream_log_set_module) | Assigns variables before Stream access logs are written. |
-| [ngx_stream_lua_upstream_module](https://git.hanada.info/hanada/ngx_stream_lua_upstream_module) | Exposes Lua APIs for inspecting and changing Stream upstream peer state. |
-| [ngx_tcp_fingerprint_module](https://git.hanada.info/hanada/ngx_tcp_fingerprint_module) | Exposes passive TCP client fingerprints for HTTP and Stream. RTT collection is disabled in this bundle. |
-| [ngx_var_module](https://git.hanada.info/hanada/ngx_var_module) | Defines HTTP and Stream variables using string, number, encoding, cryptographic, time, and IP functions. |
+| [ngx_stream_label_module](https://git.hanada.info/hanada/ngx_stream_label_module) | Defines configuration labels exposed as variables. |
+| [ngx_stream_log_set_module](https://git.hanada.info/hanada/ngx_stream_log_set_module) | Assigns variables before access logs are written. |
+| [ngx_stream_lua_upstream_module](https://git.hanada.info/hanada/ngx_stream_lua_upstream_module) | Exposes Lua APIs for inspecting and changing upstream peer state. |
+| [ngx_tcp_fingerprint_module](https://git.hanada.info/hanada/ngx_tcp_fingerprint_module) | Exposes passive TCP client fingerprints (RTT collection is disabled in this bundle). |
+| [ngx_var_module](https://git.hanada.info/hanada/ngx_var_module) | Defines variables using string, number, encoding, cryptographic, time, and IP functions. |
 
 Build modules that require their own nginx core patches statically. For dynamic modules, use the same patched source and configuration headers as the server, including when using `--with-compat`.
+
+[Back to TOC](#table-of-contents)
+
+## Additional Lua Libraries
+
+The following Lua libraries are additionally preinstalled in this bundle, either bundled from Git repositories or installed via LuaRocks.
+
+| Project | Function |
+| --- | --- |
+| [api7-dkjson](https://luarocks.org/modules/membphis/api7-dkjson) | Encodes and decodes JSON in pure Lua (Apache APISIX fork of dkjson). |
+| [api7-lua-resty-redis-connector](https://luarocks.org/modules/membphis/api7-lua-resty-redis-connector) | Provides connection and Sentinel failover utilities for `lua-resty-redis`. |
+| [binaryheap](https://luarocks.org/modules/tieske/binaryheap) | Implements min/max binary heaps and priority queues in pure Lua. |
+| [lpeg](https://luarocks.org/modules/gvvaughan/lpeg) | Provides Parsing Expression Grammar (PEG) pattern matching for Lua. |
+| [lrandom](https://luarocks.org/modules/edubart/lrandom) | Generates pseudorandom numbers in Lua using the Mersenne Twister algorithm. |
+| [lua-ffi-zlib](https://luarocks.org/modules/hamish/lua-ffi-zlib) | Provides LuaJIT FFI bindings to zlib for streaming compression and decompression. |
+| [lua-lolhtml](https://luarocks.org/modules/hanada/lua-lolhtml) | Parses and rewrites streaming HTML with a CSS selector API powered by `lol-html`. |
+| [lua-resty-balancer](https://github.com/openresty/lua-resty-balancer) | Implements round-robin and consistent-hash (chash) load balancers for OpenResty. |
+| [lua-resty-captcha](https://luarocks.org/modules/hanada/lua-resty-captcha) | Generates CAPTCHA challenge images for OpenResty. |
+| [lua-resty-cookie](https://git.hanada.info/hanada/lua-resty-cookie) | Parses and formats HTTP cookies for OpenResty. |
+| [lua-resty-ctx](https://luarocks.org/modules/hanada/lua-resty-ctx) | Shares `ngx.ctx` across internal redirects and subrequests in OpenResty. |
+| [lua-resty-expr](https://luarocks.org/modules/membphis/lua-resty-expr) | Evaluates structured rule expressions in Lua for OpenResty. |
+| [lua-resty-gd](https://luarocks.org/modules/hanada/lua-resty-gd) | Provides LuaJIT FFI bindings to `libgd` for image creation and manipulation. |
+| [lua-resty-healthcheck](https://luarocks.org/modules/kong/lua-resty-healthcheck) | Performs active and passive health checks for upstream servers in OpenResty. |
+| [lua-resty-hmac-ffi](https://luarocks.org/modules/jkeys089/lua-resty-hmac-ffi) | Computes HMAC message authentication codes via LuaJIT FFI. |
+| [lua-resty-http](https://luarocks.org/modules/pintsized/lua-resty-http) | Provides a nonblocking cosocket HTTP/HTTPS client for OpenResty. |
+| [lua-resty-ipmatcher](https://luarocks.org/modules/membphis/lua-resty-ipmatcher) | Performs high-performance IPv4/IPv6 address and CIDR prefix matching. |
+| [lua-resty-jit-uuid](https://luarocks.org/modules/thibaultcha/lua-resty-jit-uuid) | Generates and validates UUIDs without external dependencies in LuaJIT and OpenResty. |
+| [lua-resty-jwt](https://luarocks.org/modules/cdbattags/lua-resty-jwt) | Signs, verifies, and decodes JSON Web Tokens (JWT) in OpenResty. |
+| [lua-resty-kafka](https://luarocks.org/modules/doujiang24/lua-resty-kafka) | Provides a nonblocking cosocket Apache Kafka client driver for OpenResty. |
+| [lua-resty-ldap](https://luarocks.org/modules/membphis/lua-resty-ldap) | Provides a nonblocking cosocket LDAP client library for OpenResty. |
+| [lua-resty-ljsonschema](https://luarocks.org/modules/tieske/lua-resty-ljsonschema) | Validates Lua tables against JSON Schema definitions. |
+| [lua-resty-m3u8](https://luarocks.org/modules/hanada/lua-resty-m3u8) | Parses and serializes HLS M3U8 playlists for OpenResty. |
+| [lua-resty-maxminddb](https://github.com/anjia0532/lua-resty-maxminddb) | Queries MaxMind GeoIP2/GeoLite2 MMDB databases via LuaJIT FFI. |
+| [lua-resty-mlcache](https://git.hanada.info/hanada/lua-resty-mlcache) | Provides multi-level caching across worker LRU (L1), shared memory (L2), and L3 callbacks. |
+| [lua-resty-multipart-parser](https://luarocks.org/modules/hanada/lua-resty-multipart-parser) | Parses `multipart/form-data` HTTP request payloads in OpenResty. |
+| [lua-resty-openidc](https://luarocks.org/modules/hanszandbelt/lua-resty-openidc) | Implements OpenID Connect Relying Party (RP) and OAuth 2.0 Resource Server (RS) flows. |
+| [lua-resty-openssl](https://luarocks.org/modules/fffonion/lua-resty-openssl) | Provides LuaJIT FFI bindings to OpenSSL for TLS, X.509, and cryptographic operations. |
+| [lua-resty-redis-cluster](https://luarocks.org/modules/membphis/lua-resty-redis-cluster) | Provides a nonblocking Redis Cluster client for OpenResty. |
+| [lua-resty-saml](https://github.com/api7/lua-resty-saml) | Implements SAML 2.0 Service Provider (SP) authentication for OpenResty. |
+| [lua-resty-session](https://luarocks.org/modules/bungle/lua-resty-session) | Manages encrypted, signed client sessions with pluggable storage backends for OpenResty. |
+| [lua-resty-template](https://luarocks.org/modules/bungle/lua-resty-template) | Renders HTML and text templates in Lua and OpenResty. |
+| [lua-resty-timer](https://luarocks.org/modules/kong/lua-resty-timer) | Extends OpenResty timers with cancellation, recurring execution, and GC safety. |
+| [lua-resty-timer-ng](https://luarocks.org/modules/kong/lua-resty-timer-ng) | Provides a scalable timer manager that multiplexes tasks over shared OpenResty timers. |
+| [lua-resty-worker-events](https://luarocks.org/modules/kong/lua-resty-worker-events) | Broadcasts inter-worker events across nginx workers using shared memory. |
+| [lua_pack](https://luarocks.org/modules/kong/lua_pack) | Packs and unpacks binary data structures in Lua. |
+| [luafilesystem](https://luarocks.org/modules/hisham/luafilesystem) | Exposes portable filesystem inspection and directory operations for Lua. |
+| [luaxxhash](https://luarocks.org/modules/szensk/luaxxhash) | Computes fast non-cryptographic xxHash digests via LuaJIT FFI. |
+| [lyaml](https://luarocks.org/modules/gvvaughan/lyaml) | Provides `libYAML` bindings for parsing and emitting YAML in Lua. |
+| [net-url](https://luarocks.org/modules/golgote/net-url) | Parses, builds, and normalizes URLs and query strings in Lua. |
+| [penlight](https://luarocks.org/modules/tieske/penlight) | Supplies general-purpose Lua utility libraries for strings, tables, paths, and functional helpers. |
+| [xml2lua](https://luarocks.org/modules/manoelcampos/xml2lua) | Parses and serializes XML documents in pure Lua. |
+
+[Back to TOC](#table-of-contents)
+
+## Other Libraries and Components
+
+The following native libraries, tools, and rule/data sets are additionally built or bundled into this image.
+
+| Project | Function |
+| --- | --- |
+| [Brotli](https://github.com/google/brotli) | Provides Brotli compression and decompression for HTTP responses and TLS certificate compression. |
+| [coreruleset](https://github.com/coreruleset/coreruleset) | Supplies the OWASP ModSecurity Core Rule Set (CRS) for web application firewall protection. |
+| [libmaxminddb](https://github.com/maxmind/libmaxminddb) | Reads MaxMind MMDB geolocation databases for `ngx_geoip2_module` and `lua-resty-maxminddb`. |
+| [libvips](https://github.com/libvips/libvips) | Provides fast, low-memory image processing for `ngx_http_weserv_module`. |
+| [LuaRocks](https://luarocks.org/) | Installs and manages Lua modules (rocks) bundled in or added to the image. |
+| [ModSecurity](https://github.com/owasp-modsecurity/ModSecurity) | Provides the ModSecurity v3 WAF engine used by `ngx_http_modsecurity_module`. |
+| [OpenSSL](https://github.com/openssl/openssl) | Provides TLS/SSL, QUIC, and cryptographic primitives with OpenResty patches and Brotli/Zstd support. |
+| [PCRE2](https://github.com/PCRE2Project/pcre2) | Provides Perl-compatible regular expression matching for nginx and OpenResty modules. |
+| [sregex](https://github.com/openresty/sregex) | Provides streaming non-backtracking regular expression matching for `ngx_http_replace_filter_module`. |
+| [uap-core](https://github.com/ua-parser/uap-core) | Supplies the shared User-Agent regular expression database (`regexes.yaml`) for `uap-cpp`. |
+| [uap-cpp](https://github.com/ua-parser/uap-cpp) | Parses User-Agent strings in C++ for `ngx_http_ua_parser_module`. |
+| [zlib](https://github.com/madler/zlib) | Provides gzip and deflate compression for nginx, OpenSSL, and Lua libraries. |
+| [Zstd](https://github.com/facebook/zstd) | Provides Zstandard compression and decompression for HTTP responses and TLS certificate compression. |
 
 [Back to TOC](#table-of-contents)
 
@@ -348,13 +389,15 @@ http {
 }
 ```
 
-### nameserver
+### Named DNS server groups
+
+#### nameserver
 
 * **Syntax:** `nameserver name { ... }`
 
 * **Default:** —
 
-* **Context:** `http`, `stream`, `mail`
+* **Context:** *http, stream, mail*
 
 Defines a group of DNS servers. Group names are local to their HTTP, Stream or Mail block. A `resolver` directive may reference a group before its definition.
 
@@ -378,7 +421,9 @@ local file [level=number] [weight=number]
 
 The default port is 53. Server hostnames are resolved when the configuration is loaded. If every server in the group is excluded, selection temporarily considers all servers available.
 
-### resolver
+### Extended TTL and stale caching
+
+#### resolver
 
 Extends the [HTTP resolver](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver), [Stream resolver](https://nginx.org/en/docs/stream/ngx_stream_core_module.html#resolver) and [Mail resolver](https://nginx.org/en/docs/mail/ngx_mail_core_module.html#resolver) directives.
 
@@ -398,7 +443,9 @@ The following optional parameters are added:
 
 Stale answers remain available until their original validity plus `stale_valid`; access and failed refreshes do not extend that deadline. A successful refresh replaces the cached answer, and a negative result invalidates the previous positive answer. All levels of a resolver share the same cache.
 
-### resolver_next_nameserver
+### Failover and retry controls
+
+#### resolver_next_nameserver
 
 * **Syntax:** `resolver_next_nameserver condition ...;`
 
@@ -406,37 +453,41 @@ Stale answers remain available until their original validity plus `stale_valid`;
 
 * **Default:** `resolver_next_nameserver error timeout;`
 
-* **Context:** HTTP `http`, `server`, `location`, `upstream`; Stream `stream`, `server`, `upstream`; Mail `mail`, `server`
+* **Context:** *http, stream, mail, server, location, upstream*
 
 Specifies when another DNS server may be tried. Conditions are `error`, `timeout`, `invalid_response`, `nodata`, `rcode_formerr`, `rcode_servfail`, `rcode_nxdomain`, `rcode_notimp` and `rcode_refused`. RCODEs greater than 5 use `invalid_response`.
 
 `off` disables retries while allowing the current attempt to complete. It takes precedence over any other conditions set at the same configuration level. Truncation fallback to TCP uses the same attempt. Exhausting a round does not start another round until the resend timer expires.
 
-### resolver_next_nameserver_timeout
+#### resolver_next_nameserver_timeout
 
 * **Syntax:** `resolver_next_nameserver_timeout time;`
 
 * **Default:** `resolver_next_nameserver_timeout 0;`
 
-* **Context:** HTTP `http`, `server`, `location`, `upstream`; Stream `stream`, `server`, `upstream`; Mail `mail`, `server`
+* **Context:** *http, stream, mail, server, location, upstream*
 
 Limits the time during which another nameserver may be tried. `0` disables the limit. The window starts with the first attempt and is not restarted for another level, CNAME or SRV target. `resolver_timeout` retains its existing query timeout semantics.
 
-### resolver_next_nameserver_tries
+#### resolver_next_nameserver_tries
 
 * **Syntax:** `resolver_next_nameserver_tries number;`
 
 * **Default:** `resolver_next_nameserver_tries 0;`
 
-* **Context:** HTTP `http`, `server`, `location`, `upstream`; Stream `stream`, `server`, `upstream`; Mail `mail`, `server`
+* **Context:** *http, stream, mail, server, location, upstream*
 
 Limits attempts, including the first attempt, retransmissions and CNAME/SRV follow-up queries. `0` disables the limit. Waiters sharing a query retain independent limits.
 
 [Back to TOC](#table-of-contents)
 
-## lua-resty-core
+## Lua
 
-### ngx.resolve
+Adds Lua APIs and configuration directives across `lua-resty-core` and the Lua nginx modules.
+
+### Extended Lua APIs
+
+#### ngx.resolve
 
 ```lua
 local addrs, err = ngx.resolve("backend.example", "ipv4")
@@ -452,9 +503,7 @@ The `ptr` mode accepts an IPv4 or IPv6 address and returns its PTR hostname, or 
 
 The API follows the [ngx.resolve proposal](https://github.com/openresty/lua-nginx-module/pull/1478). It uses the resolver and timeout of the current HTTP location or Stream server. Available in HTTP server rewrite, rewrite, preaccess, access, precontent, and content, in Stream access, preread, and content, and in timers in both subsystems. Resolve upstream names before entering the balancer phase.
 
-[Back to TOC](#table-of-contents)
-
-### ngx.http
+#### ngx.http
 
 Sends an HTTP or HTTPS request through a named [client server](#client). Available in HTTP server rewrite, rewrite, preaccess, access, precontent and content, in Stream access, preread and content, and in timers in both subsystems.
 
@@ -477,60 +526,7 @@ The URL must be absolute. Options include `server` (default `@client`), `method`
 
 Both calls accept a request body string or a function that receives a suggested chunk size and returns a nonempty string, `nil` at EOF, or `nil, err`. For streaming responses, `res.body_reader([size])` reads up to the requested number of bytes (default 16 KiB) and uses the same EOF and error conventions. Call `res:close()` when stopping early. Transport errors return `nil, err`. HTTP error responses retain their status and body.
 
-[Back to TOC](#table-of-contents)
-
-## ngx_http_client_module
-
-### client
-
-* **Syntax:** *client;*
-
-* **Default:** —
-
-* **Context:** *server*
-
-Declares an HTTP server for internally generated requests. It takes one literal `server_name` beginning with `@` and does not accept a `listen` directive. If `@client` is not configured, nginx creates the following default server in the HTTP configuration.
-
-```nginx
-server {
-    client;
-    server_name @client;
-    access_log off;
-
-    location / {
-        proxy_pass $scheme://$host$is_request_port$request_port;
-        proxy_set_header Host $http_host;
-        proxy_buffering off;
-        proxy_request_buffering off;
-        proxy_ssl_server_name on;
-        proxy_ssl_name $http_host;
-    }
-}
-```
-
-The internal request implementation is adapted from [Angie’s HTTP client module](https://github.com/webserver-llc/angie/commit/d17c5df825f2afdd7f5134b668d35a0b0d546544).
-
-The proxy destination uses the URL scheme and host. `$is_request_port$request_port` includes the colon and port only when the URL specifies a port. The caller supplies the HTTP `Host` header. Configure a `resolver` for destinations that require DNS.
-
-[Back to TOC](#table-of-contents)
-
-## ngx_http_lua_module
-
-### balancer_ssl_session_cache
-
-* **Syntax:** `balancer_ssl_session_cache number;`
-
-* **Default:** `balancer_ssl_session_cache 256;`
-
-* **Context:** *upstream*
-
-Sets the maximum number of upstream TLS sessions each worker caches for peers selected by `ngx.balancer.set_current_peer()`. Entries are allocated on demand and the least recently used entry is evicted when the cache is full. A value of zero disables the cache. Upstream TLS session reuse must be enabled. Sessions can be reused across locations or Stream servers in the same upstream group when the TLS context, peer and local addresses, SNI, upstream TLS name and offered ALPN match. Connections using client certificates or Lua upstream certificate or verification callbacks perform a full handshake.
-
-### tcpsock:getbytes
-
-`local sent, received = sock:getbytes()` returns the bytes written to and read from an upstream TCP cosocket in HTTP or Stream. Counts start at zero on each `connect()`, including reuse from the keepalive pool. They include partial transfers and buffered reads, and remain available after `close()` or `setkeepalive()` until the same socket object reconnects. For TLS connections the counts are plaintext protocol bytes. Counts above `2^53` are returned as LuaJIT `int64_t` values to preserve precision.
-
-### ngx.fs
+#### ngx.fs
 
 Available in HTTP and Stream Lua contexts that can yield, including timers. The optional pool name defaults to `default_lua_io`. Define it with [thread_pool](https://nginx.org/en/docs/ngx_core_module.html#thread_pool).
 
@@ -548,11 +544,29 @@ The API is adapted from the [lua-nginx-module asynchronous file I/O proposal](ht
 
 Offsets default to zero. Read sizes and offsets must be integers. Reads return Lua strings up to the LuaJIT string-size limit. I/O failures return `nil, err`. Append and write return the byte count from a single write without fsync. `file:close()` runs synchronously and invalidates the handle even if the close reports an error.
 
-### preaccess_by_lua_block
+#### tcpsock:getbytes
+
+`local sent, received = sock:getbytes()` returns the bytes written to and read from an upstream TCP cosocket in HTTP or Stream. Counts start at zero on each `connect()`, including reuse from the keepalive pool. They include partial transfers and buffered reads, and remain available after `close()` or `setkeepalive()` until the same socket object reconnects. For TLS connections the counts are plaintext protocol bytes. Counts above `2^53` are returned as LuaJIT `int64_t` values to preserve precision.
+
+### Balancer upstream TLS session cache
+
+#### balancer_ssl_session_cache
+
+* **Syntax:** `balancer_ssl_session_cache number;`
+
+* **Default:** `balancer_ssl_session_cache 256;`
+
+* **Context:** *upstream*
+
+Sets the maximum number of upstream TLS sessions each worker caches for peers selected by `ngx.balancer.set_current_peer()`. Entries are allocated on demand and the least recently used entry is evicted when the cache is full. A value of zero disables the cache. Upstream TLS session reuse must be enabled. Sessions can be reused across locations or Stream servers in the same upstream group when the TLS context, peer and local addresses, SNI, upstream TLS name and offered ALPN match. Connections using client certificates or Lua upstream certificate or verification callbacks perform a full handshake.
+
+### Preaccess phase Lua handlers
+
+#### preaccess_by_lua_block
 
 * **Syntax:** `preaccess_by_lua_block { lua-script }`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location, location if*
 
@@ -584,11 +598,11 @@ location /protected {
 }
 ```
 
-### preaccess_by_lua_file
+#### preaccess_by_lua_file
 
-* **Syntax:** *preaccess_by_lua_file path;*
+* **Syntax:** `preaccess_by_lua_file path;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location, location if*
 
@@ -609,11 +623,11 @@ location /protected {
 }
 ```
 
-### preaccess_by_lua_no_postpone
+#### preaccess_by_lua_no_postpone
 
-* **Syntax:** *preaccess_by_lua_no_postpone on | off;*
+* **Syntax:** `preaccess_by_lua_no_postpone on | off;`
 
-* **Default:** *preaccess_by_lua_no_postpone off;*
+* **Default:** `preaccess_by_lua_no_postpone off;`
 
 * **Context:** *http*
 
@@ -623,46 +637,90 @@ the other preaccess handlers. When set to `on`, the Lua handler runs at its
 natural registered position among handlers such as `limit_req` and
 `limit_conn`; normal completion continues through the remaining handlers.
 
+### Stream access phase Lua handlers
+
+#### access_by_lua_block
+
+* **Syntax:** `access_by_lua_block { lua-script }`
+
+* **Default:** —
+
+* **Context:** *stream, server*
+
+* **Phase:** *access*
+
+Runs Lua during the access phase of a TCP or UDP session, after `allow` and `deny` by default. The handler can yield, send data with `ngx.print` or `ngx.say`, or end the session with `ngx.exit`. See the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_block).
+
+#### access_by_lua_file
+
+* **Syntax:** `access_by_lua_file path;`
+
+* **Default:** —
+
+* **Context:** *stream, server*
+
+* **Phase:** *access*
+
+Loads the Stream access handler from a file. Paths, variables and code caching follow the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_file).
+
+#### access_by_lua_no_postpone
+
+* **Syntax:** `access_by_lua_no_postpone on | off;`
+
+* **Default:** `access_by_lua_no_postpone off;`
+
+* **Context:** *stream*
+
+Controls whether the Lua handler runs at the end of the Stream access phase. See the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_no_postpone).
+
 [Back to TOC](#table-of-contents)
 
-## ngx_http_core_module
+## Core
 
-### auto_redirect
+### Trailing-slash location redirects
 
-* **Syntax:** *auto_redirect on | off | default;*
+#### auto_redirect
 
-* **Default:** *auto_redirect default;*
+* **Syntax:** `auto_redirect on | off | default;`
+
+* **Default:** `auto_redirect default;`
 
 * **Context:** *http, server, location*
 
 Controls the automatic permanent redirect for a prefix location whose name ends with `/` when the request URI matches the location name without the trailing slash. `on` enables the redirect, `off` disables it, and `default` preserves the behavior selected by directives such as `proxy_pass`.
 This directive is ported from [Angie](https://github.com/webserver-llc/angie/commit/bdaded513096c1df359f8ab540f57139a858cdbe).
 
-### Support for https_allow_http in listen directive
+### Accepting HTTP and HTTPS on the same port
 
-* **Syntax:** *listen address[:port] [ssl] **[https_allow_http]** ...;*
+#### listen
 
-* **Default:** *listen *:80 | *:8000;*
+* **Syntax:** `listen address[:port] [ssl] [https_allow_http] ...;`
+
+* **Default:** `listen *:80 | *:8000;`
 
 * **Context:** *server*
 
 Refer to [listen](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) for the original directive behavior. Adds the `https_allow_http` parameter, which allows a listener configured with `ssl` to accept both HTTP and HTTPS. The extension is from [Tengine](https://github.com/alibaba/tengine).
 
-### Enhancement of unique request id
+### Request ID generation and inheritance
 
 Based on the original nginx built-in variable $request_id, it supports inheriting unique IDs from request headers or any variables. In addition to random hex id, unique ID generation also supports trace id based on request characteristics.
 
-* **Syntax:** *request_id_algorithm hexid | traceid;*
+#### request_id_algorithm
 
-* **Default:** *request_id_algorithm hexid;*
+* **Syntax:** `request_id_algorithm hexid | traceid;`
+
+* **Default:** `request_id_algorithm hexid;`
 
 * **Context:** *http, server, location*
 
 Specify the format of the request ID.
 
-* **Syntax:** *request_id_header header_name;*
+#### request_id_header
 
-* **Default:** *-*
+* **Syntax:** `request_id_header header_name;`
+
+* **Default:** —
 
 * **Context:** *http, server, location*
 
@@ -672,17 +730,21 @@ Specifies the request header from which to inherit the request ID. The first mat
 
 Configure the representation and diagnostic fields of nginx's built-in error responses.
 
-* **Syntax:** *error_page_format default | json | xml;*
+#### error_page_format
 
-* **Default:** *error_page_format default;*
+* **Syntax:** `error_page_format default | json | xml;`
+
+* **Default:** `error_page_format default;`
 
 * **Context:** *http, server, location*
 
 Select the output format for built-in error pages. `default` uses the HTML response, while `json` and `xml` use structured responses with the `application/json` and `application/xml` content types. Structured responses always contain the status code, error reason, and error message.
 
-* **Syntax:** *error_page_field name $variable;*
+#### error_page_field
 
-* **Default:** *-*
+* **Syntax:** `error_page_field name $variable;`
+
+* **Default:** —
 
 * **Context:** *http, server, location*
 
@@ -702,21 +764,25 @@ error_page_field server $hostname;
 error_page_field id $request_id;
 ```
 
-### Support for ignoring invalid Range header
+### Ignoring invalid Range headers
 
-* **Syntax:** *ignore_invalid_range on | off;*
+#### ignore_invalid_range
 
-* **Default:** *ignore_invalid_range off;*
+* **Syntax:** `ignore_invalid_range on | off;`
+
+* **Default:** `ignore_invalid_range off;`
 
 * **Context:** *http, server, location*
 
 Specify whether to ignore an invalid range header. If enabled, invalid range headers are ignored, and the full content will be responded to the client. Otherwise, the client will receive a 416 status. The invalid range headers are not cleared, just ignored.
 
-### Conditional error_page
+### Conditional error pages
 
-* **Syntax:** *error_page code ... [=[response]] uri;*
+#### error_page
 
-* **Default:** *-*
+* **Syntax:** `error_page code ... [=[response]] uri;`
+
+* **Default:** —
 
 * **Context:** *http, server, location, when*
 
@@ -734,37 +800,43 @@ when use_json_error {
 
 The previous configuration level is used when the current level has no entries or all of its `when` conditions are false. Any unconditional entry or matching condition selects the current level as a whole. If that level has no active mapping for the response status, no parent mapping is used. `no_error_pages` stops inheritance.
 
-### More directives for not modified checking
+### Conditional request and not-modified checking
 
-* **Syntax:** *ignore_if_unmodified_since on | off;*
+#### ignore_if_unmodified_since
 
-* **Default:** *ignore_if_unmodified_since off;*
+* **Syntax:** `ignore_if_unmodified_since on | off;`
+
+* **Default:** `ignore_if_unmodified_since off;`
 
 * **Context:** *http, server, location*
 
 Specify whether to ignore the `If-Unmodified-Since` request header. If enabled, the `If-Unmodified-Since` request header will be ignored. Otherwise, the `If-Unmodified-Since` request header will be checked.
 
-* **Syntax:** *ignore_if_match on | off;*
+#### ignore_if_match
 
-* **Default:** *ignore_if_match off;*
+* **Syntax:** `ignore_if_match on | off;`
+
+* **Default:** `ignore_if_match off;`
 
 * **Context:** *http, server, location*
 
 Specify whether to ignore the `If-Match` request header. If enabled, the `If-Match` request header will be ignored. Otherwise, the `If-Match` request header will be checked.
 
-* **Syntax:** *not_modified_check on | any | strict | prefer_if_none_match;*
+#### not_modified_check
 
-* **Default:** *not_modified_check strict;*
+* **Syntax:** `not_modified_check off | any | strict | prefer_if_none_match;`
+
+* **Default:** `not_modified_check strict;`
 
 * **Context:** *http, server, location*
 
 Specifies how to check if the response is unmodified (304 Not Modified):
 
-* `off`: Do not check if the response is unmodified. the response is always considered modified.
+* `off`: Do not check if the response is unmodified. The response is always considered modified.
 * `any`: Check if the response is unmodified **if either** `If-Modified-Since` **or** `If-None-Match` request headers are present. If **any of the headers' checks pass**, a 304 response is returned.
 * `strict`:
-  - If **only one header** (`If-Modified-Since` **or** `If-None-Match`) is present, check that header. If its condition is met, return 304 (Not Modified).  
-  - If **both headers** are present, **both must pass their checks** to return 304 (Not Modified).  
+  - If **only one header** (`If-Modified-Since` **or** `If-None-Match`) is present, check that header. If its condition is met, return 304 (Not Modified).
+  - If **both headers** are present, **both must pass their checks** to return 304 (Not Modified).
   - If neither header is present, the response is considered modified.
 * `prefer_if_none_match`:
   - If **only one header** (`If-Modified-Since` **or** `If-None-Match`) is present, check that header. If its condition is met, return 304 (Not Modified).
@@ -773,13 +845,52 @@ Specifies how to check if the response is unmodified (304 Not Modified):
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_ssl_module
+## Internal HTTP Client
 
-### ssl_certificate_load
+### Internal client servers
 
-* **Syntax:** *ssl_certificate_load default | runtime;*
+#### client
 
-* **Default:** *ssl_certificate_load default;*
+* **Syntax:** `client;`
+
+* **Default:** —
+
+* **Context:** *server*
+
+Declares an HTTP server for internally generated requests. It takes one literal `server_name` beginning with `@` and does not accept a `listen` directive. If `@client` is not configured, nginx creates the following default server in the HTTP configuration.
+
+```nginx
+server {
+    client;
+    server_name @client;
+    access_log off;
+
+    location / {
+        proxy_pass $scheme://$host$is_request_port$request_port;
+        proxy_set_header Host $http_host;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $http_host;
+    }
+}
+```
+
+The internal request implementation is adapted from [Angie’s HTTP client module](https://github.com/webserver-llc/angie/commit/d17c5df825f2afdd7f5134b668d35a0b0d546544).
+
+The proxy destination uses the URL scheme and host. `$is_request_port$request_port` includes the colon and port only when the URL specifies a port. The caller supplies the HTTP `Host` header. Configure a `resolver` for destinations that require DNS.
+
+[Back to TOC](#table-of-contents)
+
+## SSL
+
+### On-demand certificate loading
+
+#### ssl_certificate_load
+
+* **Syntax:** `ssl_certificate_load default | runtime;`
+
+* **Default:** `ssl_certificate_load default;`
 
 * **Context:** *http, server*
 
@@ -792,33 +903,37 @@ specified by paths containing variables.
 If either path contains variables, certificates and private keys are always
 loaded on demand at runtime, regardless of the selected mode.
 `ssl_certificate_cache` also applies to files loaded in `runtime` mode.
-The setting is inherited unless overridden.
+The setting is inherited unless overridden. Also available in Stream (`stream`, `server`).
 
-### ssl_certificate_compression
+### TLS certificate compression
+
+#### ssl_certificate_compression
 
 Extends the nginx [ssl_certificate_compression](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_certificate_compression) directive to support runtime certificates and OCSP stapling with OpenSSL 3.2 or later.
 
-When a compressed version of the current certificate chain and staple is unavailable, the server sends the ordinary TLS 1.3 Certificate message. Worker processes use the `default` thread pool to compress new entries in builds with thread support.
+When a compressed version of the current certificate chain and staple is unavailable, the server sends the ordinary TLS 1.3 Certificate message. Worker processes use the `default` thread pool to compress new entries in builds with thread support. Also available in Stream.
 
-### ssl_ocsp_http_client
+### OCSP verification and stapling HTTP clients
 
-* **Syntax:** *ssl_ocsp_http_client @name;*
+#### ssl_ocsp_http_client
 
-* **Default:** *ssl_ocsp_http_client @client;*
+* **Syntax:** `ssl_ocsp_http_client @name;`
 
-* **Context:** *http, server*
-
-Selects the HTTP client server used to check the OCSP status of client certificates. The named server must declare [client](#client).
-
-### ssl_stapling_http_client
-
-* **Syntax:** *ssl_stapling_http_client @name;*
-
-* **Default:** *ssl_stapling_http_client @client;*
+* **Default:** `ssl_ocsp_http_client @client;`
 
 * **Context:** *http, server*
 
-Selects the HTTP client server used to fetch OCSP responses for stapling. Both directives accept the same named server. The OCSP client sends an HTTP GET to the responder.
+Selects the HTTP client server used to check the OCSP status of client certificates. The named server must declare [client](#client). Also available in Stream (`stream`, `server`).
+
+#### ssl_stapling_http_client
+
+* **Syntax:** `ssl_stapling_http_client @name;`
+
+* **Default:** `ssl_stapling_http_client @client;`
+
+* **Context:** *http, server*
+
+Selects the HTTP client server used to fetch OCSP responses for stapling. Both directives accept the same named server. The OCSP client sends an HTTP GET to the responder. Also available in Stream (`stream`, `server`).
 
 ```nginx
 http {
@@ -838,29 +953,31 @@ http {
 }
 ```
 
-### Conditional ssl_reject_handshake
+### Handshake delay and conditional rejection
 
-* **Syntax:** *ssl_reject_handshake on | off;*
+#### ssl_reject_handshake
 
-* **Default:** *ssl_reject_handshake off;*
+* **Syntax:** `ssl_reject_handshake on | off;`
+
+* **Default:** `ssl_reject_handshake off;`
 
 * **Context:** *http, server, when*
 
 Refer to [ssl_reject_handshake](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_reject_handshake) for the original directive behavior.
 
-Define conditions with `ngx_expr_module` and place conditional settings in `when` blocks.
+Define conditions with `ngx_expr_module` and place conditional settings in `when` blocks. Also available in Stream (`stream`, `server`, `when`).
 
-### ssl_delay_handshake
+#### ssl_delay_handshake
 
-* **Syntax:** *ssl_delay_handshake time;*
+* **Syntax:** `ssl_delay_handshake time;`
 
-* **Default:** *ssl_delay_handshake 0;*
+* **Default:** `ssl_delay_handshake 0;`
 
 * **Context:** *http, server, when*
 
 Delays the TLS handshake by the specified time. The value can contain variables. The zero value disables the delay.
 
-The delay is applied before handshake rejection and counts toward the handshake timeout.
+The delay is applied before handshake rejection and counts toward the handshake timeout. Also available in Stream (`stream`, `server`, `when`).
 
 > The directive is supported when using OpenSSL 1.1.1 or later, BoringSSL, and AWS-LC.
 
@@ -876,7 +993,7 @@ http {
 }
 ```
 
-### Optimizing TLS over TCP to reduce latency
+### Dynamic TLS record sizing
 
 By initially sending small (1 TCP segment) sized records, we are able to avoid HoL blocking of the first byte. This means TTFB is sometime lower by a whole RTT.
 
@@ -890,17 +1007,21 @@ Eventually after the same number of records, start sending the largest records (
 
 In case the connection idles for a given amount of time (1s, `ssl_dynamic_record_timeout`), the process repeats itself (i.e. begin sending small records again).
 
-* **Syntax:** *ssl_dynamic_record on | off;*
+#### ssl_dynamic_record
 
-* **Default:** *ssl_dynamic_record off;*
+* **Syntax:** `ssl_dynamic_record on | off;`
+
+* **Default:** `ssl_dynamic_record off;`
 
 * **Context:** *http, server*
 
 Enables dynamic TLS record sizing.
 
-* **Syntax:** *ssl_dynamic_record_timeout time;*
+#### ssl_dynamic_record_timeout
 
-* **Default:** *ssl_dynamic_record_timeout 1s;*
+* **Syntax:** `ssl_dynamic_record_timeout time;`
+
+* **Default:** `ssl_dynamic_record_timeout 1s;`
 
 * **Context:** *http, server*
 
@@ -910,31 +1031,37 @@ A connection always starts with small records, but after a certain number of rec
 
 After a connection has idled for the specified timeout, the process starts again with small records. A value of `0` disables dynamic TLS record sizing.
 
-* **Syntax:** *ssl_dynamic_record_low_size size;*
+#### ssl_dynamic_record_low_size
 
-* **Default:** *ssl_dynamic_record_low_size 1369;*
+* **Syntax:** `ssl_dynamic_record_low_size size;`
+
+* **Default:** `ssl_dynamic_record_low_size 1369;`
 
 * **Context:** *http, server*
 
 Sets the initial record size, also used after an idle timeout. The default accounts for the maximum TLS and IPv6 overhead in one TCP segment: 1369 = 1500 - 40 (IP) - 20 (TCP) - 10 (Time) - 61 (TLS overhead). The size is limited to `ssl_buffer_size`.
 
-* **Syntax:** *ssl_dynamic_record_high_size size;*
+#### ssl_dynamic_record_high_size
 
-* **Default:** *ssl_dynamic_record_high_size 4229;*
+* **Syntax:** `ssl_dynamic_record_high_size size;`
+
+* **Default:** `ssl_dynamic_record_high_size 4229;`
 
 * **Context:** *http, server*
 
 Sets the intermediate record size. The default accounts for three TCP segments: 4229 = (1500 - 40 - 20 - 10) * 3 - 61. The size is limited to `ssl_buffer_size`.
 
-* **Syntax:** *ssl_dynamic_record_threshold number;*
+#### ssl_dynamic_record_threshold
 
-* **Default:** *ssl_dynamic_record_threshold 40;*
+* **Syntax:** `ssl_dynamic_record_threshold number;`
+
+* **Default:** `ssl_dynamic_record_threshold 40;`
 
 * **Context:** *http, server*
 
 Dynamic record sizing is based on [Vlad Krasnov’s patch for Cloudflare](https://github.com/cloudflare/sslconfig/tree/3e45b99/patches).
 
-### Variables about SSL handshake timestamps and time spent
+### SSL handshake timing variables
 
 New variables are introduced to get the start timestamp, end timestamp, and time taken for the SSL handshake.
 
@@ -942,116 +1069,13 @@ New variables are introduced to get the start timestamp, end timestamp, and time
 | ---                               | ---         |
 | **$ssl_handshake_start_msec**     | SSL handshake start timestamp in seconds with the milliseconds resolution.|
 | **$ssl_handshake_end_msec**       | SSL handshake finish timestamp in seconds with the milliseconds resolution.|
-| **$ssl_handshake_time**           | Keeps time spent on ssl handshaking in seconds with the milliseconds resolution.|
+| **$ssl_handshake_time**           | Keeps time spent on ssl handshaking in seconds with the milliseconds resolution. |
+
+Also available in Stream.
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_slice_filter_module
-
-### slice
-
-* **Syntax:** *slice on | off;*
-
-* **Default:** *slice off;*
-
-* **Context:** *http, server, location, when*
-
-Refer to [slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html#slice) for the original directive behavior. The original size argument is moved to `slice_size`. This directive accepts `on` or `off` and supports conditional configuration through `when`.
-
-When slicing is enabled, multipart byte-range requests are supported, including reordered and overlapping ranges. Design references: [Jayce’s analysis of multi-range requests with slice](https://jayce.github.io/public/posts/nginx/multi-ranges-with-slice/) and [DenizUgur’s prototype](https://github.com/DenizUgur/nginx/tree/770ec4f193bd7e8f90ea6c2ccb05ccf78355acfa).
-
-Background cache updates retain the range of the slice being refreshed. Based on a [patch by J Carter](https://mailman.nginx.org/pipermail/nginx-devel/2024-June/M4X5EZSRTQQ6HQ5BAOBFPM7DL5QWEAZ7.html).
-
-### slice_size
-
-* **Syntax:** *slice_size size;*
-
-* **Default:** *slice_size 0;*
-
-* **Context:** *http, server, location*
-
-Sets the size of each slice, using the size syntax of the original [slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html#slice) directive. A value of `0` disables slicing regardless of the selected `slice` value.
-
-### slice_bypass
-
-* **Syntax:** *slice_bypass $variable;*
-
-* **Default:** *-*
-
-* **Context:** *http, server, location*
-
-Disables slicing for the current request when the configured complex value, usually a variable, evaluates to a nonempty value other than `0`.
-
-### slice_verify_etag
-
-* **Syntax:** *slice_verify_etag on | off;*
-
-* **Default:** *slice_verify_etag on;*
-
-* **Context:** *http, server, location*
-
-Controls ETag consistency verification between slice responses. A mismatch terminates the request and records an error.
-
-### slice_verify_last_modified
-
-* **Syntax:** *slice_verify_last_modified on | off;*
-
-* **Default:** *slice_verify_last_modified off;*
-
-* **Context:** *http, server, location*
-
-Controls Last-Modified consistency verification between slice responses. A mismatch terminates the request and records an error.
-
-### $slice_error
-
-The `$slice_error` variable reports the first error recorded by the slice
-filter. The main request and its slice subrequests share this state, so the
-value remains available in the main request's access log after a subrequest
-fails. It returns `ERR_NONE` when no slice filter error was recorded and is
-not found when slice processing was not entered.
-
-| Value | Description |
-| --- | --- |
-| **ERR_NONE** | No slice filter error was recorded. |
-| **ERR_UNEXPECTED_STATUS** | A slice subrequest returned a status other than `206`. |
-| **ERR_ETAG_MISMATCH** | The ETag changed between slice responses. |
-| **ERR_LAST_MODIFIED_MISMATCH** | The Last-Modified value changed between slice responses. |
-| **ERR_INVALID_RANGE** | The slice response contained an invalid `Content-Range` header. |
-| **ERR_NO_COMPLETE_LENGTH** | The `Content-Range` header did not include a complete response length. |
-| **ERR_UNEXPECTED_RANGE** | The returned range did not match the requested slice. |
-| **ERR_MISSING_RESPONSE** | The slice body completed without an active slice response. |
-| **ERR_SUBREQUEST_FAILED** | Creating the next slice subrequest failed. |
-
-[Back to TOC](#table-of-contents)
-
-## ngx_http_sub_filter_module
-
-### Conditional sub_filter
-
-* **Syntax:** *sub_filter string replacement;*
-
-* **Default:** *-*
-
-* **Context:** *http, server, location, when*
-
-Refer to [sub_filter](https://nginx.org/en/docs/http/ngx_http_sub_module.html#sub_filter) for the original directive behavior. Define conditions with `ngx_expr_module` and place conditional replacement pairs in `when` blocks.
-
-```nginx
-expr replace_origin str_eq $upstream_type origin;
-
-when replace_origin {
-    sub_filter http://origin.example https://www.example.com;
-    sub_filter origin.example www.example.com;
-}
-
-sub_filter_once off;
-```
-
-The previous configuration level is used when the current level has no pairs or all of its `when` conditions are false. Otherwise, its unconditional pairs and pairs with matching conditions form the replacement set. A search string that is absent from the response or evaluates to an empty value does not cause a fallback to parent pairs; an empty replacement removes the matching text.
-
-[Back to TOC](#table-of-contents)
-
-## ngx_http_proxy_module and related modules
+## Proxy and its friends
 
 ### Keepalive for dynamic upstreams
 
@@ -1063,7 +1087,7 @@ Each worker can reuse idle HTTP/1.1 connections for dynamically resolved `proxy_
 
 * **Default:** `proxy_dynamic_keepalive 0;`
 
-* **Context:** `http`
+* **Context:** *http*
 
 Sets the maximum number of idle connections each worker keeps across all dynamic targets. A value of `0` disables both the connection cache and [TLS session resumption](#proxy_ssl_session_reuse) for these targets.
 
@@ -1073,7 +1097,7 @@ Sets the maximum number of idle connections each worker keeps across all dynamic
 
 * **Default:** `proxy_dynamic_keepalive_requests 1000;`
 
-* **Context:** `http`, `server`, `location`
+* **Context:** *http, server, location*
 
 Sets the maximum number of requests per upstream connection. With `0` or `1`, each request opens a new connection and closes it after use. With `2` or more, a connection can be reused until it reaches the limit for the current location. The setting is inherited unless overridden.
 
@@ -1083,7 +1107,7 @@ Sets the maximum number of requests per upstream connection. With `0` or `1`, ea
 
 * **Default:** `proxy_dynamic_keepalive_time 1h;`
 
-* **Context:** `http`
+* **Context:** *http*
 
 Limits how long an upstream connection can be reused, measured from when it was opened.
 
@@ -1093,17 +1117,19 @@ Limits how long an upstream connection can be reused, measured from when it was 
 
 * **Default:** `proxy_dynamic_keepalive_timeout 60s;`
 
-* **Context:** `http`
+* **Context:** *http*
 
 Sets how long an unused upstream connection can remain in the cache.
 
-### proxy_ssl_session_reuse
+### Upstream TLS session reuse and certificate loading
+
+#### proxy_ssl_session_reuse
 
 * **Syntax:** `proxy_ssl_session_reuse on | off;`
 
 * **Default:** `proxy_ssl_session_reuse on;`
 
-* **Context:** `http`, `server`, `location`
+* **Context:** *http, server, location*
 
 Controls whether a new connection to an HTTPS upstream can resume a TLS session. An already open connection needs no handshake and can still be reused when this directive is `off`.
 
@@ -1111,11 +1137,11 @@ For dynamically resolved HTTP/1.1 `proxy_pass` targets, each worker caches TLS s
 
 Sessions are shared only when the TLS context, peer and local addresses, SNI, upstream TLS name and offered ALPN match. Connections using an upstream client certificate or a Lua upstream certificate or verification callback perform a full handshake.
 
-### proxy_ssl_certificate_load
+#### proxy_ssl_certificate_load
 
-* **Syntax:** *proxy_ssl_certificate_load default | runtime;*
+* **Syntax:** `proxy_ssl_certificate_load default | runtime;`
 
-* **Default:** *proxy_ssl_certificate_load default;*
+* **Default:** `proxy_ssl_certificate_load default;`
 
 * **Context:** *http, server, location*
 
@@ -1130,17 +1156,17 @@ loaded on demand at runtime, regardless of the selected mode.
 `proxy_ssl_certificate_cache` also applies to files loaded in `runtime` mode.
 The setting is inherited unless overridden.
 
-> `grpc_ssl_certificate_load` and `uwsgi_ssl_certificate_load` are also available with the same behavior.
+> `grpc_ssl_certificate_load`, `uwsgi_ssl_certificate_load`, and Stream `proxy_ssl_certificate_load` (`stream`, `server`) are also available with the same behavior.
 
-### gRPC upstream request header variables
+### gRPC upstream extensions
 
 The `$grpc_http_<name>` variables expose the final request headers sent to a gRPC upstream after applying `grpc_set_header`, passed client headers, and gRPC request filters. Header names are converted to lowercase with dashes represented by underscores. Multiple values are joined with a comma and space. `$grpc_http_host` exposes the final `:authority` value.
 
-### gRPC upstream URI
+#### grpc_pass
 
-* **Syntax:** *grpc_pass grpc://address[uri] | grpcs://address[uri];*
+* **Syntax:** `grpc_pass grpc://address[uri] | grpcs://address[uri];`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *location, if in location*
 
@@ -1154,11 +1180,11 @@ location /api/ {
 
 A request for `/api/Method?debug=1` is sent upstream with `:path` set to `/package.Service/Method?debug=1`.
 
-### gRPC upstream method
+#### grpc_method
 
-* **Syntax:** *grpc_method string;*
+* **Syntax:** `grpc_method string;`
 
-* **Default:** *the client request method*
+* **Default:** `the client request method`
 
 * **Context:** *http, server, location, when*
 
@@ -1198,49 +1224,53 @@ same condition remains a configuration error, including across split blocks.
 An explicit `proxy_redirect default` participates at its declaration position;
 the implicit default is not an additional fallback after enabled rules miss.
 
-The supported directives are listed explicitly below.
+The supported directives are listed below.
 
-| HTTP proxy | Stream proxy | fastcgi | scgi | uwsgi | grpc | memcached | tunnel |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [proxy_buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) | — | [fastcgi_buffering](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_buffering) | [scgi_buffering](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_buffering) | [uwsgi_buffering](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_buffering) | — | — | — |
-| [proxy_cache_background_update](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_background_update) | — | [fastcgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_background_update) | [scgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_background_update) | [uwsgi_cache_background_update](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_background_update) | — | — | — |
-| [proxy_cache_hide_cookies](#proxy_cache_hide_cookies) | — | [fastcgi_cache_hide_cookies](#proxy_cache_hide_cookies) | [scgi_cache_hide_cookies](#proxy_cache_hide_cookies) | [uwsgi_cache_hide_cookies](#proxy_cache_hide_cookies) | — | — | — |
-| [proxy_cache_lock](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock) | — | [fastcgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock) | [scgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock) | [uwsgi_cache_lock](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock) | — | — | — |
-| [proxy_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_age) | — | [fastcgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_age) | [scgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_age) | [uwsgi_cache_lock_age](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_age) | — | — | — |
-| [proxy_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_timeout) | — | [fastcgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_timeout) | [scgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_timeout) | [uwsgi_cache_lock_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_timeout) | — | — | — |
-| [proxy_cache_max_length](#proxy_cache_max_length) | — | [fastcgi_cache_max_length](#proxy_cache_max_length) | [scgi_cache_max_length](#proxy_cache_max_length) | [uwsgi_cache_max_length](#proxy_cache_max_length) | — | — | — |
-| [proxy_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_max_range_offset) | — | [fastcgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_max_range_offset) | [scgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_max_range_offset) | [uwsgi_cache_max_range_offset](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_max_range_offset) | — | — | — |
-| [proxy_cache_methods](#proxy_cache_methods) | — | [fastcgi_cache_methods](#proxy_cache_methods) | [scgi_cache_methods](#proxy_cache_methods) | [uwsgi_cache_methods](#proxy_cache_methods) | — | — | — |
-| [proxy_cache_min_length](#proxy_cache_min_length) | — | [fastcgi_cache_min_length](#proxy_cache_min_length) | [scgi_cache_min_length](#proxy_cache_min_length) | [uwsgi_cache_min_length](#proxy_cache_min_length) | — | — | — |
-| [proxy_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_min_uses) | — | [fastcgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_min_uses) | [scgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_min_uses) | [uwsgi_cache_min_uses](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_min_uses) | — | — | — |
-| [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) | — | [fastcgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_use_stale) | [scgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_use_stale) | [uwsgi_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_use_stale) | — | — | — |
-| [proxy_cache_vary](#proxy_cache_vary) | — | [fastcgi_cache_vary](#proxy_cache_vary) | [scgi_cache_vary](#proxy_cache_vary) | [uwsgi_cache_vary](#proxy_cache_vary) | — | — | — |
-| [proxy_connect_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_connect_timeout) | [proxy_connect_timeout](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_connect_timeout) | [fastcgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_connect_timeout) | [scgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_connect_timeout) | [uwsgi_connect_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_connect_timeout) | [grpc_connect_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_connect_timeout) | [memcached_connect_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_connect_timeout) | [tunnel_connect_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_connect_timeout) |
-| — | [proxy_timeout](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_timeout) | — | — | — | — | — | — |
-| [proxy_cookie_domain](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_domain) | — | — | — | — | — | — | — |
-| [proxy_cookie_flags](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_flags) | — | — | — | — | — | — | — |
-| [proxy_cookie_max_age](#proxy_cookie_max_age) | — | — | — | — | — | — | — |
-| [proxy_cookie_path](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_path) | — | — | — | — | — | — | — |
-| [proxy_cookie_value](#proxy_cookie_value) | — | — | — | — | — | — | — |
-| [proxy_force_ranges](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_force_ranges) | — | [fastcgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_force_ranges) | [scgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_force_ranges) | [uwsgi_force_ranges](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_force_ranges) | — | — | — |
-| [proxy_hide_cookie](#proxy_hide_cookie) | — | [fastcgi_hide_cookie](#proxy_hide_cookie) | [scgi_hide_cookie](#proxy_hide_cookie) | [uwsgi_hide_cookie](#proxy_hide_cookie) | — | — | — |
-| [proxy_ignore_cache_control](#proxy_ignore_cache_control) | — | [fastcgi_ignore_cache_control](#proxy_ignore_cache_control) | [scgi_ignore_cache_control](#proxy_ignore_cache_control) | [uwsgi_ignore_cache_control](#proxy_ignore_cache_control) | — | — | — |
-| [proxy_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_client_abort) | — | [fastcgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_client_abort) | [scgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_client_abort) | [uwsgi_ignore_client_abort](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_client_abort) | — | — | — |
-| [proxy_ignore_headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_headers) | — | [fastcgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_headers) | [scgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_headers) | [uwsgi_ignore_headers](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_headers) | [grpc_ignore_headers](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ignore_headers) | — | — |
-| [proxy_limit_rate](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_limit_rate) | — | [fastcgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_limit_rate) | [scgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_limit_rate) | [uwsgi_limit_rate](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_limit_rate) | — | — | — |
-| [proxy_next_upstream](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) | [proxy_next_upstream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream) | [fastcgi_next_upstream](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream) | [scgi_next_upstream](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream) | [uwsgi_next_upstream](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream) | [grpc_next_upstream](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream) | [memcached_next_upstream](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream) | [tunnel_next_upstream](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream) |
-| [proxy_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream_timeout) | [proxy_next_upstream_timeout](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream_timeout) | [fastcgi_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream_timeout) | [scgi_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream_timeout) | [uwsgi_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream_timeout) | [grpc_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream_timeout) | [memcached_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream_timeout) | [tunnel_next_upstream_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream_timeout) |
-| [proxy_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream_tries) | [proxy_next_upstream_tries](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream_tries) | [fastcgi_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream_tries) | [scgi_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream_tries) | [uwsgi_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream_tries) | [grpc_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream_tries) | [memcached_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream_tries) | [tunnel_next_upstream_tries](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream_tries) |
-| [proxy_pass_request_body](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass_request_body) | — | [fastcgi_pass_request_body](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_pass_request_body) | [scgi_pass_request_body](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_pass_request_body) | [uwsgi_pass_request_body](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_pass_request_body) | — | — | — |
-| [proxy_pass_request_headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass_request_headers) | — | [fastcgi_pass_request_headers](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_pass_request_headers) | [scgi_pass_request_headers](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_pass_request_headers) | [uwsgi_pass_request_headers](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_pass_request_headers) | — | — | — |
-| [proxy_read_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) | — | [fastcgi_read_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_read_timeout) | [scgi_read_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_read_timeout) | [uwsgi_read_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_read_timeout) | [grpc_read_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_read_timeout) | [memcached_read_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_read_timeout) | [tunnel_read_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_read_timeout) |
-| [proxy_request_buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_request_buffering) | — | [fastcgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_request_buffering) | [scgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_request_buffering) | [uwsgi_request_buffering](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_request_buffering) | — | — | — |
-| [proxy_send_timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_send_timeout) | — | [fastcgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_send_timeout) | [scgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_send_timeout) | [uwsgi_send_timeout](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_send_timeout) | [grpc_send_timeout](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_send_timeout) | [memcached_send_timeout](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_send_timeout) | [tunnel_send_timeout](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_send_timeout) |
-| [proxy_http_version](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_http_version) | — | — | — | — | — | — | — |
-| [proxy_method](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_method) | — | — | — | — | [grpc_method](#grpc-upstream-method) | — | — |
-| [proxy_redirect](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_redirect) | — | — | — | — | — | — | — |
-| [proxy_ssl_name](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_name) | [proxy_ssl_name](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_name) | — | — | [uwsgi_ssl_name](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_name) | [grpc_ssl_name](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_name) | — | — |
-| [proxy_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_server_name) | [proxy_ssl_server_name](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_server_name) | — | — | [uwsgi_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_server_name) | [grpc_ssl_server_name](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_server_name) | — | — |
+| Directive | Supported Directives |
+| --- | --- |
+| `*_buffering` | [`proxy_buffering`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering), [`fastcgi_buffering`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_buffering), [`scgi_buffering`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_buffering), [`uwsgi_buffering`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_buffering) |
+| `*_cache_background_update` | [`proxy_cache_background_update`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_background_update), [`fastcgi_cache_background_update`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_background_update), [`scgi_cache_background_update`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_background_update), [`uwsgi_cache_background_update`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_background_update) |
+| `*_cache_hide_cookies` | [`proxy_cache_hide_cookies`](#proxy_cache_hide_cookies), [`fastcgi_cache_hide_cookies`](#proxy_cache_hide_cookies), [`scgi_cache_hide_cookies`](#proxy_cache_hide_cookies), [`uwsgi_cache_hide_cookies`](#proxy_cache_hide_cookies) |
+| `*_cache_lock` | [`proxy_cache_lock`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock), [`fastcgi_cache_lock`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock), [`scgi_cache_lock`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock), [`uwsgi_cache_lock`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock) |
+| `*_cache_lock_age` | [`proxy_cache_lock_age`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_age), [`fastcgi_cache_lock_age`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_age), [`scgi_cache_lock_age`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_age), [`uwsgi_cache_lock_age`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_age) |
+| `*_cache_lock_timeout` | [`proxy_cache_lock_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock_timeout), [`fastcgi_cache_lock_timeout`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_lock_timeout), [`scgi_cache_lock_timeout`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_lock_timeout), [`uwsgi_cache_lock_timeout`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_lock_timeout) |
+| `*_cache_max_length` | [`proxy_cache_max_length`](#proxy_cache_max_length), [`fastcgi_cache_max_length`](#proxy_cache_max_length), [`scgi_cache_max_length`](#proxy_cache_max_length), [`uwsgi_cache_max_length`](#proxy_cache_max_length) |
+| `*_cache_max_range_offset` | [`proxy_cache_max_range_offset`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_max_range_offset), [`fastcgi_cache_max_range_offset`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_max_range_offset), [`scgi_cache_max_range_offset`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_max_range_offset), [`uwsgi_cache_max_range_offset`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_max_range_offset) |
+| `*_cache_methods` | [`proxy_cache_methods`](#proxy_cache_methods), [`fastcgi_cache_methods`](#proxy_cache_methods), [`scgi_cache_methods`](#proxy_cache_methods), [`uwsgi_cache_methods`](#proxy_cache_methods) |
+| `*_cache_min_length` | [`proxy_cache_min_length`](#proxy_cache_min_length), [`fastcgi_cache_min_length`](#proxy_cache_min_length), [`scgi_cache_min_length`](#proxy_cache_min_length), [`uwsgi_cache_min_length`](#proxy_cache_min_length) |
+| `*_cache_min_uses` | [`proxy_cache_min_uses`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_min_uses), [`fastcgi_cache_min_uses`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_min_uses), [`scgi_cache_min_uses`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_min_uses), [`uwsgi_cache_min_uses`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_min_uses) |
+| `*_cache_use_stale` | [`proxy_cache_use_stale`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale), [`fastcgi_cache_use_stale`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_use_stale), [`scgi_cache_use_stale`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_use_stale), [`uwsgi_cache_use_stale`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_use_stale) |
+| `*_cache_vary` | [`proxy_cache_vary`](#proxy_cache_vary), [`fastcgi_cache_vary`](#proxy_cache_vary), [`scgi_cache_vary`](#proxy_cache_vary), [`uwsgi_cache_vary`](#proxy_cache_vary) |
+| `*_connect_timeout` | [`proxy_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_connect_timeout) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_connect_timeout)), [`fastcgi_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_connect_timeout), [`scgi_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_connect_timeout), [`uwsgi_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_connect_timeout), [`grpc_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_connect_timeout), [`memcached_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_connect_timeout), [`tunnel_connect_timeout`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_connect_timeout), [`redis_connect_timeout`](https://github.com/openresty/redis-nginx-module), [`redis2_connect_timeout`](https://github.com/openresty/redis2-nginx-module#redis2_connect_timeout), [`drizzle_connect_timeout`](https://github.com/openresty/drizzle-nginx-module#drizzle_connect_timeout), [`postgres_connect_timeout`](https://github.com/openresty/ngx_postgres#postgres_connect_timeout) |
+| `proxy_cookie_domain` | [`proxy_cookie_domain`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_domain) |
+| `proxy_cookie_flags` | [`proxy_cookie_flags`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_flags) |
+| `proxy_cookie_max_age` | [`proxy_cookie_max_age`](#proxy_cookie_max_age) |
+| `proxy_cookie_path` | [`proxy_cookie_path`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_path) |
+| `proxy_cookie_value` | [`proxy_cookie_value`](#proxy_cookie_value) |
+| `*_force_ranges` | [`proxy_force_ranges`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_force_ranges), [`fastcgi_force_ranges`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_force_ranges), [`scgi_force_ranges`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_force_ranges), [`uwsgi_force_ranges`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_force_ranges) |
+| `*_hide_cookie` | [`proxy_hide_cookie`](#proxy_hide_cookie), [`fastcgi_hide_cookie`](#proxy_hide_cookie), [`scgi_hide_cookie`](#proxy_hide_cookie), [`uwsgi_hide_cookie`](#proxy_hide_cookie) |
+| `proxy_http_version` | [`proxy_http_version`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_http_version) |
+| `*_ignore_cache_control` | [`proxy_ignore_cache_control`](#proxy_ignore_cache_control), [`fastcgi_ignore_cache_control`](#proxy_ignore_cache_control), [`scgi_ignore_cache_control`](#proxy_ignore_cache_control), [`uwsgi_ignore_cache_control`](#proxy_ignore_cache_control) |
+| `*_ignore_client_abort` | [`proxy_ignore_client_abort`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_client_abort), [`fastcgi_ignore_client_abort`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_client_abort), [`scgi_ignore_client_abort`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_client_abort), [`uwsgi_ignore_client_abort`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_client_abort) |
+| `*_ignore_headers` | [`proxy_ignore_headers`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ignore_headers), [`fastcgi_ignore_headers`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_ignore_headers), [`scgi_ignore_headers`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_ignore_headers), [`uwsgi_ignore_headers`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ignore_headers), [`grpc_ignore_headers`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ignore_headers) |
+| `*_limit_rate` | [`proxy_limit_rate`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_limit_rate), [`fastcgi_limit_rate`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_limit_rate), [`scgi_limit_rate`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_limit_rate), [`uwsgi_limit_rate`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_limit_rate) |
+| `*_method` | [`proxy_method`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_method), [`grpc_method`](#grpc_method) |
+| `*_next_upstream` | [`proxy_next_upstream`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream)), [`fastcgi_next_upstream`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream), [`scgi_next_upstream`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream), [`uwsgi_next_upstream`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream), [`grpc_next_upstream`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream), [`memcached_next_upstream`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream), [`tunnel_next_upstream`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream), [`redis_next_upstream`](https://github.com/openresty/redis-nginx-module), [`redis2_next_upstream`](https://github.com/openresty/redis2-nginx-module#redis2_next_upstream) |
+| `*_next_upstream_timeout` | [`proxy_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream_timeout) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream_timeout)), [`fastcgi_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream_timeout), [`scgi_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream_timeout), [`uwsgi_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream_timeout), [`grpc_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream_timeout), [`memcached_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream_timeout), [`tunnel_next_upstream_timeout`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream_timeout), [`redis_next_upstream_timeout`](https://github.com/openresty/redis-nginx-module) |
+| `*_next_upstream_tries` | [`proxy_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream_tries) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_next_upstream_tries)), [`fastcgi_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_next_upstream_tries), [`scgi_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_next_upstream_tries), [`uwsgi_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_next_upstream_tries), [`grpc_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_next_upstream_tries), [`memcached_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_next_upstream_tries), [`tunnel_next_upstream_tries`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_next_upstream_tries), [`redis_next_upstream_tries`](https://github.com/openresty/redis-nginx-module) |
+| `*_pass_request_body` | [`proxy_pass_request_body`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass_request_body), [`fastcgi_pass_request_body`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_pass_request_body), [`scgi_pass_request_body`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_pass_request_body), [`uwsgi_pass_request_body`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_pass_request_body) |
+| `*_pass_request_headers` | [`proxy_pass_request_headers`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass_request_headers), [`fastcgi_pass_request_headers`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_pass_request_headers), [`scgi_pass_request_headers`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_pass_request_headers), [`uwsgi_pass_request_headers`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_pass_request_headers) |
+| `*_read_timeout` | [`proxy_read_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout), [`fastcgi_read_timeout`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_read_timeout), [`scgi_read_timeout`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_read_timeout), [`uwsgi_read_timeout`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_read_timeout), [`grpc_read_timeout`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_read_timeout), [`memcached_read_timeout`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_read_timeout), [`tunnel_read_timeout`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_read_timeout), [`redis_read_timeout`](https://github.com/openresty/redis-nginx-module), [`redis2_read_timeout`](https://github.com/openresty/redis2-nginx-module#redis2_read_timeout) |
+| `proxy_redirect` | [`proxy_redirect`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_redirect) |
+| `*_request_buffering` | [`proxy_request_buffering`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_request_buffering), [`fastcgi_request_buffering`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_request_buffering), [`scgi_request_buffering`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_request_buffering), [`uwsgi_request_buffering`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_request_buffering) |
+| `postgres_result_timeout` | [`postgres_result_timeout`](https://github.com/openresty/ngx_postgres#postgres_result_timeout) |
+| `drizzle_send_query_timeout` | [`drizzle_send_query_timeout`](https://github.com/openresty/drizzle-nginx-module#drizzle_send_query_timeout) |
+| `*_send_timeout` | [`proxy_send_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_send_timeout), [`fastcgi_send_timeout`](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_send_timeout), [`scgi_send_timeout`](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_send_timeout), [`uwsgi_send_timeout`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_send_timeout), [`grpc_send_timeout`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_send_timeout), [`memcached_send_timeout`](https://nginx.org/en/docs/http/ngx_http_memcached_module.html#memcached_send_timeout), [`tunnel_send_timeout`](https://nginx.org/en/docs/http/ngx_http_tunnel_module.html#tunnel_send_timeout), [`redis_send_timeout`](https://github.com/openresty/redis-nginx-module), [`redis2_send_timeout`](https://github.com/openresty/redis2-nginx-module#redis2_send_timeout) |
+| `*_ssl_name` | [`proxy_ssl_name`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_name) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_name)), [`uwsgi_ssl_name`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_name), [`grpc_ssl_name`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_name) |
+| `*_ssl_server_name` | [`proxy_ssl_server_name`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_ssl_server_name) ([Stream](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_ssl_server_name)), [`uwsgi_ssl_server_name`](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_ssl_server_name), [`grpc_ssl_server_name`](https://nginx.org/en/docs/http/ngx_http_grpc_module.html#grpc_ssl_server_name) |
+| `proxy_timeout` | [`proxy_timeout`](https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html#proxy_timeout) (Stream) |
+
+> `drizzle_*` and `postgres_*` patches are applied to the OpenResty source tree, though `drizzle-nginx-module` and `ngx_postgres` are not enabled in the default image build.
 
 ### Support for inheritance in "proxy_set_header" and its friends
 
@@ -1248,9 +1278,11 @@ Refer to [proxy_set_header](https://nginx.org/en/docs/http/ngx_http_proxy_module
 
 The extension is based on [[PATCH] Added merge inheritance to proxy_set_header](https://mailman.nginx.org/pipermail/nginx-devel/2023-November/XUGFHDLSLRTFLWIBYPSE7LTXFJHNZE3E.html).
 
-* **Syntax:** *proxy_set_header_inherit on | off;*
+#### proxy_set_header_inherit
 
-* **Default:** *proxy_set_header_inherit off;*
+* **Syntax:** `proxy_set_header_inherit on | off;`
+
+* **Default:** `proxy_set_header_inherit off;`
 
 * **Context:** *http, server, location*
 
@@ -1258,9 +1290,11 @@ Allows the merge inheritance of proxy_set_header in receiving contexts.
 
 > grpc_set_header_inherit is also available.
 
-* **Syntax:** *fastcgi_param_inherit on | off;*
+#### fastcgi_param_inherit
 
-* **Default:** *fastcgi_param_inherit off;*
+* **Syntax:** `fastcgi_param_inherit on | off;`
+
+* **Default:** `fastcgi_param_inherit off;`
 
 * **Context:** *http, server, location*
 
@@ -1268,17 +1302,17 @@ Allows the merge inheritance of fastcgi_param in receiving contexts.
 
 > scgi_param_inherit and uwsgi_param_inherit are also available.
 
-### Enhancement of upstream cookie handler
+### Upstream cookie handling
 
 Refer to [proxy_cookie_domain](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_domain), [proxy_cookie_flags](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_flags), and [proxy_cookie_path](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cookie_path) for the original directive behavior. The directives below add cookie value and expiration rewriting.
 
 #### proxy_cookie_value
 
-* **Syntax:** *proxy_cookie_value off;*
+* **Syntax:** `proxy_cookie_value off;`
 
-* **Syntax:** *proxy_cookie_value cookie value replacement;*
+* **Syntax:** `proxy_cookie_value cookie value replacement;`
 
-* **Default:** *proxy_cookie_value off;*
+* **Default:** `proxy_cookie_value off;`
 
 * **Context:** *http, server, location, when*
 
@@ -1306,11 +1340,11 @@ the previous configuration level.
 
 #### proxy_cookie_max_age
 
-* **Syntax:** *proxy_cookie_max_age off;*
+* **Syntax:** `proxy_cookie_max_age off;`
 
-* **Syntax:** *proxy_cookie_max_age cookie time;*
+* **Syntax:** `proxy_cookie_max_age cookie time;`
 
-* **Default:** *proxy_cookie_max_age off;*
+* **Default:** `proxy_cookie_max_age off;`
 
 * **Context:** *http, server, location, when*
 
@@ -1331,9 +1365,9 @@ This bundle also adds controls for hiding upstream cookies by name and suppressi
 
 #### proxy_hide_cookie
 
-* **Syntax:** *proxy_hide_cookie cookie;*
+* **Syntax:** `proxy_hide_cookie cookie;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location, when*
 
@@ -1350,9 +1384,9 @@ See also the [proxy_hide_header](https://nginx.org/en/docs/http/ngx_http_proxy_m
 
 #### proxy_cache_hide_cookies
 
-* **Syntax:** *proxy_cache_hide_cookies on | off;*
+* **Syntax:** `proxy_cache_hide_cookies on | off;`
 
-* **Default:** *proxy_cache_hide_cookies off;*
+* **Default:** `proxy_cache_hide_cookies off;`
 
 * **Context:** *http, server, location, when*
 
@@ -1370,7 +1404,7 @@ These directives extend `proxy_cache_lock` to let waiting requests read a respon
 
 * **Default:** `proxy_cache_lock_early_read off;`
 
-* **Context:** `http`, `server`, `location`, `when`
+* **Context:** *http, server, location, when*
 
 Allows a request waiting for [proxy_cache_lock](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock) to read a response while its cache file is being written, including across workers. Requires proxy buffering and `use_temp_path=off` on a local file system. The lock timeout applies until the reader joins the fill.
 
@@ -1386,7 +1420,7 @@ Early reads with cache purge require support for in-flight invalidation. A URL o
 
 * **Default:** `proxy_cache_lock_expired off;`
 
-* **Context:** `http`, `server`, `location`, `when`
+* **Context:** *http, server, location, when*
 
 Extends [proxy_cache_lock](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock) to expired responses. Requests that cannot use the stale response wait for the first request to refresh it. A request that times out is passed upstream without writing its response to the cache.
 
@@ -1398,27 +1432,15 @@ Based on a [patch by Elliot Thomas](https://mailman.nginx.org/pipermail/nginx-de
 
 * **Default:** `proxy_cache_lock_poll_interval 500ms;`
 
-* **Context:** `http`, `server`, `location`, `when`
+* **Context:** *http, server, location, when*
 
 Sets the maximum interval between checks of a cache lock or an in-progress cache file. The interval must be greater than zero. When early readers share a timer, the shortest interval applies.
 
 Based on a [proposal by Nejc Lovrencic](https://mailman.nginx.org/pipermail/nginx-devel/2024-March/XZ77NIM4V27W44Z75PRHCR6OA56SYOFT.html).
 
-### proxy_cache_methods
-
-* **Syntax:** `proxy_cache_methods method ...;`
-
-* **Default:** `proxy_cache_methods GET HEAD;`
-
-* **Context:** `http`, `server`, `location`, `when`
-
-Specifies which request methods allow a response to be cached. Supported methods are `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `MKCOL`, `COPY`, `MOVE`, `OPTIONS`, `PROPFIND`, `PROPPATCH`, `LOCK`, `UNLOCK`, and `PATCH`. `GET` and `HEAD` methods are always added to the list, though it is recommended to specify them explicitly.
-
-A cache hit skips the upstream operation. Enable additional methods only where this is intended. If the response depends on the method or request body, the cache key must distinguish those requests.
-
-> fastcgi_cache_methods, scgi_cache_methods, and uwsgi_cache_methods use the same syntax, defaults, and contexts.
-
 ### Persistent cache zones
+
+#### proxy_cache_path
 
 Refer to [proxy_cache_path](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_path), [fastcgi_cache_path](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html#fastcgi_cache_path), [scgi_cache_path](https://nginx.org/en/docs/http/ngx_http_scgi_module.html#scgi_cache_path), and [uwsgi_cache_path](https://nginx.org/en/docs/http/ngx_http_uwsgi_module.html#uwsgi_cache_path) for the original directive behavior.
 
@@ -1438,7 +1460,7 @@ such as `nginx -s quit` saves it. `SIGKILL` does not save a snapshot. An incompa
 `fastcgi_cache_path`, `scgi_cache_path`, and `uwsgi_cache_path` support
 the same parameter. Shared-memory persistence is ported from [Angie’s shared-zone snapshots](https://github.com/webserver-llc/angie/commit/09bd7dc6dc0c10f68713a1f9153ca92e2c91b257) and [cache zone restore](https://github.com/webserver-llc/angie/commit/4cebcf43a911eb4531f7365c3c23babfd99dd371) by Vladimir Khomutov.
 
-### Enhancement of upstream cache control
+### Upstream cache control
 
 This bundle extends nginx’s upstream caching behavior as follows:
 
@@ -1450,9 +1472,9 @@ This bundle extends nginx’s upstream caching behavior as follows:
 
 #### proxy_ignore_cache_control
 
-* **Syntax:** *proxy_ignore_cache_control field ...;*
+* **Syntax:** `proxy_ignore_cache_control field ...;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location, when*
 
@@ -1462,9 +1484,9 @@ Ignores the specified directives in `CDN-Cache-Control` or `Cache-Control`: `no-
 
 #### proxy_ignore_headers
 
-* **Syntax:** *proxy_ignore_headers field ...;*
+* **Syntax:** `proxy_ignore_headers field ...;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location, when*
 
@@ -1476,9 +1498,9 @@ The directive also accepts `CDN-Cache-Control` and `Pragma`.
 
 #### proxy_cache_min_age
 
-* **Syntax:** *proxy_cache_min_age time;*
+* **Syntax:** `proxy_cache_min_age time;`
 
-* **Default:** *proxy_cache_min_age 0s;*
+* **Default:** `proxy_cache_min_age 0s;`
 
 * **Context:** *http, server, location*
 
@@ -1488,9 +1510,9 @@ Sets the minimum lifetime for a positive `max-age` or `s-maxage` in `CDN-Cache-C
 
 #### proxy_cache_stale_if_error
 
-* **Syntax:** *proxy_cache_stale_if_error time;*
+* **Syntax:** `proxy_cache_stale_if_error time;`
 
-* **Default:** *proxy_cache_stale_if_error 0s;*
+* **Default:** `proxy_cache_stale_if_error 0s;`
 
 * **Context:** *http, server, location*
 
@@ -1500,9 +1522,9 @@ Sets the default `stale-if-error` interval. During this interval a stale respons
 
 #### proxy_cache_stale_while_revalidate
 
-* **Syntax:** *proxy_cache_stale_while_revalidate time;*
+* **Syntax:** `proxy_cache_stale_while_revalidate time;`
 
-* **Default:** *proxy_cache_stale_while_revalidate 0s;*
+* **Default:** `proxy_cache_stale_while_revalidate 0s;`
 
 * **Context:** *http, server, location*
 
@@ -1510,9 +1532,23 @@ Sets the default `stale-while-revalidate` interval. During this interval a stale
 
 > fastcgi_cache_stale_while_revalidate, scgi_cache_stale_while_revalidate and uwsgi_cache_stale_while_revalidate directives are also available.
 
+#### proxy_cache_methods
+
+* **Syntax:** `proxy_cache_methods method ...;`
+
+* **Default:** `proxy_cache_methods GET HEAD;`
+
+* **Context:** *http, server, location, when*
+
+Specifies which request methods allow a response to be cached. Supported methods are `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `MKCOL`, `COPY`, `MOVE`, `OPTIONS`, `PROPFIND`, `PROPPATCH`, `LOCK`, `UNLOCK`, and `PATCH`. `GET` and `HEAD` methods are always added to the list, though it is recommended to specify them explicitly.
+
+A cache hit skips the upstream operation. Enable additional methods only where this is intended. If the response depends on the method or request body, the cache key must distinguish those requests.
+
+> fastcgi_cache_methods, scgi_cache_methods, and uwsgi_cache_methods use the same syntax, defaults, and contexts.
+
 #### proxy_cache_types
 
-* **Syntax:** *proxy_cache_types mime-type ...;*
+* **Syntax:** `proxy_cache_types mime-type ...;`
 
 * **Default:** `proxy_cache_types *;`
 
@@ -1524,9 +1560,9 @@ Enables upstream cache with the specified MIME types in addition to “text/html
 
 #### proxy_cache_valid
 
-* **Syntax:** *proxy_cache_valid [code ...] time;*
+* **Syntax:** `proxy_cache_valid [code ...] time;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *http, server, location*
 
@@ -1536,9 +1572,9 @@ The `time` parameter can contain variables.
 
 #### proxy_cache_vary
 
-* **Syntax:** *proxy_cache_vary on | off | string;*
+* **Syntax:** `proxy_cache_vary on | off | string;`
 
-* **Default:** *proxy_cache_vary on;*
+* **Default:** `proxy_cache_vary on;`
 
 * **Context:** *http, server, location, when*
 
@@ -1562,9 +1598,9 @@ Note that this directive only affects upstream cache, not the response headers s
 
 #### proxy_cache_min_length
 
-* **Syntax:** *proxy_cache_min_length size;*
+* **Syntax:** `proxy_cache_min_length size;`
 
-* **Default:** *proxy_cache_min_length 0;*
+* **Default:** `proxy_cache_min_length 0;`
 
 * **Context:** *http, server, location, when*
 
@@ -1574,19 +1610,19 @@ Specifies the minimum response length that can be cached. Only the size of Conte
 
 #### proxy_cache_max_length
 
-* **Syntax:** *proxy_cache_max_length size;*
+* **Syntax:** `proxy_cache_max_length size;`
 
-* **Default:** *proxy_cache_max_length 0;*
+* **Default:** `proxy_cache_max_length 0;`
 
 * **Context:** *http, server, location, when*
 
-Specifies the maximun response length that can be cached. Only the size of Content-Length header is checked. This directive will be ignored for chunked responses or responses with neither Content-Length header nor Transfer-Encoding header. The zero value disables maximum cache size limiting.
+Specifies the maximum response length that can be cached. Only the size of Content-Length header is checked. This directive will be ignored for chunked responses or responses with neither Content-Length header nor Transfer-Encoding header. The zero value disables maximum cache size limiting.
 
 > fastcgi_cache_max_length, scgi_cache_max_length, uwsgi_cache_max_length directives are also available.
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_upstream_module
+## Upstream
 
 ### Upstream errors
 
@@ -1632,15 +1668,136 @@ upstream state is created are retained and included in the same sequence.
 | **ERR_INVALID_RESPONSE** | The upstream server returned a malformed or incompatible protocol response. |
 | **ERR_INTERNAL_ERROR** | An internal error occurred while creating or processing the upstream request. |
 
+### Upstream variables
+
+Available in Stream.
+
+| Variable                | Description |
+| ---                     | ---         |
+| **$upstream_status**    | Keeps status of the upstream connection. For multiple connection attempts, values are separated by commas and colons like addresses in the $upstream_addr variable. If no status is available, a dash ("-") is shown. |
+
 [Back to TOC](#table-of-contents)
 
-## ngx_http_realip_module
+## Slice Filter
+
+### Conditional slicing and bypass
+
+#### slice
+
+* **Syntax:** `slice on | off;`
+
+* **Default:** `slice off;`
+
+* **Context:** *http, server, location, when*
+
+Refer to [slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html#slice) for the original directive behavior. The original size argument is moved to `slice_size`. This directive accepts `on` or `off` and supports conditional configuration through `when`.
+
+When slicing is enabled, multipart byte-range requests are supported, including reordered and overlapping ranges. Design references: [Jayce’s analysis of multi-range requests with slice](https://jayce.github.io/public/posts/nginx/multi-ranges-with-slice/) and [DenizUgur’s prototype](https://github.com/DenizUgur/nginx/tree/770ec4f193bd7e8f90ea6c2ccb05ccf78355acfa).
+
+Background cache updates retain the range of the slice being refreshed. Based on a [patch by J Carter](https://mailman.nginx.org/pipermail/nginx-devel/2024-June/M4X5EZSRTQQ6HQ5BAOBFPM7DL5QWEAZ7.html).
+
+#### slice_size
+
+* **Syntax:** `slice_size size;`
+
+* **Default:** `slice_size 0;`
+
+* **Context:** *http, server, location*
+
+Sets the size of each slice, using the size syntax of the original [slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html#slice) directive. A value of `0` disables slicing regardless of the selected `slice` value.
+
+#### slice_bypass
+
+* **Syntax:** `slice_bypass $variable;`
+
+* **Default:** —
+
+* **Context:** *http, server, location*
+
+Disables slicing for the current request when the configured complex value, usually a variable, evaluates to a nonempty value other than `0`.
+
+### Slice response validation
+
+#### slice_verify_etag
+
+* **Syntax:** `slice_verify_etag on | off;`
+
+* **Default:** `slice_verify_etag on;`
+
+* **Context:** *http, server, location*
+
+Controls ETag consistency verification between slice responses. A mismatch terminates the request and records an error.
+
+#### slice_verify_last_modified
+
+* **Syntax:** `slice_verify_last_modified on | off;`
+
+* **Default:** `slice_verify_last_modified off;`
+
+* **Context:** *http, server, location*
+
+Controls Last-Modified consistency verification between slice responses. A mismatch terminates the request and records an error.
+
+### Slice errors
+
+The `$slice_error` variable reports the first error recorded by the slice
+filter. The main request and its slice subrequests share this state, so the
+value remains available in the main request's access log after a subrequest
+fails. It returns `ERR_NONE` when no slice filter error was recorded and is
+not found when slice processing was not entered.
+
+| Value | Description |
+| --- | --- |
+| **ERR_NONE** | No slice filter error was recorded. |
+| **ERR_UNEXPECTED_STATUS** | A slice subrequest returned a status other than `206`. |
+| **ERR_ETAG_MISMATCH** | The ETag changed between slice responses. |
+| **ERR_LAST_MODIFIED_MISMATCH** | The Last-Modified value changed between slice responses. |
+| **ERR_INVALID_RANGE** | The slice response contained an invalid `Content-Range` header. |
+| **ERR_NO_COMPLETE_LENGTH** | The `Content-Range` header did not include a complete response length. |
+| **ERR_UNEXPECTED_RANGE** | The returned range did not match the requested slice. |
+| **ERR_MISSING_RESPONSE** | The slice body completed without an active slice response. |
+| **ERR_SUBREQUEST_FAILED** | Creating the next slice subrequest failed. |
+
+[Back to TOC](#table-of-contents)
+
+## Sub Filter
+
+### Conditional response substitution
+
+#### sub_filter
+
+* **Syntax:** `sub_filter string replacement;`
+
+* **Default:** —
+
+* **Context:** *http, server, location, when*
+
+Refer to [sub_filter](https://nginx.org/en/docs/http/ngx_http_sub_module.html#sub_filter) for the original directive behavior. Define conditions with `ngx_expr_module` and place conditional replacement pairs in `when` blocks.
+
+```nginx
+expr replace_origin str_eq $upstream_type origin;
+
+when replace_origin {
+    sub_filter http://origin.example https://www.example.com;
+    sub_filter origin.example www.example.com;
+}
+
+sub_filter_once off;
+```
+
+The previous configuration level is used when the current level has no pairs or all of its `when` conditions are false. Otherwise, its unconditional pairs and pairs with matching conditions form the replacement set. A search string that is absent from the response or evaluates to an empty value does not cause a fallback to parent pairs; an empty replacement removes the matching text.
+
+[Back to TOC](#table-of-contents)
+
+## Real IP
 
 ### Configuring real client IP with multiple request headers
 
-* **Syntax:** *real_ip_header field | X-Real-IP | X-Forwarded-For | proxy_protocol [...];*
+#### real_ip_header
 
-* **Default:** *real_ip_header X-Real-IP;*
+* **Syntax:** `real_ip_header field | X-Real-IP | X-Forwarded-For | proxy_protocol [...];`
+
+* **Default:** `real_ip_header X-Real-IP;`
 
 * **Context:** *http, server, location*
 
@@ -1655,13 +1812,15 @@ Repeated directives append sources in declaration order. Sources are inherited o
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_rewrite_module
+## Rewrite
 
 The original work is from [SEnginx](https://github.com/NeusoftSecurity/SEnginx) and [nginx-if](https://github.com/pei-jikui/nginx-if).
 
 Refer to [if](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#if) for the original directive behavior. The extensions below add operators, combined conditions, and control-flow directives.
 
-### Additional operators for the "if" directive
+### Extended conditional expressions
+
+#### if
 
 Adds the following operators to [if](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#if):
 * `<`
@@ -1674,11 +1833,9 @@ Adds the following operators to [if](https://nginx.org/en/docs/http/ngx_http_rew
 
 The numeric comparison operators support decimals and negative numbers. Non-numeric input always evaluates to false.
 
-### "if" with multiple conditions
-
 * **Syntax:** `if (conditions) {...}`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *server, location*
 
@@ -1697,11 +1854,13 @@ if ($remote_addr = 192.168.1.1 && ($http_user_agent ~ Mozilla || $server_port > 
 
 2. Due to the limitations of nginx script engine, if you use regular capture, you will only get the capture group of the last matching regular expression.
 
-### Support for "elif" and "else" directives
+### Conditional branching and named jumps
+
+#### elif
 
 * **Syntax:** `elif (conditions) {...}`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *server, location*
 
@@ -1709,9 +1868,11 @@ Similar to if, but if this directive is not preceded by an if/elif directive, or
 
 > This directive will create a new location just like if, please refer to [if is evil](https://web.archive.org/web/20231227223503/https://www.nginx.com/resources/wiki/start/topics/depth/ifisevil/)
 
+#### else
+
 * **Syntax:** `else {...}`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *server, location*
 
@@ -1719,13 +1880,13 @@ Similar to if and elif, but does not contain any conditional expressions, it is 
 
 > This directive will create a new location just like if, please refer to [if is evil](https://web.archive.org/web/20231227223503/https://www.nginx.com/resources/wiki/start/topics/depth/ifisevil/)
 
-### Support for "goto" directive
+#### goto
 
 The original work is from [Angie](https://github.com/webserver-llc/angie/commit/8b6489cbbe03dbcf8b99f996c785099fcfc2d922).
 
-* **Syntax:** *goto @named_location;*
+* **Syntax:** `goto @named_location;`
 
-* **Default:** *-*
+* **Default:** —
 
 * **Context:** *server, if in server, location, if in location*
 
@@ -1746,15 +1907,17 @@ location @two {
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_log_module
+## Access Log
 
-### Conditional access_log
+### Conditional and sampled access logging
 
-* **Syntax:** *access_log path [format [buffer=size] [gzip[=level]] [flush=time] [if=condition] [sample=number]];*
+#### access_log
 
-* **Syntax:** *access_log off;*
+* **Syntax:** `access_log path [format [buffer=size] [gzip[=level]] [flush=time] [if=condition] [sample=number]];`
 
-* **Default:** *access_log logs/access.log combined;*
+* **Syntax:** `access_log off;`
+
+* **Default:** `access_log logs/access.log combined;`
 
 * **Context:** *http, server, location, if in location, limit_except, when*
 
@@ -1790,181 +1953,27 @@ when loggable {
 }
 ```
 
-A matching `off` stops subsequent `access_log` entries at the selected level.
+A matching `off` stops subsequent `access_log` entries at the selected level. Also available in Stream (`stream`, `server`, `when`), where an explicit log format is required.
 
 [Back to TOC](#table-of-contents)
 
-## ngx_http_modsecurity_module (3rd-party module)
+## ModSecurity
 
 Refer to [ngx_http_modsecurity_module](https://github.com/owasp-modsecurity/ModSecurity-nginx).
 
 This module connects NGINX/OpenResty with libModSecurity v3. This bundle applies a ModSecurity connector patch that adds log variables for ModSecurity interventions and matched rule IDs, skips deleted request/response headers, and adds `modsecurity_bypass`.
 
-### modsecurity_bypass
+### Conditional ModSecurity bypass
 
-* **Syntax:** *modsecurity_bypass string ...;*
+#### modsecurity_bypass
 
-* **Default:** *-*
-
-* **Context:** *http, server, location*
-
-Defines conditions under which the request will be checked by modsecurity. If at least one value of the string parameters is not empty and is not equal to “0” then the request will be checked by modsecurity.
-
-[Back to TOC](#table-of-contents)
-
-## ngx_stream_lua_module
-
-The Stream `balancer_ssl_session_cache` directive works the same way as its [HTTP counterpart](#balancer_ssl_session_cache).
-
-For asynchronous file operations and outbound HTTP requests, see [ngx.fs](#ngxfs) and [ngx.http](#ngxhttp).
-
-### access_by_lua_block
-
-* **Syntax:** `access_by_lua_block { lua-script }`
-
-* **Default:** *-*
-
-* **Context:** *stream, server*
-
-* **Phase:** *access*
-
-Runs Lua during the access phase of a TCP or UDP session, after `allow` and `deny` by default. The handler can yield, send data with `ngx.print` or `ngx.say`, or end the session with `ngx.exit`. See the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_block).
-
-### access_by_lua_file
-
-* **Syntax:** *access_by_lua_file path;*
-
-* **Default:** *-*
-
-* **Context:** *stream, server*
-
-* **Phase:** *access*
-
-Loads the Stream access handler from a file. Paths, variables and code caching follow the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_file).
-
-### access_by_lua_no_postpone
-
-* **Syntax:** *access_by_lua_no_postpone on | off;*
-
-* **Default:** *access_by_lua_no_postpone off;*
-
-* **Context:** *stream*
-
-Controls whether the Lua handler runs at the end of the Stream access phase. See the [HTTP directive](https://github.com/openresty/lua-nginx-module#access_by_lua_no_postpone).
-
-[Back to TOC](#table-of-contents)
-
-## ngx_stream_log_module
-
-### Conditional access_log
-
-* **Syntax:** `access_log path format [buffer=size] [gzip[=level]] [flush=time] [if=condition] [sample=number];`
-
-* **Syntax:** `access_log off;`
+* **Syntax:** `modsecurity_bypass string ...;`
 
 * **Default:** —
 
-* **Context:** *stream, server, when*
+* **Context:** *http, server, location*
 
-Stream requires an explicit log format for each destination. The `when`, `if=` and `sample=` parameters follow the [HTTP directive](#conditional-access_log). See the [nginx Stream log documentation](https://nginx.org/en/docs/stream/ngx_stream_log_module.html#access_log) for the native directive.
-
-[Back to TOC](#table-of-contents)
-
-## ngx_stream_ssl_module
-
-### ssl_certificate_load
-
-* **Syntax:** *ssl_certificate_load default | runtime;*
-
-* **Default:** *ssl_certificate_load default;*
-
-* **Context:** *stream, server*
-
-Stream uses the same modes as HTTP for loading server certificates and private keys. See [ssl_certificate_load](#ssl_certificate_load).
-
-### ssl_certificate_compression
-
-Stream supports the same certificate compression and stapling behavior as HTTP. See [ssl_certificate_compression](#ssl_certificate_compression).
-
-### ssl_ocsp_http_client
-
-* **Syntax:** *ssl_ocsp_http_client @name;*
-
-* **Default:** *ssl_ocsp_http_client @client;*
-
-* **Context:** *stream, server*
-
-As in HTTP, this directive selects the client used to check the OCSP status of client certificates. See [ssl_ocsp_http_client](#ssl_ocsp_http_client).
-
-### ssl_stapling_http_client
-
-* **Syntax:** *ssl_stapling_http_client @name;*
-
-* **Default:** *ssl_stapling_http_client @client;*
-
-* **Context:** *stream, server*
-
-As in HTTP, this directive selects the client used to fetch OCSP responses for stapling. See [ssl_stapling_http_client](#ssl_stapling_http_client).
-
-### ssl_reject_handshake
-
-* **Syntax:** *ssl_reject_handshake on | off;*
-
-* **Default:** *ssl_reject_handshake off;*
-
-* **Context:** *stream, server, when*
-
-For the native behavior, see [ssl_reject_handshake](https://nginx.org/en/docs/stream/ngx_stream_ssl_module.html#ssl_reject_handshake). Conditional configuration follows the [HTTP directive](#conditional-ssl_reject_handshake).
-
-### ssl_delay_handshake
-
-* **Syntax:** *ssl_delay_handshake time;*
-
-* **Default:** *ssl_delay_handshake 0;*
-
-* **Context:** *stream, server, when*
-
-Stream applies the same handshake delay as HTTP, including before rejection. The delay counts toward `ssl_handshake_timeout`. See [ssl_delay_handshake](#ssl_delay_handshake).
-
-### Variables about SSL handshake timestamps and time spent
-
-Stream exposes the same handshake timestamps and durations as HTTP. See the [SSL handshake variables](#variables-about-ssl-handshake-timestamps-and-time-spent).
-
-[Back to TOC](#table-of-contents)
-
-## ngx_stream_proxy_module
-
-For the Stream proxy directives that support `when`, see [Conditional upstream directives](#conditional-upstream-directives).
-
-### proxy_ssl_certificate_load
-
-* **Syntax:** *proxy_ssl_certificate_load default | runtime;*
-
-* **Default:** *proxy_ssl_certificate_load default;*
-
-* **Context:** *stream, server*
-
-Stream uses the same modes as HTTP for loading client certificates and private keys for upstream TLS connections. See [proxy_ssl_certificate_load](#proxy_ssl_certificate_load).
-
-[Back to TOC](#table-of-contents)
-
-## ngx_stream_upstream_module
-
-### Extra variables for upstream information
-
-| Variable                | Description |
-| ---                     | ---         |
-| **$upstream_status**    | Keeps status of the upstream connection. For multiple connection attempts, values are separated by commas and colons like addresses in the $upstream_addr variable. If no status is available, a dash ("-") is shown. |
-
-[Back to TOC](#table-of-contents)
-
-# LuaRocks
-
-LuaRocks is the package manager for Lua modules.
-
-It allows you to create and install Lua modules as self-contained packages called rocks. You can download and install LuaRocks on Unix and Windows. [Get started](https://luarocks.org/#quick-start)
-
-LuaRocks is free software and uses the same license as Lua.
+Defines conditions under which the request will not be checked by ModSecurity. If at least one value of the string parameters is not empty and is not equal to `"0"`, then the request bypasses ModSecurity.
 
 [Back to TOC](#table-of-contents)
 
