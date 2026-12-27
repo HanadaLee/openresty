@@ -11,26 +11,31 @@ index 904de3a..8f78d40 100644
 +#endif
  
  #define NGX_BALANCER_DEF_HOST_LEN  32
-@@ -1188,7 +1192,18 @@ ngx_http_lua_ffi_balancer_set_more_tries(ngx_http_request_t *r,
+@@ -1280,7 +1284,22 @@ ngx_http_lua_ffi_balancer_set_more_tries(ngx_http_request_t *r,
      bp = (ngx_http_lua_balancer_peer_data_t *) u->peer.data;
  
  #if (nginx_version >= 1007005)
+-    max_tries = r->upstream->conf->next_upstream_tries;
++    max_tries = u->conf->next_upstream_tries;
++
 +#if (NGX_EXT && NGX_EXPR)
-+    if (r->upstream->conf->next_upstream_tries_conf != NULL
-+        && r->upstream->conf->next_upstream_tries_conf != NGX_CONF_UNSET_PTR)
++    if (u->conf->next_upstream_tries_conf != NULL
++        && u->conf->next_upstream_tries_conf != NGX_CONF_UNSET_PTR)
 +    {
-+        max_tries = (ngx_uint_t) ngx_http_get_expr_num_value(r,
-+                                   r->upstream->conf->next_upstream_tries_conf);
-+    } else {
-+        max_tries = r->upstream->conf->next_upstream_tries;
++        ngx_int_t  tries;
++
++        tries = ngx_http_get_expr_num_value(r,
++                                            u->conf->next_upstream_tries_conf);
++        if (tries != NGX_CONF_UNSET) {
++            max_tries = (ngx_uint_t) tries;
++        }
 +    }
-+#else
-     max_tries = r->upstream->conf->next_upstream_tries;
 +#endif
++
      total = bp->total_tries + r->upstream->peer.tries - 1;
  
      if (max_tries && total + count > max_tries) {
-@@ -1385,6 +1400,22 @@ ngx_http_lua_upstream_get_ssl_name(ngx_http_request_t *r,
+@@ -1477,6 +1496,22 @@ ngx_http_lua_upstream_get_ssl_name(ngx_http_request_t *r,
  {
      u_char     *p, *last;
      ngx_str_t   name;
@@ -53,7 +58,7 @@ index 904de3a..8f78d40 100644
  
      if (u->conf->ssl_name) {
          if (ngx_http_complex_value(r, u->conf->ssl_name, &name) != NGX_OK) {
-@@ -1395,6 +1426,9 @@ ngx_http_lua_upstream_get_ssl_name(ngx_http_request_t *r,
+@@ -1487,6 +1522,9 @@ ngx_http_lua_upstream_get_ssl_name(ngx_http_request_t *r,
          name = u->ssl_name;
      }
  

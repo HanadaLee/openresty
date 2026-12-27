@@ -25,7 +25,7 @@
  
 --- a/src/ngx_http_lua_balancer.c
 +++ b/src/ngx_http_lua_balancer.c
-@@ -89,6 +89,35 @@
+@@ -89,6 +89,37 @@
  
  
  #if (NGX_HTTP_SSL)
@@ -52,6 +52,8 @@
 +typedef struct {
 +    ngx_http_lua_balancer_ssl_cache_t  *cache;
 +    ngx_str_t                           key;
++    ngx_str_t                           name;
++    ngx_flag_t                          verify;
 +    uint32_t                            hash;
 +} ngx_http_lua_balancer_ssl_peer_t;
 +
@@ -61,7 +63,7 @@
  static ngx_int_t ngx_http_lua_balancer_set_session(ngx_peer_connection_t *pc,
      void *data);
  static void ngx_http_lua_balancer_save_session(ngx_peer_connection_t *pc,
-@@ -132,6 +161,11 @@
+@@ -132,6 +163,11 @@
  static struct sockaddr  *ngx_http_lua_balancer_default_server_sockaddr;
  
  
@@ -73,7 +75,7 @@
  ngx_int_t
  ngx_http_lua_balancer_handler_file(ngx_http_request_t *r,
      ngx_http_lua_srv_conf_t *lscf, lua_State *L)
-@@ -325,6 +359,12 @@
+@@ -325,6 +361,12 @@
      ngx_http_lua_balancer_ka_pool_t      *pools;
  
      lscf = ngx_http_conf_upstream_srv_conf(us, ngx_http_lua_module);
@@ -86,7 +88,7 @@
  
      ngx_conf_init_uint_value(lscf->balancer.max_cached, 32);
  
-@@ -912,13 +952,257 @@
+@@ -912,13 +954,279 @@
  
  #if (NGX_HTTP_SSL)
  
@@ -170,6 +172,18 @@
 +
 +    peer = SSL_get_ex_data(c->ssl->connection,
 +                           ngx_http_lua_balancer_ssl_index);
++    if (peer == NULL) {
++        return;
++    }
++
++    /* New sessions can arrive before the proxy checks the certificate. */
++    if (peer->verify
++        && (SSL_get_verify_result(c->ssl->connection) != X509_V_OK
++            || ngx_ssl_check_host(c, &peer->name) != NGX_OK))
++    {
++        return;
++    }
++
 +    cache = peer->cache;
 +
 +    /* TLS 1.3 tickets can arrive after the upstream request has finished. */
@@ -215,7 +229,7 @@
 +static void
 +ngx_http_lua_balancer_ssl_restore(ngx_peer_connection_t *pc,
 +    ngx_http_lua_balancer_ssl_cache_t *cache, ngx_str_t *name,
-+    ngx_str_t *alpn)
++    ngx_str_t *alpn, ngx_flag_t verify)
 +{
 +    u_char                            *p;
 +    size_t                             len;
@@ -247,7 +261,7 @@
 +    parts[3] = *name;
 +    parts[4] = *alpn;
 +
-+    len = sizeof(ctx);
++    len = sizeof(SSL_CTX *) + sizeof(ngx_flag_t);
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        len += sizeof(size_t) + parts[i].len;
 +    }
@@ -258,12 +272,21 @@
 +    }
 +
 +    peer->cache = cache;
++    peer->verify = verify;
 +    peer->key.len = len;
 +    peer->key.data = (u_char *) (peer + 1);
-+    p = ngx_cpymem(peer->key.data, &ctx, sizeof(ctx));
++    p = ngx_cpymem(peer->key.data, &ctx, sizeof(SSL_CTX *));
++    p = ngx_cpymem(p, &verify, sizeof(ngx_flag_t));
 +
 +    for (i = 0; i < sizeof(parts) / sizeof(ngx_str_t); i++) {
 +        p = ngx_cpymem(p, &parts[i].len, sizeof(size_t));
++
++        /* Retain the name in the connection pool for late TLS tickets. */
++        if (i == 3) {
++            peer->name.len = parts[i].len;
++            peer->name.data = p;
++        }
++
 +        if (parts[i].len) {
 +            p = ngx_cpymem(p, parts[i].data, parts[i].len);
 +        }
@@ -341,11 +364,12 @@
 +#endif
 +
 +        ngx_http_lua_balancer_ssl_restore(pc, cache, &u->ssl_name,
-+                                          &u->ssl_alpn_protocol);
++                                          &u->ssl_alpn_protocol,
++                                          u->conf->ssl_verify);
          return NGX_OK;
      }
  
-@@ -932,7 +1216,7 @@
+@@ -932,7 +1240,7 @@
      ngx_http_lua_balancer_peer_data_t  *bp = data;
  
      if (bp->sockaddr && bp->socklen) {
