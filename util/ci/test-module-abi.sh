@@ -9,7 +9,7 @@ fixtures="${2:-$script_dir/../../t/module-abi}"
 source_dir="$(cd "$source_dir" && pwd)"
 fixtures="$(cd "$fixtures" && pwd)"
 nginx="$source_dir/objs/nginx"
-expected_revision=6
+expected_revision=7
 test_root="$(mktemp -d /tmp/ext-abi.XXXXXX)"
 nginx_pid=""
 
