@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -26,7 +27,14 @@ def port():
 ap = argparse.ArgumentParser()
 ap.add_argument("previous")
 ap.add_argument("candidate")
+ap.add_argument(
+    "--keep-dir",
+    action="store_true",
+    help="Keep the temporary snapshot directory even after a passing run",
+)
 args = ap.parse_args()
+keep_env = os.environ.get("PERSISTENT_CACHE_KEEP_DIR", "").strip().lower()
+keep_dir = args.keep_dir or (keep_env not in ("", "0", "false", "no"))
 # A binary path can be supplied for the standalone native regression fixture.
 root = Path(tempfile.mkdtemp(prefix="shm-upgrade-"))
 root.chmod(0o755)
@@ -186,6 +194,39 @@ def unchanged():
     )
 
 
+def cleanup_root():
+    try:
+        shutil.rmtree(root)
+        return
+    except PermissionError:
+        pass
+    cleanup_image = next(
+        (img for img in (args.candidate, args.previous) if not img.startswith("/")),
+        None,
+    )
+    if cleanup_image is not None:
+        subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "-v",
+                f"{root}:{root}",
+                "--entrypoint",
+                "/bin/sh",
+                cleanup_image,
+                "-c",
+                'rm -rf -- "$1"/* "$1"/.[!.]* "$1"/..?*',
+                "--",
+                str(root),
+            ],
+            capture_output=True,
+            check=False,
+        )
+    shutil.rmtree(root)
+
+
+passed = False
 try:
     start(args.previous, False)
     for path in ("/warm", "/invalid"):
@@ -250,6 +291,7 @@ try:
         wait(generation)
         unchanged()
         stop()
+    passed = True
     print(
         "PASS: old nonempty production snapshots, forced collisions, two cold starts, reload, warm HIT, strict INVALIDATE and durable PURGE status",
         flush=True,
@@ -265,3 +307,7 @@ finally:
             log.close()
         if (root / "startup.log").exists():
             print((root / "startup.log").read_text()[-2500:])
+    if passed and not keep_dir:
+        cleanup_root()
+    else:
+        print("snapshot test directory kept:", root, flush=True)
