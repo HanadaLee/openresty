@@ -1,26 +1,3 @@
-diff --git a/config b/config
-index 15d0540..92b7f3c 100644
---- a/config
-+++ b/config
-@@ -70,4 +70,16 @@ else
-         . auto/feature
--
-+        if [ $ngx_found = no ]; then
-+            ngx_feature="ModSecurity library in /usr/local"
-+            ngx_feature_path="/usr/local/include"
-+            if [ $NGX_SYSTEM = "Linux" ]; then
-+                ngx_feature_libs="-L/usr/local/lib -Wl,-rpath-link,/usr/local/lib -lmodsecurity $YAJL_EXTRA"
-+            else
-+                ngx_feature_libs="-L/usr/local/lib -lmodsecurity $YAJL_EXTRA"
-+            fi
-+
-+            . auto/feature
-+
-+        fi
-+
-     fi
- fi
-
 diff --git a/README.md b/README.md
 index a93e5df..edf81db 100644
 --- a/README.md
@@ -63,29 +40,56 @@ index a93e5df..edf81db 100644
  
  As an open source project we invite (and encourage) anyone from the community to contribute to our project. This may take the form of: new
 diff --git a/src/ngx_http_modsecurity_access.c b/src/ngx_http_modsecurity_access.c
-index effa8a9..45da70b 100644
+index 47175e4..64c17ef 100644
 --- a/src/ngx_http_modsecurity_access.c
 +++ b/src/ngx_http_modsecurity_access.c
-@@ -56,6 +56,18 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
-         return NGX_DECLINED;
-     }
+@@ -71,6 +71,34 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
  
-+    if (mcf->bypass != NULL) {
-+        switch (ngx_http_test_predicates(r, mcf->bypass)) {
-+        case NGX_ERROR:
-+            return NGX_HTTP_INTERNAL_SERVER_ERROR;
-+        case NGX_DECLINED:
-+            dd("ModSecurity bypassed by modsecurity_bypass predicate");
-+            return NGX_DECLINED;
-+        default: /* NGX_OK */
-+            break;
+     dd("recovering ctx: %p", ctx);
+ 
++    if (ctx == NULL || !ctx->bypass_checked
++        || ctx->bypass != mcf->bypass
++        || ctx->bypass_uri.len != r->uri.len
++        || (r->uri.len != 0
++            && ngx_strncmp(ctx->bypass_uri.data, r->uri.data, r->uri.len)
++               != 0))
++    {
++        if (mcf->bypass != NULL) {
++            switch (ngx_http_test_predicates(r, mcf->bypass)) {
++            case NGX_ERROR:
++                return NGX_HTTP_INTERNAL_SERVER_ERROR;
++
++            case NGX_DECLINED:
++                dd("ModSecurity bypassed by modsecurity_bypass predicate");
++                return NGX_DECLINED;
++
++            default:
++                break;
++            }
++        }
++
++        if (ctx != NULL) {
++            ctx->bypass = mcf->bypass;
++            ctx->bypass_uri = r->uri;
++            ctx->bypass_checked = 1;
 +        }
 +    }
 +
-     /*
-     if (r->method != NGX_HTTP_GET &&
-         r->method != NGX_HTTP_POST && r->method != NGX_HTTP_HEAD) {
-@@ -250,6 +262,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
+     if (ctx == NULL)
+     {
+         int ret = 0;
+@@ -91,6 +119,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
+             return NGX_HTTP_INTERNAL_SERVER_ERROR;
+         }
+ 
++        ctx->bypass = mcf->bypass;
++        ctx->bypass_uri = r->uri;
++        ctx->bypass_checked = 1;
++
+         /**
+          * FIXME: Check if it is possible to hook on nginx on a earlier phase.
+          *
+@@ -250,6 +282,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
                  i = 0;
              }
  
@@ -96,11 +100,33 @@ index effa8a9..45da70b 100644
              /**
               * By using u_char (utf8_t) I believe nginx is hoping to deal
               * with utf8 strings.
+@@ -299,6 +335,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
+     }
+     */
+ 
++    ctx = ngx_http_modsecurity_get_module_ctx(r);
++
++    dd("recovering ctx: %p", ctx);
++
+     if (ctx == NULL)
+     {
+         dd("ctx is null; Nothing we can do, returning an error.");
 diff --git a/src/ngx_http_modsecurity_common.h b/src/ngx_http_modsecurity_common.h
-index 9f79b5b..de9460d 100644
+index 9f79b5b..cf80196 100644
 --- a/src/ngx_http_modsecurity_common.h
 +++ b/src/ngx_http_modsecurity_common.h
-@@ -124,6 +124,8 @@ typedef struct {
+@@ -100,6 +100,10 @@ typedef struct {
+     unsigned logged:1;
+     unsigned intervention_triggered:1;
+     unsigned request_body_processed:1;
++    unsigned bypass_checked:1;
++
++    ngx_array_t *bypass;
++    ngx_str_t    bypass_uri;
+ } ngx_http_modsecurity_ctx_t;
+ 
+ 
+@@ -124,6 +128,8 @@ typedef struct {
  #endif
  
      ngx_http_complex_value_t  *transaction_id;
@@ -125,7 +151,7 @@ index 03b8764..ecd8672 100644
          ngx_http_modsecurity_store_ctx_header(r, &data[i].key, &data[i].value);
  #endif
 diff --git a/src/ngx_http_modsecurity_module.c b/src/ngx_http_modsecurity_module.c
-index d3d9624..a8ea639 100644
+index 1e55ade..0236d92 100644
 --- a/src/ngx_http_modsecurity_module.c
 +++ b/src/ngx_http_modsecurity_module.c
 @@ -30,6 +30,11 @@
@@ -154,14 +180,27 @@ index d3d9624..a8ea639 100644
 +      ngx_http_modsecurity_triggered_rules_variable,
 +      0, NGX_HTTP_VAR_NOCACHEABLE, 0 },
 +
-+    ngx_http_null_variable
++      ngx_http_null_variable
 +};
 +
 +
  /*
   * PCRE malloc/free workaround, based on
   * https://github.com/openresty/lua-nginx-module/blob/master/src/ngx_http_lua_pcrefix.c
-@@ -181,6 +200,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
+@@ -163,12 +182,6 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
+ 
+     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
+     if (mcf == NULL) {
+-        if (intervention.log != NULL) {
+-            free(intervention.log);
+-        }
+-        if (intervention.url != NULL) {
+-            free(intervention.url);
+-        }
+         return NGX_HTTP_INTERNAL_SERVER_ERROR;
+     }
+ 
+@@ -187,6 +200,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
  
      if (intervention.url != NULL)
      {
@@ -170,7 +209,7 @@ index d3d9624..a8ea639 100644
          dd("intervention -- redirecting to: %s with status code: %d", intervention.url, intervention.status);
  
          if (r->header_sent)
-@@ -222,6 +243,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
+@@ -228,6 +243,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
  
      if (intervention.status != 200)
      {
@@ -179,10 +218,20 @@ index d3d9624..a8ea639 100644
          /**
           * FIXME: this will bring proper response code to audit log in case
           * when e.g. error_page redirect was triggered, but there still won't be another
-@@ -529,12 +552,20 @@ static ngx_command_t ngx_http_modsecurity_commands[] =  {
+@@ -240,7 +257,7 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
+             dd("intervention -- calling log handler manually with code: %d", intervention.status);
+             ngx_http_modsecurity_log_handler(r);
+             ctx->logged = 1;
+-	}
++        }
+ 
+         if (r->header_sent)
+         {
+@@ -535,12 +552,20 @@ static ngx_command_t ngx_http_modsecurity_commands[] =  {
      offsetof(ngx_http_modsecurity_conf_t, use_error_log),
      NULL
    },
+-  ngx_null_command
 +  {
 +    ngx_string("modsecurity_bypass"),
 +    NGX_HTTP_LOC_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_MAIN_CONF|NGX_CONF_1MORE,
@@ -191,7 +240,7 @@ index d3d9624..a8ea639 100644
 +    offsetof(ngx_http_modsecurity_conf_t, bypass),
 +    NULL
 +  },
-   ngx_null_command
++      ngx_null_command
  };
  
  
@@ -201,7 +250,7 @@ index d3d9624..a8ea639 100644
      ngx_http_modsecurity_init,             /* postconfiguration */
  
      ngx_http_modsecurity_create_main_conf, /* create main configuration */
-@@ -564,12 +595,126 @@ ngx_module_t ngx_http_modsecurity_module = {
+@@ -570,12 +595,123 @@ ngx_module_t ngx_http_modsecurity_module = {
  };
  
  
@@ -229,13 +278,10 @@ index d3d9624..a8ea639 100644
 +ngx_http_modsecurity_triggered_rules_variable(ngx_http_request_t *r,
 +    ngx_http_variable_value_t *v, uintptr_t data)
 +{
-+    ngx_http_modsecurity_ctx_t  *ctx;
-+    size_t                       size;
-+    size_t                       written;
-+    size_t                       i;
-+    size_t                       cap;
-+    int64_t                     *ids, local[16];
++    size_t                       size, written, i, cap;
 +    u_char                      *buf, *p, *end;
++    int64_t                     *ids, local[16];
++    ngx_http_modsecurity_ctx_t  *ctx;
 +
 +    ctx = ngx_http_modsecurity_get_module_ctx(r);
 +    if (ctx == NULL || ctx->modsec_transaction == NULL) {
@@ -328,7 +374,16 @@ index d3d9624..a8ea639 100644
      int rc = 0;
  
      cmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_core_module);
-@@ -601,12 +746,20 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
+@@ -586,7 +722,7 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
+     }
+     /**
+      *
+-     * We want to process everything in the NGX_HTTP_ACCESS_PHASE because we need to allow 
++     * We want to process everything in the NGX_HTTP_ACCESS_PHASE because we need to allow
+      * ngx_http_limit_*_module to run
+      *
+      */
+@@ -607,12 +743,20 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
       *       check if last phase will not hold the request.
       *
       */
@@ -350,7 +405,7 @@ index d3d9624..a8ea639 100644
      *h_log = ngx_http_modsecurity_log_handler;
  
  
-@@ -724,6 +877,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
+@@ -730,6 +874,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
      conf->pool = cf->pool;
      conf->transaction_id = NGX_CONF_UNSET_PTR;
      conf->use_error_log = NGX_CONF_UNSET;
@@ -358,7 +413,7 @@ index d3d9624..a8ea639 100644
  #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
      conf->sanity_checks_enabled = NGX_CONF_UNSET;
  #endif
-@@ -764,6 +918,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
+@@ -770,6 +915,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
      ngx_conf_merge_value(c->enable, p->enable, 0);
      ngx_conf_merge_ptr_value(c->transaction_id, p->transaction_id, NULL);
      ngx_conf_merge_value(c->use_error_log, p->use_error_log, 1);
