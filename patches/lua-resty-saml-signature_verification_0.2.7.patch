@@ -473,7 +473,7 @@ index 827e7e0..28f9f07 100644
  int saml_verify_doc(xmlSecKeysMngr* mngr, xmlDoc* doc, saml_doc_opts_t* opts) {
    xmlNode* root = xmlDocGetRootElement(doc);
    if (root == NULL) {
-@@ -235,22 +433,42 @@ int saml_verify_doc(xmlSecKeysMngr* mngr, xmlDoc* doc, saml_doc_opts_t* opts) {
+@@ -235,23 +433,43 @@ int saml_verify_doc(xmlSecKeysMngr* mngr, xmlDoc* doc, saml_doc_opts_t* opts) {
      return 1;
    }
  
@@ -527,3 +527,4 @@ index 827e7e0..28f9f07 100644
 +  }
    return status;
  }
+ 
