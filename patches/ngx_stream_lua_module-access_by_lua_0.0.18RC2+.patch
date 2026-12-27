@@ -763,6 +763,17 @@ index 35bbfe5..42e1288 100644
      case NGX_STREAM_LUA_CONTEXT_CONTENT:
          lua_pushliteral(L, "content");
          break;
+diff --git a/src/ngx_stream_lua_request.h b/src/ngx_stream_lua_request.h
+--- a/src/ngx_stream_lua_request.h
++++ b/src/ngx_stream_lua_request.h
+@@ -39,6 +39,7 @@ struct ngx_stream_lua_request_s {
+ 
+ void ngx_stream_lua_empty_handler(ngx_event_t *wev);
+ void ngx_stream_lua_request_handler(ngx_event_t *ev);
++void ngx_stream_lua_request_empty_handler(ngx_stream_lua_request_t *r);
+ void ngx_stream_lua_block_reading(ngx_stream_lua_request_t *r);
+ 
+ ngx_stream_lua_cleanup_t *
 diff --git a/src/ngx_stream_lua_socket_tcp.c b/src/ngx_stream_lua_socket_tcp.c
 index e579d59..e5b3e5e 100644
 --- a/src/ngx_stream_lua_socket_tcp.c
