@@ -202,12 +202,15 @@ See [Module Overview](#module-overview) for the additional nginx modules and the
 * [coreruleset](https://github.com/coreruleset/coreruleset)
 * [uap-core](https://github.com/ua-parser/uap-core)
 * [luarocks](https://luarocks.org/)
-* [lua-resty-multipart-parser](https://github.com/agentzh/lua-resty-multipart-parser)
-* [lua-resty-balancer](https://github.com/OpenResty/lua-resty-balancer)
+* [lua-resty-balancer](https://github.com/openresty/lua-resty-balancer)
 * [lua-resty-mlcache](https://git.hanada.info/hanada/lua-resty-mlcache)
-* [lua-lolhtml](https://git.hanada.info/hanada/lua-lolhtml)
+* [lua-resty-cookie](https://git.hanada.info/hanada/lua-resty-cookie)
+* [lua-resty-maxminddb](https://github.com/anjia0532/lua-resty-maxminddb)
+* [lua-resty-saml](https://github.com/api7/lua-resty-saml)
 
 ## Components from LuaRocks
+* [lua-lolhtml](https://git.hanada.info/hanada/lua-lolhtml)
+* [lua-resty-multipart-parser](https://github.com/HanadaLee/lua-resty-multipart-parser)
 * binaryheap
 * luafilesystem
 * penlight
@@ -223,15 +226,15 @@ See [Module Overview](#module-overview) for the additional nginx modules and the
 * lua-resty-hmac-ffi
 * lua-resty-ljsonschema
 * lua-resty-jwt
+* lua_pack
+* lpeg
 * lua-resty-ldap
 * lua-resty-session
 * lua-resty-openidc
-* lua-resty-saml
+* lua-resty-jit-uuid
 * lua-resty-timer
 * lua-resty-kafka
 * lua-resty-template
-* lua-resty-m3u8
-* lua-resty-cookie
 * lua-resty-worker-events
 * lua-resty-healthcheck
 * lua-resty-ipmatcher
@@ -239,7 +242,7 @@ See [Module Overview](#module-overview) for the additional nginx modules and the
 * api7-lua-resty-redis-connector
 * lua-resty-redis-cluster
 * lua-resty-timer-ng
-* lua-resty-maxminddb
+* lua-resty-m3u8
 * lua-resty-ctx
 * lua-resty-gd
 * lua-resty-captcha
