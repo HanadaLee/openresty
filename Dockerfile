@@ -135,8 +135,10 @@ ARG RESTY_NGX_TCP_FINGERPRINT_MODULE_VERSION="v0.2.0"
 ARG RESTY_NGX_VAR_MODULE_VERSION="1.2.2"
 
 FROM dockerhub.hanada.info/rust:${RESTY_RUST_VERSION}-slim-trixie AS rust-toolchain
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS openresty-bundle
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG RESTY_GIT_MIRROR
 ARG RESTY_REPOSITORY
@@ -189,6 +191,7 @@ RUN mkdir -p /build/openresty \
     && cp "work/nginx-${RESTY_NGINX_VERSION}.tar.gz" /nginx-source.tar.gz
 
 FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS openresty-build
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG RESTY_GIT_MIRROR
 ARG RESTY_GIT_RAW_MIRROR
@@ -211,14 +214,7 @@ ARG RESTY_OPENSSL_BUILD_OPTIONS="\
     enable-seed \
     enable-rfc3779 \
     enable-cms \
-    enable-md2 \
-    enable-rc5 \
-    enable-weak-ssl-ciphers \
-    enable-ssl3 \
-    enable-ssl3-method \
-    enable-md2 \
     enable-ktls \
-    enable-fips \
 "
 ARG RESTY_PCRE_VERSION
 ARG RESTY_PCRE_BUILD_OPTIONS="\
@@ -656,7 +652,7 @@ RUN cd /build/lib/libmaxminddb-${RESTY_LIBMAXMINDDB_VERSION} \
     && ldconfig \
     && cd /build/lib/openssl-${RESTY_OPENSSL_VERSION} \
     && echo 'patching OpenSSL 3.x for OpenResty' \
-    && curl -fSLv https://${RESTY_GIT_RAW_MIRROR}/openresty/openresty/${RESTY_COMMIT}/patches/openssl-${RESTY_OPENSSL_PATCH_VERSION}-sess_set_get_cb_yield.patch | patch --force -p1 \
+    && curl -fSLv https://${RESTY_GIT_RAW_MIRROR}/openresty/openresty/${RESTY_COMMIT}/patches/openssl-${RESTY_OPENSSL_PATCH_VERSION}-sess_set_get_cb_yield.patch | patch --batch --forward --fuzz=0 -p1 \
     && ./config \
         shared zlib enable-brotli enable-zstd -g \
         --libdir=lib \
@@ -722,86 +718,86 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && NGINX_DIR="${OPENRESTY_DIR}/bundle/nginx-${RESTY_NGINX_VERSION}" \
     && cd /build/modules/ngx_tcp_fingerprint_module \
     && echo 'patching ngx_tcp_fingerprint_module to remove RTT collection' \
-    && patch --force -p1 < /build/patches/ngx_tcp_fingerprint_module-no-rtt_0.2.0+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_tcp_fingerprint_module-no-rtt_0.2.0+.patch \
     && cd /build/modules/ngx_http_modsecurity_module \
     && echo 'patching ngx_http_modsecurity_module' \
-    && patch --force -p1 < /build/patches/ngx_http_modsecurity_module-ext_1.0.4-18-gb7cf44e+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_modsecurity_module-ext_1.0.4-18-gb7cf44e+.patch \
     && cd /build/modules/ngx_http_loop_detect_module \
     && echo 'patching ngx_http_loop_detect_module' \
-    && patch --force -p1 < /build/patches/ngx_http_loop_detect_module-cdn_id_1.0.0+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_loop_detect_module-cdn_id_1.0.0+.patch \
     && cd "${OPENRESTY_DIR}" \
     && echo "patching openresty-${RESTY_VERSION}" \
-    && patch --force -p1 < /build/patches/openresty-fix_prefix_1.27.1.2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/openresty-fix_prefix_1.27.1.2+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_stream_lua-* \
     && echo "patching ngx_stream_lua_module" \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-expose_request_struct_0.0.18RC2+.patch \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-access_by_lua_0.0.18RC2+.patch \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-resolve_0.0.18RC2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-expose_request_struct_0.0.18RC2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-access_by_lua_0.0.18RC2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-resolve_0.0.18RC2+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-client_hello_retry_0.0.18RC2+.patch \
     && echo "patching ngx_stream_lua_module for ngx.fs" \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-async_fs_0.0.20rc4+.patch \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-http_client_0.0.20rc4+.patch \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-balancer_ssl_session_0.0.20rc4+.patch \
-    && patch --force -p1 < /build/patches/ngx_stream_lua_module-cosocket_getbytes_0.0.20rc4+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-async_fs_0.0.20rc4+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-http_client_0.0.20rc4+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-balancer_ssl_session_0.0.20rc4+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-cosocket_getbytes_0.0.20rc4+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/lua-resty-websocket-* \
     && echo "patching lua-resty-websocket" \
-    && patch --force -p1 < /build/patches/lua-resty-websocket-fix_stream_0.13+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-websocket-fix_stream_0.13+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/lua-resty-core-* \
     && echo "patching lua-resty-core for preaccess_by_lua" \
-    && patch --force -p1 < /build/patches/lua-resty-core-preaccess_by_lua_0.1.34rc1+.patch \
-    && patch --force -p1 < /build/patches/lua-resty-core-resolve_0.1.33RC1+.patch \
-    && patch --force -p1 < /build/patches/lua-resty-core-http_client_0.1.35rc3+.patch \
-    && patch --force -p1 < /build/patches/lua-resty-core-cosocket_getbytes_0.1.35rc3+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-preaccess_by_lua_0.1.34rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-resolve_0.1.33RC1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-http_client_0.1.35rc3+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-cosocket_getbytes_0.1.35rc3+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_lua-* \
     && echo "patching ngx_http_lua_module for preaccess_by_lua" \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-preaccess_by_lua_0.10.31rc1+.patch \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-resolve_0.10.31rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-preaccess_by_lua_0.10.31rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-resolve_0.10.31rc1+.patch \
     && echo "patching ngx_http_lua_module for native ClientHello retry" \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-client_hello_retry_0.10.29rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-client_hello_retry_0.10.29rc1+.patch \
     && cd "${NGINX_DIR}" \
     && echo "patching nginx-${RESTY_NGINX_VERSION} ext" \
     && python3 /build/apply-nginx-extensions.py "$PWD" /build/nginx-source.tar.gz \
          "/build/patches/nginx-ext_${RESTY_NGINX_VERSION}+.patch" \
          "/build/patches/nginx-compat/${RESTY_NGINX_VERSION}.patch" \
          --source-checksum "/build/patches/nginx-compat/${RESTY_NGINX_VERSION}.sha256" \
-    && patch --force -p1 < /build/patches/nginx-stream_proxy_ssl_alpn_1.31.9+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/nginx-stream_proxy_ssl_alpn_1.31.9+.patch \
     && echo "patching nginx-${RESTY_NGINX_VERSION} for independent module core support" \
-    && patch --force -p1 < /build/modules/ngx_http_extra_variables_module/patches/nginx-1.31.8+.patch \
-    && patch --force -p1 < /build/modules/ngx_stream_extra_variables_module/patches/nginx-1.31.8+.patch \
-    && patch --force -p1 < /build/modules/ngx_http_ssl_strict_server_name_module/patches/nginx-1.31.8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_http_extra_variables_module/patches/nginx-1.31.8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_stream_extra_variables_module/patches/nginx-1.31.8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_http_ssl_strict_server_name_module/patches/nginx-1.31.8+.patch \
     && bash /build/modules/ngx_http_proxy_filter_module/util/apply-nginx-patches.sh "$NGINX_DIR" \
-    && patch --force -p1 < /build/modules/ngx_http_grpc_filter_module/patches/nginx-request-builder-1.31.9+.patch \
-    && patch --force -p1 < /build/modules/ngx_http_cache_purge_module/patches/nginx-cache-policy-1.31.9+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_http_grpc_filter_module/patches/nginx-request-builder-1.31.9+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_http_cache_purge_module/patches/nginx-cache-policy-1.31.9+.patch \
     && if [ "${RESTY_NGX_HTTP_CACHE_PURGE_MODULE_VERSION}" = "5.1.6" ]; then \
-           patch --force -d /build/modules/ngx_http_cache_purge_module -p1 \
+           patch --batch --forward --fuzz=0 -d /build/modules/ngx_http_cache_purge_module -p1 \
                < /build/patches/ngx_http_cache_purge_module-early_read_guard_5.1.6.patch; \
        fi \
     && cd "${OPENRESTY_DIR}"/bundle/redis-nginx-module-* \
     && echo "patching ngx_http_redis_module" \
-    && patch --force -p1 < /build/patches/ngx_http_redis_module-conditional_upstream_0.40+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_redis_module-conditional_upstream_0.40+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/redis2-nginx-module-* \
     && echo "patching ngx_http_redis2_module" \
-    && patch --force -p1 < /build/patches/ngx_http_redis2_module-conditional_upstream_0.15rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_redis2_module-conditional_upstream_0.15rc1+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/drizzle-nginx-module-* \
     && echo "patching ngx_http_drizzle_module" \
-    && patch --force -p1 < /build/patches/ngx_http_drizzle_module-conditional_upstream_0.1.15+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_drizzle_module-conditional_upstream_0.1.15+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_postgres-* \
     && echo "patching ngx_postgres_module" \
-    && patch --force -p1 < /build/patches/ngx_postgres_module-conditional_upstream_1.1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_postgres_module-conditional_upstream_1.1+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_lua-* \
     && echo "patching ngx_http_lua_module for conditional upstream settings" \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-conditional_upstream_0.10.27rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-conditional_upstream_0.10.27rc1+.patch \
     && echo "patching ngx_http_lua_module for ngx.fs" \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-async_fs_0.10.32rc8+.patch \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-http_client_0.10.32rc8+.patch \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-balancer_ssl_session_0.10.32rc8+.patch \
-    && patch --batch --forward -p1 < /build/patches/ngx_http_lua_module-dynamic_peer_tls_0.10.32rc8+.patch \
-    && patch --force -p1 < /build/patches/ngx_http_lua_module-cosocket_getbytes_0.10.32rc8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-async_fs_0.10.32rc8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-http_client_0.10.32rc8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-balancer_ssl_session_0.10.32rc8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-dynamic_peer_tls_0.10.32rc8+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-cosocket_getbytes_0.10.32rc8+.patch \
     && cd "${NGINX_DIR}" \
     && echo "patching nginx-${RESTY_NGINX_VERSION} for ngx_http_upstream_log_module" \
-    && patch --force -p1 < /build/modules/ngx_http_upstream_log_module/ngx_http_upstream_log_1.25.3+.patch \
+    && patch --batch --forward --fuzz=1 -p1 < /build/modules/ngx_http_upstream_log_module/ngx_http_upstream_log_1.25.3+.patch \
     && echo "patching nginx-${RESTY_NGINX_VERSION} for ngx_ssl_fingerprint_module" \
-    && patch --force -p1 < /build/modules/ngx_ssl_fingerprint_module/patches/nginx-1.29.3+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/modules/ngx_ssl_fingerprint_module/patches/nginx-1.29.3+.patch \
     && sed -i -E "s|^(#define NGINX_VER[[:space:]]+)\"openresty/\" NGINX_VERSION \"[.][0-9]+\"$|\1\"openresty/${RESTY_VERSION}\"|" src/core/nginx.h \
     && test "$(awk '$2 == "NGINX_VER" { print $3 }' src/core/nginx.h)" = "\"openresty/${RESTY_VERSION}\""
 
@@ -814,7 +810,7 @@ RUN cmake -S /build/modules/ngx_http_cache_purge_module \
 # Configure and install OpenResty.
 RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && cd "${OPENRESTY_DIR}" \
-    && eval ./configure -j${RESTY_J} ${RESTY_PATH_OPTIONS} ${RESTY_USER_OPTIONS} ${RESTY_DEBUG_OPTIONS} ${RESTY_CONFIG_OPTIONS} ${RESTY_CONFIG_DEPS} \
+    && eval ./configure -j${RESTY_J} ${RESTY_PATH_OPTIONS} ${RESTY_USER_OPTIONS} ${RESTY_DEBUG_OPTIONS} ${RESTY_CONFIG_OPTIONS} "${RESTY_LUAJIT_OPTIONS}" ${RESTY_CONFIG_DEPS} \
     && make -j${RESTY_J} \
     && make install \
     && cat "${OPENRESTY_DIR}/build/nginx-${RESTY_NGINX_VERSION}/objs/ngx_modules.c"
@@ -832,7 +828,7 @@ RUN mkdir -p /usr/local/openresty/share \
     && cd /usr/local/openresty/lib \
     && cp -r -d /usr/local/lib/*.so* . \
     && cp -r -d /usr/lib/*/libweserv.so* . \
-    && echo "/usr/local/openresty/lib" | tee /etc/ld.so.conf.d/openresty.conf \
+    && echo "/usr/local/openresty/lib" | tee /etc/ld.so.conf.d/00-openresty.conf \
     && ldconfig \
     && cd /build/luarocks-${RESTY_LUAROCKS_VERSION} \
     && ./configure \
@@ -851,7 +847,7 @@ RUN mkdir -p /usr/local/openresty/share \
     && install -m 755 lua-resty-balancer/librestychash.so /usr/local/openresty/lualib/ \
     && cp -r lua-resty-mlcache/lib/* /usr/local/openresty/lualib/ \
     && cd lua-resty-saml \
-    && patch --force -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-post-buffer_0.2.7+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-signature_verification_0.2.7.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-saml-hardening_0.2.7.patch \
     && make -j${RESTY_J} saml.so \
@@ -896,7 +892,7 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-ipmatcher "${RESTY_LUA_RESTY_IPMATCHER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-expr "${RESTY_LUA_RESTY_EXPR_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install api7-lua-resty-redis-connector "${RESTY_API7_LUA_RESTY_REDIS_CONNECTOR_VERSION}" \
-    && patch --force -p1 -d /usr/local/openresty/luajit/share/lua/5.1 < /build/patches/api7-lua-resty-redis-connector-on_client_0.13.0-0+.patch \
+    && patch --batch --forward --fuzz=0 -p1 -d /usr/local/openresty/luajit/share/lua/5.1 < /build/patches/api7-lua-resty-redis-connector-on_client_0.13.0-0+.patch \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-redis-cluster "${RESTY_LUA_RESTY_REDIS_CLUSTER_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-timer-ng "${RESTY_LUA_RESTY_TIMER_NG_VERSION}" \
     && /usr/local/openresty/luajit/bin/luarocks install lua-resty-maxminddb "${RESTY_LUA_RESTY_MAXMINDDB_VERSION}" \
@@ -923,6 +919,7 @@ RUN /usr/local/openresty/luajit/bin/luarocks install lua-lolhtml "${RESTY_LUA_LO
         fi
 
 FROM dockerhub.hanada.info/${RESTY_IMAGE_BASE}:${RESTY_IMAGE_TAG} AS runtime
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG RESTY_IMAGE_BASE
 ARG RESTY_IMAGE_TAG
@@ -967,7 +964,7 @@ RUN groupmod -n nginx www-data \
         libyaml-0-2 \
         libyaml-cpp0.8 \
         tzdata \
-    && echo "/usr/local/openresty/lib" > /etc/ld.so.conf.d/openresty.conf \
+    && echo "/usr/local/openresty/lib" > /etc/ld.so.conf.d/00-openresty.conf \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
