@@ -1,3 +1,54 @@
+Changes with OpenResty bundle 1.31.11.1.411                      28 Dec 2026
+
+    *) Feature: memc-nginx-module supports conditional upstream directives
+       (memc_connect_timeout, memc_send_timeout, memc_read_timeout,
+       memc_next_upstream, and memc_ignore_client_abort) inside when blocks.
+
+    *) Feature: stat 1.1.1 adds the stat_max_buckets directive, validates
+       stat_interval safely, and stabilizes bucket-limit regression tests.
+
+    *) Feature: proxy-redirect-follow 1.1.0 adds private-address,
+       protocol-downgrade, and credential-preservation controls and strips
+       cross-origin credentials during the proxy post-request phase.
+
+    *) Feature: proxy-filter 1.2.2 and grpc-filter 1.1.1 add post-request
+       filter phases, re-index modified upstream response headers, and guard
+       optional header slots.
+
+    *) Change: ssl-fingerprint 1.0.3 allows enabling HTTP and Stream TLS
+       fingerprinting independently and reuses a shared EVP_MD_CTX.
+
+    *) Change: nginx-ext 1.31.11 hardens persistent shared-memory snapshots
+       with automatic empty-slab fallback and .old cleanup, stores SSL
+       handshake timestamps as paired time_t and ngx_msec_t fields, preserves
+       unconditional upstream notification macros without --with-ext, and
+       bumps NGX_EXT_ABI_VERSION to 7.
+
+    *) Change: Dockerfile enables pipefail across build and runtime stages,
+       drops legacy OpenSSL cipher options, installs lua-resty-maxminddb
+       1.3.7 from Git against the bundled libmaxminddb 1.14.1, and runs
+       persistent cache upgrade checks in GitLab CI.
+
+    *) Bugfix: backport strict XML signature verification and hardening fixes
+       for lua-resty-saml 0.2.7, restore the ModSecurity /usr/local library
+       probe and upstream intervention cleanup, and harden lua-resty-core,
+       ngx_http_lua_module, and ngx_stream_lua_module patches.
+
+    *) Bugfix: update bundled C modules (backtrace 0.1.3, expr 1.0.5,
+       geoip2 3.5.1, secure-link-sign 1.1.0, cache-dechunk 1.0.2,
+       cache-purge 5.1.16, compression 1.0.4, cors 0.1.3, error-log-write
+       1.0.2, extra-variables 2.0.2/1.1.2, headers-control 1.0.3,
+       internal-redirect 2.0.2, log-set 1.0.2, loop-detect 1.0.2,
+       proxy-auth-aws 2.1.7, proxy-request-cookies-control 1.1.4, qrcode
+       1.1.1, security-headers 0.1.5, server-redirect 1.0.1, sorted-args
+       0.3.3, sysguard 0.2.2, trim 3.1.6, ua-parser 1.0.2, upstream-log
+       1.0.5, lua-config 2.2.1, lua-upstream-state 1.0.6, lua-var 2.0.2,
+       var 1.2.3) and Lua libraries (lua-resty-mlcache 2.8.1,
+       lua-resty-cookie 0.5.2, lua-lolhtml 1.1.2-1, lua-resty-m3u8 0.2.3-1,
+       lua-resty-ctx 1.0.1-1, lua-resty-gd 2.3.3.6-1, lua-resty-captcha
+       1.0.6-1) with memory-safety, bounds, overflow, and validation fixes.
+
+
 Changes with OpenResty bundle 1.31.11.1.410                      24 Dec 2026
 
     *) Feature: ngx_lua_config_module 2.2.0 supports repeatable typed

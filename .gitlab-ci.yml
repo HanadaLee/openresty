@@ -2,7 +2,7 @@ variables:
   HARBOR_IMAGE: registry.hanada.info/openresty/openresty
   DOCKERHUB_IMAGE: docker.io/hanadalee/openresty
   GHCR_IMAGE: ghcr.io/hanadalee/openresty
-  PREVIOUS_UPGRADE_IMAGE: registry.hanada.info/openresty/openresty:1.31.11.1.409
+  PREVIOUS_UPGRADE_IMAGE: registry.hanada.info/openresty/openresty:1.31.11.1.410
 
 stages:
   - build
