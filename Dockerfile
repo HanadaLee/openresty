@@ -107,7 +107,6 @@ ARG RESTY_NGX_HTTP_PROXY_HEADERS_CONTROL_MODULE_VERSION="1.0.2"
 ARG RESTY_NGX_HTTP_PROXY_REDIRECT_FOLLOW_MODULE_VERSION="1.1.0"
 ARG RESTY_NGX_HTTP_PROXY_REQUEST_COOKIES_CONTROL_MODULE_VERSION="1.1.4"
 ARG RESTY_NGX_HTTP_PROXY_SET_MODULE_VERSION="1.0.3"
-ARG RESTY_NGX_HTTP_QRCODE_MODULE_VERSION="1.1.1"
 ARG RESTY_NGX_HTTP_REPLACE_FILTER_MODULE_COMMIT="0b432c649d2dc27ca7cf122ed06ff24fd9d7b3cf"
 ARG RESTY_NGX_HTTP_REWRITE_STATUS_FILTER_MODULE_VERSION="1.0.1"
 ARG RESTY_NGX_HTTP_SECURITY_HEADERS_FILTER_MODULE_VERSION="0.1.5"
@@ -309,7 +308,6 @@ ARG RESTY_NGX_HTTP_PROXY_HEADERS_CONTROL_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_REDIRECT_FOLLOW_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_REQUEST_COOKIES_CONTROL_MODULE_VERSION
 ARG RESTY_NGX_HTTP_PROXY_SET_MODULE_VERSION
-ARG RESTY_NGX_HTTP_QRCODE_MODULE_VERSION
 ARG RESTY_NGX_HTTP_REPLACE_FILTER_MODULE_COMMIT
 ARG RESTY_NGX_HTTP_REWRITE_STATUS_FILTER_MODULE_VERSION
 ARG RESTY_NGX_HTTP_SECURITY_HEADERS_FILTER_MODULE_VERSION
@@ -408,7 +406,6 @@ ARG RESTY_CONFIG_OPTIONS="\
     --add-module=/build/modules/ngx_http_proxy_args_control_module \
     --add-module=/build/modules/ngx_http_proxy_set_module \
     --add-module=/build/modules/ngx_http_proxy_redirect_follow_module \
-    --add-module=/build/modules/ngx_http_qrcode_module \
     --add-module=/build/modules/ngx_http_replace_filter_module \
     --add-module=/build/modules/ngx_http_rewrite_status_filter_module \
     --add-module=/build/modules/ngx_http_security_headers_filter_module \
@@ -470,7 +467,6 @@ RUN groupmod -n nginx www-data \
         libcurl4-openssl-dev \
         libexif-dev \
         libexpat1-dev \
-        libgd-dev \
         libglib2.0-dev \
         libheif-dev \
         libhwy-dev \
@@ -482,7 +478,6 @@ RUN groupmod -n nginx www-data \
         libopenjp2-7-dev \
         libpango1.0-dev \
         libpoppler-glib-dev \
-        libqrencode-dev \
         libre2-dev \
         librocksdb-dev \
         librsvg2-dev \
@@ -598,7 +593,6 @@ RUN mkdir -p /build/modules \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_UA_PARSER_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_ua_parser_module.git ngx_http_ua_parser_module \
     && git clone --depth=1 --branch "${RESTY_NGX_BACKTRACE_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_backtrace_module.git ngx_backtrace_module \
     && git clone --depth=1 --branch "${RESTY_NGX_HTTP_SYSGUARD_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_sysguard_module.git ngx_http_sysguard_module \
-    && git clone --depth=1 --branch "${RESTY_NGX_HTTP_QRCODE_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_http_qrcode_module.git ngx_http_qrcode_module \
     && git clone --depth=1 --branch "${RESTY_NGX_LUA_EVENTS_MODULE_VERSION}" https://${RESTY_GIT_MIRROR}/Kong/lua-resty-events.git ngx_lua_events_module \
     && git clone --depth=1 --branch "${RESTY_NGX_STREAM_ACCESS_CONTROL_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_stream_access_control_module.git ngx_stream_access_control_module \
     && git clone --depth=1 --branch "${RESTY_NGX_STREAM_ERROR_LOG_WRITE_MODULE_VERSION}" https://${RESTY_GIT_REPO}/hanada/ngx_stream_error_log_write_module.git ngx_stream_error_log_write_module \

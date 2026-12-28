@@ -256,7 +256,6 @@ The following nginx module projects are added to the official OpenResty bundle, 
 | [ngx_http_proxy_redirect_follow_module](https://git.hanada.info/hanada/ngx_http_proxy_redirect_follow_module) | Follows upstream redirects without changing the client URI or cache key. |
 | [ngx_http_proxy_request_cookies_control_module](https://git.hanada.info/hanada/ngx_http_proxy_request_cookies_control_module) | Modifies cookies sent to upstreams. |
 | [ngx_http_proxy_set_module](https://git.hanada.info/hanada/ngx_http_proxy_set_module) | Assigns variables while processing upstream response headers. |
-| [ngx_http_qrcode_module](https://git.hanada.info/hanada/ngx_http_qrcode_module) | Generates and serves QR codes. |
 | [ngx_http_replace_filter_module](https://github.com/openresty/replace-filter-nginx-module) | Replaces matching response body content using regular expressions. |
 | [ngx_http_rewrite_status_filter_module](https://git.hanada.info/hanada/ngx_http_rewrite_status_filter_module) | Rewrites response status codes. |
 | [ngx_http_secure_link_hash_module](https://git.hanada.info/hanada/ngx_http_secure_link_hash_module) | Verifies hash-signed requests with optional time limits. |
