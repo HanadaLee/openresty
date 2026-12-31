@@ -3,7 +3,7 @@ ARG RESTY_NGINX_VERSION="1.31.11"
 ARG RESTY_MAJOR_VERSION=1
 ARG RESTY_RELEASE_VERSION=411
 ARG RESTY_VERSION="${RESTY_NGINX_VERSION}.${RESTY_MAJOR_VERSION}.${RESTY_RELEASE_VERSION}"
-ARG RESTY_COMMIT="290d8745a6d05dc55ec571e9c4552fa0aeb18021"
+ARG RESTY_COMMIT="a1ffaacc337e50b21c0fae6527c8717f699913e5"
 ARG RESTY_J="4"
 ARG RESTY_IMAGE_BASE="debian"
 ARG RESTY_IMAGE_TAG="trixie-slim"
@@ -43,7 +43,7 @@ ARG RESTY_LRANDOM_VERSION="20180729-1"
 ARG RESTY_LUAXXHASH_VERSION="1.0.0-1"
 ARG RESTY_XML2LUA_VERSION="1.6-2"
 ARG RESTY_LUA_FFI_ZLIB_VERSION="0.6-0"
-ARG RESTY_LUA_RESTY_OPENSSL_VERSION="1.10.0-1"
+ARG RESTY_LUA_RESTY_OPENSSL_VERSION="1.10.1-1"
 ARG RESTY_LUA_RESTY_HTTP_VERSION="0.18.0-0"
 ARG RESTY_LUA_RESTY_HMAC_FFI_VERSION="0.06-1"
 ARG RESTY_LUA_RESTY_LJSONSCHEMA_VERSION="1.2.0-2"
@@ -727,7 +727,7 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && echo "patching ngx_stream_lua_module" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-expose_request_struct_0.0.18RC2+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-access_by_lua_0.0.18RC2+.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-resolve_0.0.18RC2+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-resolver_0.0.20rc5+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-client_hello_retry_0.0.18RC2+.patch \
     && echo "patching ngx_stream_lua_module for ngx.fs" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_stream_lua_module-async_fs_0.0.20rc4+.patch \
@@ -740,13 +740,13 @@ RUN OPENRESTY_DIR="/build/openresty-${RESTY_VERSION}" \
     && cd "${OPENRESTY_DIR}"/bundle/lua-resty-core-* \
     && echo "patching lua-resty-core for preaccess_by_lua" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-preaccess_by_lua_0.1.34rc1+.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-resolve_0.1.33RC1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-resolver_0.1.35rc4+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-http_client_0.1.35rc3+.patch \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/lua-resty-core-cosocket_getbytes_0.1.35rc3+.patch \
     && cd "${OPENRESTY_DIR}"/bundle/ngx_lua-* \
     && echo "patching ngx_http_lua_module for preaccess_by_lua" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-preaccess_by_lua_0.10.31rc1+.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-resolve_0.10.31rc1+.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-resolver_0.10.32rc9+.patch \
     && echo "patching ngx_http_lua_module for native ClientHello retry" \
     && patch --batch --forward --fuzz=0 -p1 < /build/patches/ngx_http_lua_module-client_hello_retry_0.10.29rc1+.patch \
     && cd "${NGINX_DIR}" \

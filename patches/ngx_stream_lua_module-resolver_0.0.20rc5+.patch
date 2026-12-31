@@ -1,0 +1,355 @@
+diff --git a/src/ngx_stream_lua_resolver.c b/src/ngx_stream_lua_resolver.c
+--- a/src/ngx_stream_lua_resolver.c
++++ b/src/ngx_stream_lua_resolver.c
+@@ -2,27 +2,31 @@
+
+
+ #define NGX_STREAM_LUA_RESOLVER_MAX_NAME  254
++#define NGX_STREAM_LUA_RESOLVER_ALL       1
++#define NGX_STREAM_LUA_RESOLVER_PTR       2
+
+
+ typedef struct {
+-    u_char                          *buf;
+-    size_t                          *len;
+-    ngx_int_t                        rc;
++    u_char                           **buf;
++    size_t                            *len;
++    ngx_int_t                          rc;
+ } ngx_stream_lua_resolver_result_t;
+
+
+ typedef struct {
+-    ngx_stream_lua_request_t         *request;
+-    ngx_stream_lua_co_ctx_t          *coctx;
++    ngx_stream_lua_request_t          *request;
++    ngx_stream_lua_co_ctx_t           *coctx;
+     ngx_stream_lua_resolver_result_t  *result;
+-    ngx_event_t                       cancel_event;
+-    unsigned                          ipv4:1;
+-    unsigned                          ipv6:1;
++    ngx_event_t                        cancel_event;
++    unsigned                           ipv4:1;
++    unsigned                           ipv6:1;
++    unsigned                           mode:2;
+ } ngx_stream_lua_resolver_ctx_t;
+
+
+ static ngx_flag_t ngx_stream_lua_resolver_is_literal(const u_char *hostname,
+     size_t len);
++static void ngx_stream_lua_resolver_done(ngx_resolver_ctx_t *rctx);
+ static void ngx_stream_lua_resolver_handler(ngx_resolver_ctx_t *rctx);
+ static void ngx_stream_lua_resolver_cleanup(void *data);
+ static void ngx_stream_lua_resolver_cancel(ngx_event_t *ev);
+@@ -34,14 +38,19 @@
+ int
+ ngx_stream_lua_ffi_resolver_resolve(ngx_stream_lua_request_t *r,
+     const u_char *hostname, size_t hostname_len, int ipv4, int ipv6,
+-    u_char *buf, size_t *len)
+-{
+-    ngx_stream_lua_ctx_t              *lctx;
+-    ngx_stream_lua_co_ctx_t           *coctx;
+-    ngx_stream_core_srv_conf_t        *cscf;
+-    ngx_resolver_ctx_t                *rctx;
+-    ngx_stream_lua_resolver_ctx_t     *ctx;
+-    ngx_stream_lua_resolver_result_t   result;
++    int mode, u_char **out, size_t *len)
++{
++    u_char                           *buf;
++    ngx_int_t                         rc;
++    ngx_addr_t                        addr;
++    ngx_resolver_ctx_t               *rctx;
++    ngx_stream_lua_ctx_t             *lctx;
++    ngx_stream_lua_co_ctx_t          *coctx;
++    ngx_stream_core_srv_conf_t       *cscf;
++    ngx_stream_lua_resolver_ctx_t    *ctx;
++    ngx_stream_lua_resolver_result_t  result;
++
++    buf = *out;
+
+     if (r == NULL) {
+         return NGX_STREAM_LUA_FFI_NO_REQ_CTX;
+@@ -68,11 +77,28 @@
+     if (hostname_len == 0 || hostname_len > NGX_STREAM_LUA_RESOLVER_MAX_NAME
+         || memchr(hostname, '\0', hostname_len) != NULL)
+     {
+-        *len = ngx_snprintf(buf, *len, "invalid hostname") - buf;
+-        return NGX_ERROR;
+-    }
+-
+-    if (ngx_stream_lua_resolver_is_literal(hostname, hostname_len)) {
++        *len = ngx_snprintf(buf, *len, "%s", mode == NGX_STREAM_LUA_RESOLVER_PTR
++                            ? "invalid IP address" : "invalid hostname") - buf;
++        return NGX_ERROR;
++    }
++
++    if (mode == NGX_STREAM_LUA_RESOLVER_PTR) {
++        rc = ngx_parse_addr(r->pool, &addr, (u_char *) hostname, hostname_len);
++        if (rc != NGX_OK) {
++            *len = ngx_snprintf(buf, *len, "%s", rc == NGX_ERROR
++                                ? "no memory" : "invalid IP address") - buf;
++            return NGX_ERROR;
++        }
++
++    } else if (ngx_stream_lua_resolver_is_literal(hostname, hostname_len)) {
++        if (mode == NGX_STREAM_LUA_RESOLVER_ALL
++            && !(memchr(hostname, ':', hostname_len) != NULL ? ipv6 : ipv4))
++        {
++            *len = ngx_snprintf(buf, *len,
++                                "no addresses for the requested family") - buf;
++            return NGX_ERROR;
++        }
++
+         *len = ngx_snprintf(buf, *len, "%*s", hostname_len, hostname) - buf;
+         return NGX_OK;
+     }
+@@ -80,6 +106,11 @@
+     cscf = ngx_stream_lua_get_module_srv_conf(r, ngx_stream_core_module);
+     rctx = ngx_resolve_start(cscf->resolver, NULL);
+     if (rctx == NGX_NO_RESOLVER) {
++        if (mode) {
++            *len = ngx_snprintf(buf, *len, "no resolver defined") - buf;
++            return NGX_ERROR;
++        }
++
+         *len = ngx_snprintf(buf, *len, "no resolver defined to resolve \"%*s\"",
+                             hostname_len, hostname)
+                - buf;
+@@ -91,15 +122,16 @@
+         return NGX_ERROR;
+     }
+
+-    ctx = ngx_calloc(sizeof(ngx_stream_lua_resolver_ctx_t) + hostname_len,
+-                     r->connection->log);
++    ctx = ngx_calloc(sizeof(ngx_stream_lua_resolver_ctx_t)
++                     + (mode == NGX_STREAM_LUA_RESOLVER_PTR
++                        ? addr.socklen : hostname_len), r->connection->log);
+     if (ctx == NULL) {
+         ngx_resolve_name_done(rctx);
+         *len = ngx_snprintf(buf, *len, "no memory") - buf;
+         return NGX_ERROR;
+     }
+
+-    result.buf = buf;
++    result.buf = out;
+     result.len = len;
+     result.rc = NGX_AGAIN;
+
+@@ -108,15 +140,24 @@
+     ctx->result = &result;
+     ctx->ipv4 = ipv4 != 0;
+     ctx->ipv6 = ipv6 != 0;
++    ctx->mode = mode;
+
+     ctx->cancel_event.handler = ngx_stream_lua_resolver_cancel;
+     ctx->cancel_event.data = rctx;
+     ctx->cancel_event.log = ngx_cycle->log;
+
+-    /* The core resolver lowercases the name in place and can keep it. */
+-    rctx->name.len = hostname_len;
+-    rctx->name.data = (u_char *) (ctx + 1);
+-    ngx_memcpy(rctx->name.data, hostname, hostname_len);
++    if (mode == NGX_STREAM_LUA_RESOLVER_PTR) {
++        /* Posted cancellation can outlive the request pool. */
++        rctx->addr.sockaddr = (struct sockaddr *) (ctx + 1);
++        ngx_memcpy(rctx->addr.sockaddr, addr.sockaddr, addr.socklen);
++        rctx->addr.socklen = addr.socklen;
++
++    } else {
++        /* The core resolver lowercases the name in place and can keep it. */
++        rctx->name.len = hostname_len;
++        rctx->name.data = (u_char *) (ctx + 1);
++        ngx_memcpy(rctx->name.data, hostname, hostname_len);
++    }
+
+     rctx->handler = ngx_stream_lua_resolver_handler;
+     rctx->data = ctx;
+@@ -126,7 +167,9 @@
+     coctx->cleanup = ngx_stream_lua_resolver_cleanup;
+     coctx->data = ctx;
+
+-    if (ngx_resolve_name(rctx) != NGX_OK) {
++    rc = (mode == NGX_STREAM_LUA_RESOLVER_PTR) ? ngx_resolve_addr(rctx)
++                                               : ngx_resolve_name(rctx);
++    if (rc != NGX_OK) {
+         *len = ngx_snprintf(buf, *len, "%*s could not be resolved",
+                             hostname_len, hostname)
+                - buf;
+@@ -264,18 +307,55 @@
+
+ static ngx_int_t
+ ngx_stream_lua_resolver_result(ngx_resolver_ctx_t *rctx,
+-    ngx_stream_lua_resolver_ctx_t *ctx, u_char *buf, size_t *len)
+-{
++    ngx_stream_lua_resolver_ctx_t *ctx, u_char **out, size_t *len)
++{
++    u_char               *buf, *p;
++    size_t                size;
+     ngx_uint_t            i;
+     ngx_resolver_addr_t  *addr;
+
++    buf = *out;
++
+     if (rctx->state) {
++        if (ctx->mode) {
++            *len = ngx_snprintf(buf, *len, "%s",
++                                ngx_resolver_strerror(rctx->state)) - buf;
++            return NGX_ERROR;
++        }
++
+         *len = ngx_snprintf(buf, *len, "%V could not be resolved (%i: %s)",
+                             &rctx->name, rctx->state,
+                             ngx_resolver_strerror(rctx->state))
+                - buf;
+         return NGX_ERROR;
+     }
++
++    if (ctx->mode == NGX_STREAM_LUA_RESOLVER_PTR) {
++        if (rctx->name.len == 0) {
++            *len = ngx_snprintf(buf, *len, "no PTR record") - buf;
++            return NGX_ERROR;
++        }
++
++        *len = ngx_snprintf(buf, *len, "%V", &rctx->name) - buf;
++        return NGX_OK;
++    }
++
++    if (ctx->mode == NGX_STREAM_LUA_RESOLVER_ALL) {
++        /* Only large sets outgrow the caller's scratch buffer. */
++        size = rctx->naddrs * (NGX_INET6_ADDRSTRLEN + 1);
++        if (size > *len) {
++            p = ngx_pnalloc(ctx->request->pool, size);
++            if (p == NULL) {
++                *len = ngx_snprintf(buf, *len, "no memory") - buf;
++                return NGX_ERROR;
++            }
++
++            *out = buf = p;
++            *len = size;
++        }
++    }
++
++    p = buf;
+
+     for (i = 0; i < rctx->naddrs; i++) {
+         addr = &rctx->addrs[i];
+@@ -285,9 +365,27 @@
+ #endif
+            )
+         {
+-            *len = ngx_sock_ntop(addr->sockaddr, addr->socklen, buf, *len, 0);
+-            return NGX_OK;
+-        }
++            if (p != buf) {
++                *p++ = ' ';
++            }
++
++            p += ngx_sock_ntop(addr->sockaddr, addr->socklen, p,
++                               NGX_INET6_ADDRSTRLEN, 0);
++            if (ctx->mode != NGX_STREAM_LUA_RESOLVER_ALL) {
++                break;
++            }
++        }
++    }
++
++    if (p != buf) {
++        *len = p - buf;
++        return NGX_OK;
++    }
++
++    if (ctx->mode == NGX_STREAM_LUA_RESOLVER_ALL) {
++        *len = ngx_snprintf(buf, *len,
++                            "no addresses for the requested family") - buf;
++        return NGX_ERROR;
+     }
+
+     *len = ngx_snprintf(buf, *len, "no suitable address found for %V out of "
+@@ -298,18 +396,33 @@
+
+
+ static void
++ngx_stream_lua_resolver_done(ngx_resolver_ctx_t *rctx)
++{
++    ngx_stream_lua_resolver_ctx_t  *ctx = rctx->data;
++
++    if (ctx->mode == NGX_STREAM_LUA_RESOLVER_PTR) {
++        ngx_resolve_addr_done(rctx);
++
++    } else {
++        ngx_resolve_name_done(rctx);
++    }
++}
++
++
++static void
+ ngx_stream_lua_resolver_handler(ngx_resolver_ctx_t *rctx)
+ {
+     size_t                             len;
+-    u_char                             buf[NGX_MAX_ERROR_STR];
++    u_char                            *buf;
+     lua_State                         *L;
+     ngx_int_t                          rc;
+-    ngx_stream_lua_request_t          *r;
+     ngx_stream_lua_ctx_t              *lctx;
+     ngx_stream_lua_co_ctx_t           *coctx;
++    ngx_stream_lua_request_t          *r;
++    ngx_stream_lua_handler_pt          resume;
+     ngx_stream_lua_resolver_ctx_t     *ctx;
+     ngx_stream_lua_resolver_result_t  *result;
+-    ngx_stream_lua_handler_pt          resume;
++    u_char                             storage[NGX_MAX_ERROR_STR];
+
+     ctx = rctx->data;
+     result = ctx->result;
+@@ -323,12 +436,12 @@
+                                                         result->len);
+
+         } else {
+-            *result->len = ngx_snprintf(result->buf, *result->len,
++            *result->len = ngx_snprintf(*result->buf, *result->len,
+                                         "resolver lookup canceled")
+-                           - result->buf;
+-        }
+-
+-        ngx_resolve_name_done(rctx);
++                           - *result->buf;
++        }
++
++        ngx_stream_lua_resolver_done(rctx);
+         return;
+     }
+
+@@ -337,16 +450,17 @@
+             ngx_delete_posted_event(&ctx->cancel_event);
+         }
+
+-        ngx_resolve_name_done(rctx);
++        ngx_stream_lua_resolver_done(rctx);
+         ngx_free(ctx);
+         return;
+     }
+
+     r = ctx->request;
+-    len = sizeof(buf);
+-    rc = ngx_stream_lua_resolver_result(rctx, ctx, buf, &len);
+-
+-    ngx_resolve_name_done(rctx);
++    buf = storage;
++    len = sizeof(storage);
++    rc = ngx_stream_lua_resolver_result(rctx, ctx, &buf, &len);
++
++    ngx_stream_lua_resolver_done(rctx);
+     ngx_free(ctx);
+     coctx->cleanup = NULL;
+     coctx->data = NULL;
+@@ -404,9 +518,9 @@
+     ngx_log_debug0(NGX_LOG_DEBUG_STREAM, ev->log, 0,
+                    "stream lua resolver canceled lookup");
+
+-    ngx_resolve_name_done(rctx);
++    ngx_stream_lua_resolver_done(rctx);
+     ngx_free(ctx);
+ }
+
+
+ static ngx_int_t

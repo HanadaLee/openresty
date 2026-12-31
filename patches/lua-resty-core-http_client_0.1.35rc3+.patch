@@ -63,10 +63,10 @@ diff --git a/lib/resty/core.lua b/lib/resty/core.lua
 index a7fb39b..3568cd5 100755
 --- a/lib/resty/core.lua
 +++ b/lib/resty/core.lua
-@@ -27,6 +27,7 @@ require "resty.core.socket"
+@@ -26,6 +26,7 @@
+ require "resty.core.socket"
  require "resty.core.misc"
  require "resty.core.ctx"
- require "resty.core.resolver"
 +require "resty.core.http"
  
  

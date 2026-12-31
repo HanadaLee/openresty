@@ -1,0 +1,149 @@
+diff --git a/lib/ngx/resolver.lua b/lib/ngx/resolver.lua
+--- a/lib/ngx/resolver.lua
++++ b/lib/ngx/resolver.lua
+@@ -8,6 +8,13 @@
+ local co_yield = coroutine._yield
+ local error = error
+ local type = type
++local find = string.find
++local gmatch = string.gmatch
++local out = ffi.new("unsigned char *[1]")
++
++local SINGLE = 0
++local ALL = 1
++local PTR = 2
+
+ local FFI_OK = base.FFI_OK
+ local FFI_AGAIN = base.FFI_AGAIN
+@@ -24,7 +31,7 @@
+     ffi.cdef[[
+     int ngx_http_lua_ffi_resolver_resolve(ngx_http_request_t *r,
+         const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
+-        unsigned char *buf, size_t *len);
++        int mode, unsigned char **out, size_t *len);
+     ]]
+
+     ngx_lua_ffi_resolver_resolve = ffi.C.ngx_http_lua_ffi_resolver_resolve
+@@ -33,7 +40,7 @@
+     ffi.cdef[[
+     int ngx_stream_lua_ffi_resolver_resolve(ngx_stream_lua_request_t *r,
+         const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
+-        unsigned char *buf, size_t *len);
++        int mode, unsigned char **out, size_t *len);
+     ]]
+
+     ngx_lua_ffi_resolver_resolve = ffi.C.ngx_stream_lua_ffi_resolver_resolve
+@@ -42,44 +49,67 @@
+ local _M = { version = base.version }
+
+
+-local function resolve(hostname, ipv4, ipv6)
++local function lookup(hostname, ipv4, ipv6, mode)
+     if type(hostname) ~= "string" then
+-        error("hostname must be a string", 2)
++        error("hostname must be a string", 3)
+     end
+
+     local r = get_request()
+     if not r then
+-        error("no request found", 2)
++        error("no request found", 3)
+     end
+
+-    local buf = get_string_buf(BUF_SIZE)
++    out[0] = get_string_buf(BUF_SIZE)
+     local len = get_size_ptr()
+     len[0] = BUF_SIZE
+
+     local rc = ngx_lua_ffi_resolver_resolve(r, hostname, #hostname,
+                                            ipv4 == false and 0 or 1,
+-                                           ipv6 and 1 or 0, buf, len)
++                                           ipv6 and 1 or 0, mode, out, len)
+     if rc == FFI_AGAIN then
+         return co_yield()
+     end
+
+     if rc == FFI_OK then
+-        return ffi_str(buf, len[0])
++        return ffi_str(out[0], len[0])
+     end
+
+     if rc == FFI_NO_REQ_CTX then
+-        error("no request ctx found", 2)
++        error("no request ctx found", 3)
+     end
+
+-    local err = ffi_str(buf, len[0])
+-    if rc == FFI_BAD_CONTEXT then
+-        error(err, 2)
++    local err = ffi_str(out[0], len[0])
++    if rc == FFI_BAD_CONTEXT and mode == SINGLE then
++        error(err, 3)
+     end
+
+     return nil, err
+ end
+
+
+-_M.resolve = resolve
++function _M.resolve(hostname, ipv4, ipv6)
++    return lookup(hostname, ipv4, ipv6, SINGLE)
++end
++
++
++function _M.resolve_all(hostname, ipv4, ipv6)
++    local list, err = lookup(hostname, ipv4, ipv6 ~= false, ALL)
++    if not list then
++        return nil, err
++    end
++
++    local addrs = {}
++    for addr in gmatch(list, "%S+") do
++        addrs[#addrs + 1] = { addr = addr, type = find(addr, ":", 1, true) and 6 or 4 }
++    end
++
++    return addrs
++end
++
++
++function _M.reverse(ip)
++    return lookup(ip, false, false, PTR)
++end
++
+
+ return _M
+diff --git a/lib/ngx/resolver.md b/lib/ngx/resolver.md
+--- a/lib/ngx/resolver.md
++++ b/lib/ngx/resolver.md
+@@ -11,6 +11,8 @@
+ * [Synopsis](#synopsis)
+ * [Methods](#methods)
+     * [resolve](#resolve)
++    * [resolve_all](#resolve_all)
++    * [reverse](#reverse)
+ * [Community](#community)
+     * [English Mailing List](#english-mailing-list)
+     * [Chinese Mailing List](#chinese-mailing-list)
+@@ -123,7 +125,22 @@
+
+ [Back to TOC](#table-of-contents)
+
++resolve_all
++-----------
++**syntax:** *addresses, err = resolver.resolve_all(hostname, ipv4, ipv6)*
++
++Returns an array of matching addresses or `nil, err` on failure. Each entry
++has an `addr` string and a numeric `type` of 4 or 6. The optional IPv4 and
++IPv6 flags both default to true and filter literals as well as DNS results.
++
++reverse
++-------
++**syntax:** *name, err = resolver.reverse(ip)*
++
++Returns the PTR hostname for an IPv4 or IPv6 address or `nil, err` on failure.
++The lookup uses the same resolver, timeout and yieldable contexts as `resolve`.
++
+ Community
+ =========
+
+ [Back to TOC](#table-of-contents)

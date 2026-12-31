@@ -61,6 +61,10 @@ def dns_server(sock, index):
             code = 2
         elif host == "alias.example":
             answers = [dns_answer(5, dns_name("target.example"))]
+        elif host == "large.example":
+            if qtype == 1:
+                answers = [dns_answer(1, socket.inet_aton("192.0.2." + str(i)))
+                           for i in range(1, 65)]
         elif qtype == 1:
             addresses = {
                 "target.example": ["127.0.0.2", "127.0.0.3"],
@@ -113,13 +117,16 @@ with tempfile.TemporaryDirectory(prefix="resolver-lua-api-") as tmp:
     directory = Path(tmp)
     (directory / "logs").mkdir()
     (directory / "resolve-format.lua").write_text("""
+local resolver = require "ngx.resolver"
+
 local function lookup(host, family)
-    local addrs, err = ngx.resolve(host, family)
+    if family == "ptr" then
+        local name, err = resolver.reverse(host)
+        return name or err
+    end
+    local addrs, err = resolver.resolve_all(host, family ~= "ipv6", family ~= "ipv4")
     if not addrs then
         return err
-    end
-    if family == "ptr" then
-        return addrs
     end
     local result = {}
     for i, addr in ipairs(addrs) do
@@ -148,7 +155,7 @@ http {{
     upstream proxy_test {{
         server 0.0.0.1:1;
         balancer_by_lua_block {{
-            local addrs, err = ngx.resolve("127.0.0.1")
+            local addrs, err = require("ngx.resolver").resolve_all("127.0.0.1")
             assert(not addrs and err:find("balancer", 1, true), err)
             assert(require("ngx.balancer").set_current_peer("127.0.0.1", {http_port}))
         }}
@@ -167,6 +174,13 @@ http {{
                 ngx.ctx.answer = lookup(ngx.var.arg_host, ngx.var.arg_family)
             }}
             content_by_lua_block {{ ngx.say(ngx.ctx.answer) }}
+        }}
+        location = /both {{
+            content_by_lua_block {{
+                local addr = assert(require("ngx.resolver").resolve("shared.example"))
+                local lookup = require "resolve_format"
+                ngx.say(addr, " ", lookup("shared.example", "ipv4"))
+            }}
         }}
         location = /preaccess {{
             preaccess_by_lua_block {{
@@ -257,12 +271,13 @@ stream {{
         resolver_timeout 250ms;
         preread_by_lua_block {{
             local lookup = require "resolve_format"
+            ngx.ctx.native = assert(require("ngx.resolver").resolve("stream.example"))
             ngx.ctx.answer = lookup("stream.example", "ipv4")
             ngx.ctx.ptr4 = lookup("192.0.2.1", "ptr")
             ngx.ctx.ptr6 = lookup("2001:db8::1", "ptr")
         }}
         content_by_lua_block {{
-            ngx.say(ngx.ctx.answer)
+            ngx.say(ngx.ctx.native, " ", ngx.ctx.answer)
             ngx.say(ngx.ctx.ptr4, " ", ngx.ctx.ptr6)
         }}
     }}
@@ -285,6 +300,17 @@ stream {{
             assert request("/resolve?host=alias.example&family=ipv6") == "6/::1"
             assert queries[0, "alias.example", 1] == 1, queries
             print("PASS HTTP precontent resolves CNAME and all A/AAAA addresses")
+
+            assert request("/both") == "127.0.0.1 4/127.0.0.1"
+            assert queries[0, "shared.example", 1] == 1, queries
+            print("PASS single and multiple address lookups share the HTTP address cache")
+
+            many = ",".join(sorted("4/192.0.2." + str(i) for i in range(1, 65)))
+            assert request("/resolve?host=large.example") == many
+            assert request("/resolve?host=large.example") == many
+            assert queries[0, "large.example", 1] == 1, queries
+            assert request("/resolve?host=::1&family=ipv4") == "no addresses for the requested family"
+            print("PASS large asynchronous and cached results and literal family filters")
 
             assert request("/preaccess") == "4/127.0.0.1"
             assert queries[0, "preaccess.example", 1] == 1, queries
@@ -328,8 +354,10 @@ stream {{
 
             with socket.create_connection(("127.0.0.1", stream_port), 5) as sock:
                 sock.sendall(b"x")
-                output = b"4/127.0.0.1\nptr.example ptr.example\n"
+                output = b"127.0.0.1 4/127.0.0.1\nptr.example ptr.example\n"
                 assert sock.makefile("rb").read(len(output)) == output
+            assert queries[0, "stream.example", 1] == 1, queries
+            print("PASS single and multiple address lookups share the Stream address cache")
             assert request("/timer") == "4/127.0.0.1"
             assert request("/balanced") == "ok"
             print("PASS Stream preread, HTTP timers and balancer context checks")

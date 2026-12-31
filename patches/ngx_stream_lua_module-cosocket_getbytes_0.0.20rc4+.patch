@@ -23,7 +23,7 @@ diff --git a/src/ngx_stream_lua_socket_tcp.c b/src/ngx_stream_lua_socket_tcp.c
      lua_rawset(L, LUA_REGISTRYINDEX);
      /* }}} */
  
-@@ -3394,6 +3396,10 @@
+@@ -3711,6 +3713,10 @@
              return NGX_ERROR;
          }
  
@@ -33,7 +33,7 @@ diff --git a/src/ngx_stream_lua_socket_tcp.c b/src/ngx_stream_lua_socket_tcp.c
 +
          b->last += n;
  
-     }
+         if (u->raw_downstream) {
 @@ -4361,6 +4367,10 @@
          n = c->send(c, b->pos, b->last - b->pos);
  

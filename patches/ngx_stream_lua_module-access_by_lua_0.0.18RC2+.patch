@@ -633,14 +633,14 @@ diff --git a/src/ngx_stream_lua_module.c b/src/ngx_stream_lua_module.c
 index 772e8c5..1cbb3a6 100644
 --- a/src/ngx_stream_lua_module.c
 +++ b/src/ngx_stream_lua_module.c
-@@ -37,6 +37,7 @@
+@@ -38,6 +38,7 @@
  #endif
  
  #include "ngx_stream_lua_prereadby.h"
 +#include "ngx_stream_lua_accessby.h"
  
  
- #if !defined(OPENSSL_VERSION_NUMBER) || OPENSSL_VERSION_NUMBER > 0x101010afL
+ /*
 @@ -256,6 +257,28 @@ static ngx_command_t ngx_stream_lua_cmds[] = {
        0,
        (void *) ngx_stream_lua_preread_handler_inline },
@@ -766,8 +766,8 @@ index 35bbfe5..42e1288 100644
 diff --git a/src/ngx_stream_lua_request.h b/src/ngx_stream_lua_request.h
 --- a/src/ngx_stream_lua_request.h
 +++ b/src/ngx_stream_lua_request.h
-@@ -39,6 +39,7 @@ struct ngx_stream_lua_request_s {
- 
+@@ -52,6 +52,7 @@ struct ngx_stream_lua_request_s {
+ ngx_int_t ngx_stream_lua_check_closed_socket(ngx_stream_lua_request_t *r);
  void ngx_stream_lua_empty_handler(ngx_event_t *wev);
  void ngx_stream_lua_request_handler(ngx_event_t *ev);
 +void ngx_stream_lua_request_empty_handler(ngx_stream_lua_request_t *r);

@@ -1724,7 +1724,7 @@ index 13acfa6a1..675445d3e 100644
  
  #define NGX_MODULE_V1                                                         \
 diff --git a/src/core/ngx_resolver.c b/src/core/ngx_resolver.c
-index ac43117f5..1e84d2658 100644
+index ac43117f5..a9625d07d 100644
 --- a/src/core/ngx_resolver.c
 +++ b/src/core/ngx_resolver.c
 @@ -54,6 +54,120 @@ typedef struct {
@@ -1875,7 +1875,7 @@ index ac43117f5..1e84d2658 100644
      ngx_uint_t ident, ngx_uint_t code, ngx_uint_t nan);
  static ngx_resolver_node_t *ngx_resolver_lookup_name(ngx_resolver_t *r,
      ngx_str_t *name, uint32_t hash);
-@@ -122,6 +248,121 @@ static void ngx_resolver_resolve_srv_names(ngx_resolver_ctx_t *ctx,
+@@ -122,6 +248,123 @@ static void ngx_resolver_resolve_srv_names(ngx_resolver_ctx_t *ctx,
  static void ngx_resolver_srv_names_handler(ngx_resolver_ctx_t *ctx);
  static ngx_int_t ngx_resolver_cmp_srvs(const void *one, const void *two);
  
@@ -1936,6 +1936,8 @@ index ac43117f5..1e84d2658 100644
 +static void ngx_resolver_peer_failed(ngx_resolver_t *r,
 +    ngx_resolver_node_t *rn);
 +static void ngx_resolver_peer_live(ngx_resolver_t *r, ngx_resolver_node_t *rn);
++static ngx_uint_t ngx_resolver_protected_answer(ngx_resolver_t *r,
++    ngx_resolver_node_t *rn);
 +static ngx_resolver_node_t *ngx_resolver_lookup_negative(ngx_resolver_t *r,
 +    ngx_resolver_ctx_t *ctx, ngx_str_t *name, uint32_t hash);
 +static void ngx_resolver_invalidate_negative(ngx_resolver_t *r,
@@ -1997,7 +1999,7 @@ index ac43117f5..1e84d2658 100644
  #if (NGX_HAVE_INET6)
  static void ngx_resolver_rbtree_insert_addr6_value(ngx_rbtree_node_t *temp,
      ngx_rbtree_node_t *node, ngx_rbtree_node_t *sentinel);
-@@ -130,15 +371,69 @@ static ngx_resolver_node_t *ngx_resolver_lookup_addr6(ngx_resolver_t *r,
+@@ -130,15 +373,69 @@ static ngx_resolver_node_t *ngx_resolver_lookup_addr6(ngx_resolver_t *r,
  #endif
  
  
@@ -2067,7 +2069,7 @@ index ac43117f5..1e84d2658 100644
  
      r = ngx_pcalloc(cf->pool, sizeof(ngx_resolver_t));
      if (r == NULL) {
-@@ -160,14 +455,25 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
+@@ -160,14 +457,25 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
  
      r->ipv4 = 1;
  
@@ -2093,7 +2095,7 @@ index ac43117f5..1e84d2658 100644
  
      ngx_queue_init(&r->name_resend_queue);
      ngx_queue_init(&r->srv_resend_queue);
-@@ -202,6 +508,33 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
+@@ -202,6 +510,33 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
      r->log = &cf->cycle->new_log;
      r->log_level = NGX_LOG_ERR;
  
@@ -2127,7 +2129,7 @@ index ac43117f5..1e84d2658 100644
      if (n) {
          if (ngx_array_init(&r->connections, cf->pool, n,
                             sizeof(ngx_resolver_connection_t))
-@@ -301,6 +634,16 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
+@@ -301,6 +636,16 @@ ngx_resolver_create(ngx_conf_t *cf, ngx_str_t *names, ngx_uint_t n)
      }
  #endif
  
@@ -2144,7 +2146,7 @@ index ac43117f5..1e84d2658 100644
      if (n && r->connections.nelts == 0) {
          ngx_conf_log_error(NGX_LOG_EMERG, cf, 0, "no name servers defined");
          return NULL;
-@@ -320,6 +663,10 @@ ngx_resolver_cleanup(void *data)
+@@ -320,6 +665,10 @@ ngx_resolver_cleanup(void *data)
  
      ngx_log_debug0(NGX_LOG_DEBUG_CORE, ngx_cycle->log, 0, "cleanup resolver");
  
@@ -2155,7 +2157,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_cleanup_tree(r, &r->name_rbtree);
  
      ngx_resolver_cleanup_tree(r, &r->srv_rbtree);
-@@ -381,6 +728,10 @@ ngx_resolver_cleanup_tree(ngx_resolver_t *r, ngx_rbtree_t *tree)
+@@ -381,6 +730,10 @@ ngx_resolver_cleanup_tree(ngx_resolver_t *r, ngx_rbtree_t *tree)
                  ngx_resolver_free(r, ctx->event);
              }
  
@@ -2166,7 +2168,7 @@ index ac43117f5..1e84d2658 100644
              ngx_resolver_free(r, ctx);
          }
  
-@@ -397,6 +748,17 @@ ngx_resolve_start(ngx_resolver_t *r, ngx_resolver_ctx_t *temp)
+@@ -397,6 +750,17 @@ ngx_resolve_start(ngx_resolver_t *r, ngx_resolver_ctx_t *temp)
      in_addr_t            addr;
      ngx_resolver_ctx_t  *ctx;
  
@@ -2184,7 +2186,7 @@ index ac43117f5..1e84d2658 100644
      if (temp) {
          addr = ngx_inet_addr(temp->name.data, temp->name.len);
  
-@@ -424,6 +786,10 @@ ngx_resolve_start(ngx_resolver_t *r, ngx_resolver_ctx_t *temp)
+@@ -424,6 +788,10 @@ ngx_resolve_start(ngx_resolver_t *r, ngx_resolver_ctx_t *temp)
  
      if (ctx) {
          ctx->resolver = r;
@@ -2195,7 +2197,7 @@ index ac43117f5..1e84d2658 100644
      }
  
      return ctx;
-@@ -452,6 +818,14 @@ ngx_resolve_name(ngx_resolver_ctx_t *ctx)
+@@ -452,6 +820,14 @@ ngx_resolve_name(ngx_resolver_ctx_t *ctx)
          return NGX_OK;
      }
  
@@ -2210,7 +2212,7 @@ index ac43117f5..1e84d2658 100644
      if (ctx->service.len) {
          slen = ctx->service.len;
  
-@@ -501,11 +875,20 @@ ngx_resolve_name(ngx_resolver_ctx_t *ctx)
+@@ -501,11 +877,20 @@ ngx_resolve_name(ngx_resolver_ctx_t *ctx)
      /* NGX_ERROR */
  
      if (ctx->event) {
@@ -2231,7 +2233,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_free(r, ctx);
  
      return NGX_ERROR;
-@@ -516,6 +899,9 @@ void
+@@ -516,6 +901,9 @@ void
  ngx_resolve_name_done(ngx_resolver_ctx_t *ctx)
  {
      ngx_uint_t            i;
@@ -2241,7 +2243,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_t       *r;
      ngx_resolver_ctx_t   *w, **p;
      ngx_resolver_node_t  *rn;
-@@ -535,6 +921,10 @@ ngx_resolve_name_done(ngx_resolver_ctx_t *ctx)
+@@ -535,6 +923,10 @@ ngx_resolve_name_done(ngx_resolver_ctx_t *ctx)
  
      /* lock name mutex */
  
@@ -2252,7 +2254,7 @@ index ac43117f5..1e84d2658 100644
      if (ctx->nsrvs) {
          for (i = 0; i < ctx->nsrvs; i++) {
              if (ctx->srvs[i].ctx) {
-@@ -575,7 +965,11 @@ ngx_resolve_name_done(ngx_resolver_ctx_t *ctx)
+@@ -575,7 +967,11 @@ ngx_resolve_name_done(ngx_resolver_ctx_t *ctx)
                             "could not cancel %V resolving", &ctx->name);
          }
  
@@ -2264,7 +2266,7 @@ index ac43117f5..1e84d2658 100644
      }
  
  done:
-@@ -596,6 +990,14 @@ done:
+@@ -596,6 +992,14 @@ done:
          ctx->event = NULL;
      }
  
@@ -2279,20 +2281,18 @@ index ac43117f5..1e84d2658 100644
      if (ctx->handler != ngx_resolver_free_handler) {
          ngx_resolver_free_locked(r, ctx);
      }
-@@ -626,21 +1028,64 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -621,26 +1025,71 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+     ngx_resolver_ctx_t   *next, *last;
+     ngx_resolver_addr_t  *addrs;
+     ngx_resolver_node_t  *rn;
++#if (NGX_EXT)
++    ngx_resolver_node_t  *negative;
++#endif
+
+     ngx_strlow(name->data, name->data, name->len);
  
      hash = ngx_crc32_short(name->data, name->len);
  
-+#if (NGX_EXT)
-+
-+    rn = ngx_resolver_lookup_negative(r, ctx, name, hash);
-+    if (rn) {
-+        ngx_resolver_report_error(ctx, NGX_RESOLVE_NXDOMAIN, rn->valid);
-+        return NGX_OK;
-+    }
-+
-+#endif
-+
      if (ctx->service.len) {
 +
 +#if (NGX_EXT)
@@ -2332,6 +2332,15 @@ index ac43117f5..1e84d2658 100644
  
 +#if (NGX_EXT)
 +
++    if (r->negative_valid && !ngx_resolver_protected_answer(r, rn)) {
++        negative = ngx_resolver_lookup_negative(r, ctx, name, hash);
++        if (negative != NULL) {
++            ngx_resolver_report_error(ctx, NGX_RESOLVE_NXDOMAIN,
++                                      negative->valid);
++            return NGX_OK;
++        }
++    }
++
 +    if (rn) {
 +        rc = ngx_resolver_use_stale(r, rn, ctx, 0);
 +        if (rc != NGX_DECLINED) {
@@ -2344,7 +2353,7 @@ index ac43117f5..1e84d2658 100644
      if (rn) {
  
          /* ctx can be a list after NGX_RESOLVE_CNAME */
-@@ -656,6 +1101,13 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -656,6 +1105,13 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
  
              ngx_queue_insert_head(expire_queue, &rn->queue);
  
@@ -2358,7 +2367,7 @@ index ac43117f5..1e84d2658 100644
              naddrs = (rn->naddrs == (u_short) -1) ? 0 : rn->naddrs;
  #if (NGX_HAVE_INET6)
              naddrs += (rn->naddrs6 == (u_short) -1) ? 0 : rn->naddrs6;
-@@ -760,6 +1212,12 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -760,6 +1216,12 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
                  return NGX_ERROR;
              }
  
@@ -2371,7 +2380,7 @@ index ac43117f5..1e84d2658 100644
              last->next = rn->waiting;
              rn->waiting = ctx;
              ctx->state = NGX_AGAIN;
-@@ -770,9 +1228,23 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -770,9 +1232,23 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
                  ctx = ctx->next;
              } while (ctx);
  
@@ -2395,7 +2404,7 @@ index ac43117f5..1e84d2658 100644
          ngx_queue_remove(&rn->queue);
  
          /* lock alloc mutex */
-@@ -831,6 +1303,16 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -831,6 +1307,16 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
          rn->query6 = NULL;
  #endif
  
@@ -2412,7 +2421,7 @@ index ac43117f5..1e84d2658 100644
          ngx_rbtree_insert(tree, &rn->node);
      }
  
-@@ -848,6 +1330,11 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -848,6 +1334,11 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
      if (rc == NGX_DECLINED) {
          ngx_rbtree_delete(tree, &rn->node);
  
@@ -2424,7 +2433,7 @@ index ac43117f5..1e84d2658 100644
          if (rn->query) {
              ngx_resolver_free(r, rn->query);
          }
-@@ -867,11 +1354,27 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -867,11 +1358,27 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
          return NGX_OK;
      }
  
@@ -2452,7 +2461,7 @@ index ac43117f5..1e84d2658 100644
      rn->naddrs = r->ipv4 ? (u_short) -1 : 0;
      rn->tcp = 0;
  #if (NGX_HAVE_INET6)
-@@ -918,6 +1421,14 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
+@@ -918,6 +1425,14 @@ ngx_resolve_name_locked(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
          ctx = ctx->next;
      } while (ctx);
  
@@ -2467,7 +2476,7 @@ index ac43117f5..1e84d2658 100644
      return NGX_AGAIN;
  
  failed:
-@@ -930,6 +1441,11 @@ failed:
+@@ -930,6 +1445,11 @@ failed:
  
      ngx_resolver_free(r, rn->name);
  
@@ -2479,7 +2488,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_free(r, rn);
  
      return NGX_ERROR;
-@@ -941,6 +1457,9 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -941,6 +1461,9 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  {
      u_char               *name;
      in_addr_t             addr;
@@ -2489,7 +2498,7 @@ index ac43117f5..1e84d2658 100644
      ngx_queue_t          *resend_queue, *expire_queue;
      ngx_rbtree_t         *tree;
      ngx_resolver_t       *r;
-@@ -961,6 +1480,19 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -961,6 +1484,19 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  
      r = ctx->resolver;
  
@@ -2509,7 +2518,7 @@ index ac43117f5..1e84d2658 100644
      switch (ctx->addr.sockaddr->sa_family) {
  
  #if (NGX_HAVE_INET6)
-@@ -970,7 +1502,18 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -970,7 +1506,18 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  
          /* lock addr mutex */
  
@@ -2528,7 +2537,7 @@ index ac43117f5..1e84d2658 100644
  
          tree = &r->addr6_rbtree;
          resend_queue = &r->addr6_resend_queue;
-@@ -985,13 +1528,38 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -985,13 +1532,38 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  
          /* lock addr mutex */
  
@@ -2567,7 +2576,7 @@ index ac43117f5..1e84d2658 100644
      if (rn) {
  
          if (rn->valid >= ngx_time()) {
-@@ -1004,8 +1572,22 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -1004,8 +1576,22 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  
              ngx_queue_insert_head(expire_queue, &rn->queue);
  
@@ -2590,7 +2599,7 @@ index ac43117f5..1e84d2658 100644
                  ngx_resolver_free(r, ctx);
                  return NGX_ERROR;
              }
-@@ -1030,6 +1612,12 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -1030,6 +1616,12 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
                  return NGX_ERROR;
              }
  
@@ -2603,7 +2612,7 @@ index ac43117f5..1e84d2658 100644
              ctx->next = rn->waiting;
              rn->waiting = ctx;
              ctx->state = NGX_AGAIN;
-@@ -1038,9 +1626,23 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -1038,9 +1630,23 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
  
              /* unlock addr mutex */
  
@@ -2627,7 +2636,7 @@ index ac43117f5..1e84d2658 100644
          ngx_queue_remove(&rn->queue);
  
          ngx_resolver_free(r, rn->query);
-@@ -1073,6 +1675,16 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -1073,6 +1679,16 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
          rn->query6 = NULL;
  #endif
  
@@ -2644,20 +2653,19 @@ index ac43117f5..1e84d2658 100644
          ngx_rbtree_insert(tree, &rn->node);
      }
  
-@@ -1080,10 +1692,26 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+@@ -1080,11 +1696,27 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
          goto failed;
      }
  
 -    rn->last_connection = r->last_connection++;
 -    if (r->last_connection == r->connections.nelts) {
 -        r->last_connection = 0;
--    }
 +#if (NGX_EXT)
 +
 +    if (ngx_resolver_prepare_query(r, rn, ctx) != NGX_OK) {
 +        goto failed;
-+    }
-+
+     }
+
 +#endif
 +
 +    rn->last_connection = r->last_connection++;
@@ -2672,10 +2680,11 @@ index ac43117f5..1e84d2658 100644
 +    }
 +
 +#endif
- 
++
      rn->naddrs = (u_short) -1;
      rn->tcp = 0;
-@@ -1131,6 +1759,14 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
+ #if (NGX_HAVE_INET6)
+@@ -1131,6 +1763,14 @@ ngx_resolve_addr(ngx_resolver_ctx_t *ctx)
      ctx->async = 1;
      ctx->node = rn;
  
@@ -2690,7 +2699,7 @@ index ac43117f5..1e84d2658 100644
      return NGX_OK;
  
  failed:
-@@ -1142,15 +1778,42 @@ failed:
+@@ -1142,15 +1782,42 @@ failed:
              ngx_resolver_free(r, rn->query);
          }
  
@@ -2733,7 +2742,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_free(r, ctx);
  
      return NGX_ERROR;
-@@ -1160,6 +1823,9 @@ failed:
+@@ -1160,6 +1827,9 @@ failed:
  void
  ngx_resolve_addr_done(ngx_resolver_ctx_t *ctx)
  {
@@ -2743,7 +2752,7 @@ index ac43117f5..1e84d2658 100644
      ngx_queue_t          *expire_queue;
      ngx_rbtree_t         *tree;
      ngx_resolver_t       *r;
-@@ -1191,10 +1857,20 @@ ngx_resolve_addr_done(ngx_resolver_ctx_t *ctx)
+@@ -1191,10 +1861,20 @@ ngx_resolve_addr_done(ngx_resolver_ctx_t *ctx)
  
      /* lock addr mutex */
  
@@ -2764,7 +2773,7 @@ index ac43117f5..1e84d2658 100644
          if (rn) {
              p = &rn->waiting;
              w = rn->waiting;
-@@ -1225,7 +1901,11 @@ ngx_resolve_addr_done(ngx_resolver_ctx_t *ctx)
+@@ -1225,7 +1905,11 @@ ngx_resolve_addr_done(ngx_resolver_ctx_t *ctx)
          }
  #endif
  
@@ -2776,7 +2785,7 @@ index ac43117f5..1e84d2658 100644
      }
  
  done:
-@@ -1241,6 +1921,14 @@ done:
+@@ -1241,6 +1925,14 @@ done:
          ctx->event = NULL;
      }
  
@@ -2791,7 +2800,7 @@ index ac43117f5..1e84d2658 100644
      if (ctx->handler != ngx_resolver_free_handler) {
          ngx_resolver_free_locked(r, ctx);
      }
-@@ -1278,6 +1966,20 @@ ngx_resolver_expire(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
+@@ -1278,6 +1970,20 @@ ngx_resolver_expire(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
              return;
          }
  
@@ -2812,7 +2821,7 @@ index ac43117f5..1e84d2658 100644
          ngx_log_debug2(NGX_LOG_DEBUG_CORE, r->log, 0,
                         "resolver expire \"%*s\"", (size_t) rn->nlen, rn->name);
  
-@@ -1295,10 +1997,30 @@ ngx_resolver_send_query(ngx_resolver_t *r, ngx_resolver_node_t *rn)
+@@ -1295,10 +2001,30 @@ ngx_resolver_send_query(ngx_resolver_t *r, ngx_resolver_node_t *rn)
  {
      ngx_int_t                   rc;
      ngx_resolver_connection_t  *rec;
@@ -2843,7 +2852,7 @@ index ac43117f5..1e84d2658 100644
      if (rec->log.handler == NULL) {
          rec->log = *r->log;
          rec->log.handler = ngx_resolver_log_error;
-@@ -1555,6 +2277,40 @@ ngx_resolver_resend(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
+@@ -1555,6 +2281,40 @@ ngx_resolver_resend(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
                         "resolver resend \"%*s\" %p",
                         (size_t) rn->nlen, rn->name, rn->waiting);
  
@@ -2884,7 +2893,7 @@ index ac43117f5..1e84d2658 100644
          ngx_queue_remove(q);
  
          if (rn->waiting) {
-@@ -1572,6 +2328,20 @@ ngx_resolver_resend(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
+@@ -1572,6 +2332,20 @@ ngx_resolver_resend(ngx_resolver_t *r, ngx_rbtree_t *tree, ngx_queue_t *queue)
              continue;
          }
  
@@ -2905,7 +2914,7 @@ index ac43117f5..1e84d2658 100644
          ngx_rbtree_delete(tree, &rn->node);
  
          ngx_resolver_free_node(r, rn);
-@@ -1613,7 +2383,11 @@ ngx_resolver_udp_read(ngx_event_t *rev)
+@@ -1613,7 +2387,11 @@ ngx_resolver_udp_read(ngx_event_t *rev)
              goto failed;
          }
  
@@ -2917,7 +2926,7 @@ index ac43117f5..1e84d2658 100644
  
      } while (rev->ready);
  
-@@ -1695,14 +2469,18 @@ ngx_resolver_tcp_read(ngx_event_t *rev)
+@@ -1695,14 +2473,18 @@ ngx_resolver_tcp_read(ngx_event_t *rev)
      ssize_t                     n;
      u_short                     qlen;
      ngx_buf_t                  *b;
@@ -2936,7 +2945,7 @@ index ac43117f5..1e84d2658 100644
  
      while (rev->ready) {
          n = ngx_recv(c, b->last, b->end - b->last);
-@@ -1732,7 +2510,11 @@ ngx_resolver_tcp_read(ngx_event_t *rev)
+@@ -1732,7 +2514,11 @@ ngx_resolver_tcp_read(ngx_event_t *rev)
                  break;
              }
  
@@ -2948,7 +2957,7 @@ index ac43117f5..1e84d2658 100644
  
              b->pos += 2 + qlen;
          }
-@@ -1757,8 +2539,13 @@ failed:
+@@ -1757,8 +2543,13 @@ failed:
  
  
  static void
@@ -2962,7 +2971,7 @@ index ac43117f5..1e84d2658 100644
  {
      char                 *err;
      ngx_uint_t            i, times, ident, qident, flags, code, nqs, nan, trunc,
-@@ -1892,21 +2679,35 @@ found:
+@@ -1892,21 +2683,35 @@ found:
      case NGX_RESOLVE_AAAA:
  #endif
  
@@ -2998,7 +3007,7 @@ index ac43117f5..1e84d2658 100644
  
          break;
  
-@@ -1947,6 +2748,9 @@ dns_error:
+@@ -1947,6 +2752,9 @@ dns_error:
  
  static void
  ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
@@ -3008,7 +3017,7 @@ index ac43117f5..1e84d2658 100644
      ngx_uint_t ident, ngx_uint_t code, ngx_uint_t qtype,
      ngx_uint_t nan, ngx_uint_t trunc, ngx_uint_t ans)
  {
-@@ -1980,7 +2784,17 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -1980,7 +2788,17 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
  
      /* lock name mutex */
  
@@ -3026,7 +3035,7 @@ index ac43117f5..1e84d2658 100644
  
      if (rn == NULL) {
          ngx_log_error(r->log_level, r->log, 0,
-@@ -2038,6 +2852,12 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2038,6 +2856,12 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
  
      ngx_resolver_free(r, name.data);
  
@@ -3039,10 +3048,29 @@ index ac43117f5..1e84d2658 100644
      if (trunc) {
  
          ngx_queue_remove(&rn->queue);
-@@ -2144,6 +2964,12 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2077,7 +2901,12 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+         goto next;
+     }
+
++#if (NGX_EXT && NGX_HAVE_INET6)
++    /* A failure of the other family must not discard a usable answer. */
++    if (code == 0 && rn->code && nan == 0) {
++#else
+     if (code == 0 && rn->code) {
++#endif
+         code = rn->code;
+     }
+
+@@ -2144,6 +2973,18 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
          }
  #endif
  
++#if (NGX_EXT && NGX_HAVE_INET6)
++        if (rn->naddrs || rn->naddrs6) {
++            goto export;
++        }
++#endif
++
 +#if (NGX_EXT)
 +        if (ngx_resolver_process_failure(r, rn, buf, n, code, scan) == NGX_OK) {
 +            return;
@@ -3052,7 +3080,7 @@ index ac43117f5..1e84d2658 100644
          next = rn->waiting;
          rn->waiting = NULL;
  
-@@ -2458,7 +3284,13 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2458,7 +3299,13 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
  
          ngx_queue_remove(&rn->queue);
  
@@ -3066,7 +3094,7 @@ index ac43117f5..1e84d2658 100644
          rn->expire = ngx_time() + r->expire;
  
          ngx_queue_insert_head(&r->name_expire_queue, &rn->queue);
-@@ -2530,7 +3362,13 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2530,7 +3377,13 @@ ngx_resolver_process_a(ngx_resolver_t *r, u_char *buf, size_t n,
          rn->cnlen = (u_short) name.len;
          rn->u.cname = name.data;
  
@@ -3080,7 +3108,7 @@ index ac43117f5..1e84d2658 100644
          rn->expire = ngx_time() + r->expire;
  
          ngx_queue_insert_head(&r->name_expire_queue, &rn->queue);
-@@ -2617,6 +3455,9 @@ next:
+@@ -2617,6 +3470,9 @@ next:
  
  static void
  ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
@@ -3090,7 +3118,7 @@ index ac43117f5..1e84d2658 100644
      ngx_uint_t ident, ngx_uint_t code, ngx_uint_t nan,
      ngx_uint_t trunc, ngx_uint_t ans)
  {
-@@ -2644,7 +3485,17 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2644,7 +3500,17 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
  
      hash = ngx_crc32_short(name.data, name.len);
  
@@ -3108,7 +3136,7 @@ index ac43117f5..1e84d2658 100644
  
      if (rn == NULL || rn->query == NULL) {
          ngx_log_error(r->log_level, r->log, 0,
-@@ -2703,6 +3554,12 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2703,6 +3569,12 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
      }
  
      if (code) {
@@ -3121,7 +3149,7 @@ index ac43117f5..1e84d2658 100644
          next = rn->waiting;
          rn->waiting = NULL;
  
-@@ -2894,7 +3751,18 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2894,7 +3766,18 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
  
          ngx_queue_remove(&rn->queue);
  
@@ -3140,7 +3168,7 @@ index ac43117f5..1e84d2658 100644
          rn->expire = ngx_time() + r->expire;
  
          ngx_queue_insert_head(&r->srv_expire_queue, &rn->queue);
-@@ -2930,7 +3798,18 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -2930,7 +3813,18 @@ ngx_resolver_process_srv(ngx_resolver_t *r, u_char *buf, size_t n,
          rn->cnlen = (u_short) name.len;
          rn->u.cname = name.data;
  
@@ -3159,7 +3187,7 @@ index ac43117f5..1e84d2658 100644
          rn->expire = ngx_time() + r->expire;
  
          ngx_queue_insert_head(&r->srv_expire_queue, &rn->queue);
-@@ -3060,6 +3939,21 @@ ngx_resolver_resolve_srv_names(ngx_resolver_ctx_t *ctx, ngx_resolver_node_t *rn)
+@@ -3060,6 +3954,21 @@ ngx_resolver_resolve_srv_names(ngx_resolver_ctx_t *ctx, ngx_resolver_node_t *rn)
              goto failed;
          }
  
@@ -3181,7 +3209,7 @@ index ac43117f5..1e84d2658 100644
          cctx->name = srvs[i].name;
          cctx->handler = ngx_resolver_srv_names_handler;
          cctx->data = ctx;
-@@ -3151,6 +4045,9 @@ done:
+@@ -3151,6 +4060,9 @@ done:
  
  static void
  ngx_resolver_process_ptr(ngx_resolver_t *r, u_char *buf, size_t n,
@@ -3191,7 +3219,7 @@ index ac43117f5..1e84d2658 100644
      ngx_uint_t ident, ngx_uint_t code, ngx_uint_t nan)
  {
      char                 *err;
-@@ -3202,7 +4099,16 @@ ngx_resolver_process_ptr(ngx_resolver_t *r, u_char *buf, size_t n,
+@@ -3202,7 +4114,16 @@ ngx_resolver_process_ptr(ngx_resolver_t *r, u_char *buf, size_t n,
  
          /* lock addr mutex */
  
@@ -3208,7 +3236,7 @@ index ac43117f5..1e84d2658 100644
  
          tree = &r->addr_rbtree;
          expire_queue = &r->addr_expire_queue;
-@@ -3246,7 +4152,17 @@ invalid_in_addr_arpa:
+@@ -3246,7 +4167,17 @@ invalid_in_addr_arpa:
          /* lock addr mutex */
  
          hash = ngx_crc32_short(addr6.s6_addr, 16);
@@ -3226,7 +3254,7 @@ index ac43117f5..1e84d2658 100644
  
          tree = &r->addr6_rbtree;
          expire_queue = &r->addr6_expire_queue;
-@@ -3288,6 +4204,12 @@ valid:
+@@ -3288,6 +4219,12 @@ valid:
      }
  
      if (code) {
@@ -3239,7 +3267,7 @@ index ac43117f5..1e84d2658 100644
          next = rn->waiting;
          rn->waiting = NULL;
  
-@@ -3422,7 +4344,13 @@ ptr:
+@@ -3422,7 +4359,13 @@ ptr:
  
      ngx_queue_remove(&rn->queue);
  
@@ -3253,7 +3281,7 @@ index ac43117f5..1e84d2658 100644
      rn->expire = ngx_time() + r->expire;
  
      ngx_queue_insert_head(expire_queue, &rn->queue);
-@@ -3649,6 +4577,18 @@ ngx_resolver_rbtree_insert_value(ngx_rbtree_node_t *temp,
+@@ -3649,6 +4592,18 @@ ngx_resolver_rbtree_insert_value(ngx_rbtree_node_t *temp,
  
              p = (ngx_memn2cmp(rn->name, rn_temp->name, rn->nlen, rn_temp->nlen)
                   < 0) ? &temp->left : &temp->right;
@@ -3272,7 +3300,7 @@ index ac43117f5..1e84d2658 100644
          }
  
          if (*p == sentinel) {
-@@ -3692,6 +4632,17 @@ ngx_resolver_rbtree_insert_addr6_value(ngx_rbtree_node_t *temp,
+@@ -3692,6 +4647,17 @@ ngx_resolver_rbtree_insert_addr6_value(ngx_rbtree_node_t *temp,
  
              p = (ngx_memcmp(&rn->addr6, &rn_temp->addr6, 16)
                   < 0) ? &temp->left : &temp->right;
@@ -3290,7 +3318,7 @@ index ac43117f5..1e84d2658 100644
          }
  
          if (*p == sentinel) {
-@@ -3752,6 +4703,12 @@ ngx_resolver_create_name_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
+@@ -3752,6 +4718,12 @@ ngx_resolver_create_name_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
      if (r->ipv4) {
          ident = ngx_random();
  
@@ -3303,7 +3331,7 @@ index ac43117f5..1e84d2658 100644
          ngx_log_debug2(NGX_LOG_DEBUG_CORE, r->log, 0,
                         "resolve: \"%V\" A %i", name, ident & 0xffff);
  
-@@ -3822,6 +4779,12 @@ ngx_resolver_create_name_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
+@@ -3822,6 +4794,12 @@ ngx_resolver_create_name_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
  
      ident = ngx_random();
  
@@ -3316,7 +3344,7 @@ index ac43117f5..1e84d2658 100644
      ngx_log_debug2(NGX_LOG_DEBUG_CORE, r->log, 0,
                     "resolve: \"%V\" AAAA %i", name, ident & 0xffff);
  
-@@ -3869,6 +4832,12 @@ ngx_resolver_create_srv_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
+@@ -3869,6 +4847,12 @@ ngx_resolver_create_srv_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
  
      ident = ngx_random();
  
@@ -3329,7 +3357,7 @@ index ac43117f5..1e84d2658 100644
      ngx_log_debug2(NGX_LOG_DEBUG_CORE, r->log, 0,
                     "resolve: \"%V\" SRV %i", name, ident & 0xffff);
  
-@@ -3969,6 +4938,12 @@ ngx_resolver_create_addr_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
+@@ -3969,6 +4953,12 @@ ngx_resolver_create_addr_query(ngx_resolver_t *r, ngx_resolver_node_t *rn,
  
      ident = ngx_random();
  
@@ -3342,7 +3370,7 @@ index ac43117f5..1e84d2658 100644
      query->ident_hi = (u_char) ((ident >> 8) & 0xff);
      query->ident_lo = (u_char) (ident & 0xff);
  
-@@ -4156,6 +5131,10 @@ ngx_resolver_timeout_handler(ngx_event_t *ev)
+@@ -4156,6 +5146,10 @@ ngx_resolver_timeout_handler(ngx_event_t *ev)
  
      ctx = ev->data;
  
@@ -3353,7 +3381,7 @@ index ac43117f5..1e84d2658 100644
      ctx->state = NGX_RESOLVE_TIMEDOUT;
  
      ctx->handler(ctx);
-@@ -4208,6 +5187,11 @@ ngx_resolver_free_node(ngx_resolver_t *r, ngx_resolver_node_t *rn)
+@@ -4208,6 +5202,11 @@ ngx_resolver_free_node(ngx_resolver_t *r, ngx_resolver_node_t *rn)
          ngx_resolver_free_locked(r, rn->u.srvs);
      }
  
@@ -3365,7 +3393,7 @@ index ac43117f5..1e84d2658 100644
      ngx_resolver_free_locked(r, rn);
  
      /* unlock alloc mutex */
-@@ -4471,6 +5455,3059 @@ next_srv:
+@@ -4471,6 +5470,3094 @@ next_srv:
  }
  
  
@@ -3482,6 +3510,17 @@ index ac43117f5..1e84d2658 100644
 +    if (qs->refresh_node) {
 +        cache = qs->refresh_node->cache;
 +        cache->refresh_ctx = NULL;
++
++        if (cache->stale != NULL && qs->refresh_node->cnlen
++            && qs->refresh_node->state == NULL)
++        {
++            if (ctx->state != NGX_OK || ctx->naddrs == 0) {
++                (void) ngx_resolver_restore_stale(ctx->resolver,
++                                                  qs->refresh_node);
++            }
++
++            ngx_resolver_free_stale(ctx->resolver, cache);
++        }
 +
 +        if (ctx->state != NGX_OK) {
 +            cache->refresh_after =
@@ -4056,7 +4095,12 @@ index ac43117f5..1e84d2658 100644
 +        return;
 +    }
 +
-+    ngx_resolver_free_stale(r, rn->cache);
++    /* A CNAME refresh is provisional until the target yields addresses. */
++    if (rn->cnlen == 0 || rn->cache == NULL || rn->cache->refresh_ctx == NULL
++        || rn->state->tree != &r->name_rbtree)
++    {
++        ngx_resolver_free_stale(r, rn->cache);
++    }
 +
 +    if (rn->cache && rn->cache->refresh_ctx == NULL) {
 +        ngx_resolver_free_cache(r, rn);
@@ -4691,10 +4735,6 @@ index ac43117f5..1e84d2658 100644
 +    scan = ngx_resolver_scan_failure(r, rn, buf, n, scan);
 +    ns->failure = ngx_resolver_failure(code, (buf[3] & 0x0f) || rn->code);
 +
-+    if (code == NGX_RESOLVE_NXDOMAIN) {
-+        ngx_resolver_free_stale(r, rn->cache);
-+    }
-+
 +    if (ns->retry && ngx_resolver_next(r, rn, ns->failure, code) == NGX_OK) {
 +        return NGX_OK;
 +    }
@@ -4721,9 +4761,7 @@ index ac43117f5..1e84d2658 100644
 +    ngx_resolver_cache_t       *cache;
 +    ngx_resolver_node_state_t  *ns;
 +
-+    if (code != NGX_RESOLVE_NXDOMAIN
-+        && ngx_resolver_restore_stale(r, rn) == NGX_OK)
-+    {
++    if (ngx_resolver_restore_stale(r, rn) == NGX_OK) {
 +        return NGX_DONE;
 +    }
 +
@@ -4948,7 +4986,9 @@ index ac43117f5..1e84d2658 100644
 +    ns = rn->state;
 +    cache = rn->cache;
 +
-+    if (ns == NULL || cache == NULL || cache->stale == NULL) {
++    if (cache == NULL || cache->stale == NULL
++        || (ns == NULL && rn->cnlen == 0))
++    {
 +        return NGX_DECLINED;
 +    }
 +
@@ -4978,7 +5018,7 @@ index ac43117f5..1e84d2658 100644
 +        ngx_resolver_free(r, rn->u.srvs);
 +    }
 +
-+    if (ns->reverse) {
++    if (ns != NULL && ns->reverse) {
 +        ngx_resolver_free(r, rn->name);
 +        rn->name = stale->name;
 +        rn->nlen = stale->nlen;
@@ -5000,6 +5040,12 @@ index ac43117f5..1e84d2658 100644
 +                                         : r->resend_timeout);
 +    cache->stale = NULL;
 +    ngx_resolver_free(r, stale);
++
++    /* A provisional alias is already on the name expiry queue. */
++    if (ns == NULL) {
++        return NGX_OK;
++    }
++
 +    ngx_queue_remove(&rn->queue);
 +    rn->expire = ngx_time() + r->expire;
 +    ngx_queue_insert_head(ns->expire_queue, &rn->queue);
@@ -5388,16 +5434,31 @@ index ac43117f5..1e84d2658 100644
 +}
 +
 +
++/* A name-wide NXDOMAIN must not mask a usable answer of another type. */
++
++static ngx_uint_t
++ngx_resolver_protected_answer(ngx_resolver_t *r, ngx_resolver_node_t *rn)
++{
++    if (r->stale_valid == 0 || rn == NULL
++        || (rn->cache != NULL && rn->cache->error))
++    {
++        return 0;
++    }
++
++    if (rn->cache != NULL && rn->cache->stale != NULL) {
++        rn = rn->cache->stale;
++    }
++
++    return rn->valid && rn->valid + r->stale_valid >= ngx_time();
++}
++
++
 +static ngx_resolver_node_t *
 +ngx_resolver_lookup_negative(ngx_resolver_t *r, ngx_resolver_ctx_t *ctx,
 +    ngx_str_t *name, uint32_t hash)
 +{
 +    ngx_rbtree_t         *tree;
 +    ngx_resolver_node_t  *rn;
-+
-+    if (r->negative_valid == 0) {
-+        return NULL;
-+    }
 +
 +    tree = ctx->service.len ? &r->name_rbtree : &r->srv_rbtree;
 +    rn = ngx_resolver_lookup_name_by_mask(tree, name, hash,
@@ -5437,7 +5498,9 @@ index ac43117f5..1e84d2658 100644
 +    other = ngx_resolver_lookup_name_by_mask(tree, &name, rn->node.key,
 +                                             rn->retry_mask);
 +
-+    if (other == NULL) {
++    if (other == NULL
++        || (nxdomain && ngx_resolver_protected_answer(r, other)))
++    {
 +        return;
 +    }
 +

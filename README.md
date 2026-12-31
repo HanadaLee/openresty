@@ -26,7 +26,7 @@ OpenResty - A High Performance Web Server and CDN Cache Server Based on Nginx an
       - [resolver\_next\_nameserver\_tries](#resolver_next_nameserver_tries)
   - [Lua](#lua)
     - [Extended Lua APIs](#extended-lua-apis)
-      - [ngx.resolve](#ngxresolve)
+      - [ngx.resolver](#ngxresolver)
       - [ngx.http](#ngxhttp)
       - [ngx.fs](#ngxfs)
       - [tcpsock:getbytes](#tcpsockgetbytes)
@@ -440,7 +440,7 @@ The following optional parameters are added:
 
 `valid` cannot be used with `min_ttl` or `max_ttl`, including `valid=0`. Negative and failure lifetimes use the smallest applicable TTL, their configured limit and a nonzero `valid`. Negative TTLs use the smaller SOA TTL and MINIMUM value. A zero negative TTL is not cached.
 
-Stale answers remain available until their original validity plus `stale_valid`; access and failed refreshes do not extend that deadline. A successful refresh replaces the cached answer, and a negative result invalidates the previous positive answer. All levels of a resolver share the same cache.
+Stale answers remain available until their original validity plus `stale_valid`. Any refresh that yields no usable answer, including NXDOMAIN or NODATA, keeps the previous positive answer until that deadline. Neither access nor failed refreshes extend the deadline. A CNAME refresh replaces the cached answer only after its target resolves. When A and AAAA replies disagree, usable addresses from either family take precedence over a DNS error from the other. All levels of a resolver share the same cache.
 
 ### Failover and retry controls
 
@@ -486,21 +486,25 @@ Adds Lua APIs and configuration directives across `lua-resty-core` and the Lua n
 
 ### Extended Lua APIs
 
-#### ngx.resolve
+#### ngx.resolver
 
 ```lua
-local addrs, err = ngx.resolve("backend.example", "ipv4")
+local resolver = require "ngx.resolver"
+
+local address, err = resolver.resolve("backend.example")
+local addrs, err = resolver.resolve_all("backend.example", true, false)
+local name, err = resolver.reverse("192.0.2.1")
 ```
 
-Returns the resolved addresses as an array of `{ addr = "...", type = 4 | 6 }` entries, or `nil, err` on lookup failure. The optional family is `ipv4`, `ipv6`, or `both` (the default). It filters the returned addresses. The active `resolver` configuration controls which DNS queries are sent.
+| Call | Result |
+| --- | --- |
+| `resolve(hostname[, ipv4[, ipv6]])` | The first matching IP as a string. Defaults to IPv4 only. An IP literal is returned directly. |
+| `resolve_all(hostname[, ipv4[, ipv6]])` | All matching addresses as an array of `{ addr = "...", type = 4 }` or `{ addr = "...", type = 6 }`. Both families are enabled by default. |
+| `reverse(ip)` | The PTR hostname of an IPv4 or IPv6 address. |
 
-```lua
-local name, err = ngx.resolve("192.0.2.1", "ptr")
-```
+Lookups return `nil, err` on DNS failure. The boolean family flags filter the result. The nginx `resolver` directive selects which queries to send. All three methods share the resolver, timeout and cache of the current HTTP location or Stream server.
 
-The `ptr` mode accepts an IPv4 or IPv6 address and returns its PTR hostname, or `nil, err` on lookup failure.
-
-The API follows the [ngx.resolve proposal](https://github.com/openresty/lua-nginx-module/pull/1478). It uses the resolver and timeout of the current HTTP location or Stream server. Available in HTTP server rewrite, rewrite, preaccess, access, precontent, and content, in Stream access, preread, and content, and in timers in both subsystems. Resolve upstream names before entering the balancer phase.
+Use these methods in HTTP server rewrite, rewrite, preaccess, access, precontent and content, in Stream access, preread and content, or in timers in either subsystem. Resolve upstream names before entering the balancer phase.
 
 #### ngx.http
 

@@ -9,7 +9,7 @@ index 878723d..55cf53a 100755
 +            $ngx_addon_dir/src/ngx_http_lua_http_client.c \
              $ngx_addon_dir/src/ngx_http_lua_logby.c \
              $ngx_addon_dir/src/ngx_http_lua_sleep.c \
-             $ngx_addon_dir/src/ngx_http_lua_resolver.c \
+             $ngx_addon_dir/src/ngx_http_lua_semaphore.c\
 diff --git a/src/ngx_http_lua_api.c b/src/ngx_http_lua_api.c
 index 2478f0d..c731202 100755
 --- a/src/ngx_http_lua_api.c
@@ -927,8 +927,8 @@ index 695f982..bbb47cf 100755
  
  
  #define ngx_http_lua_check_if_abortable(L, ctx)                              \
-@@ -311,7 +329,11 @@ ngx_http_lua_create_ctx(ngx_http_request_t *r)
-     ngx_http_set_ctx(r, ctx, ngx_http_lua_module);
+@@ -330,7 +348,11 @@ ngx_http_lua_create_ctx(ngx_http_request_t *r)
+     }
  
      llcf = ngx_http_get_module_loc_conf(r, ngx_http_lua_module);
 +#if (NGX_EXT && NGX_CLIENT)

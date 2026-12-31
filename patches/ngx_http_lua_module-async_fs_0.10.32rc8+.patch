@@ -17,9 +17,9 @@ index e53be37ecb667db70c400b46f921c172e1b6007e..eb1d94827213451467585240145832df
              $ngx_addon_dir/src/ngx_http_lua_pipe.c \
              $ngx_addon_dir/src/ngx_http_lua_worker_thread.c \
 +            $ngx_addon_dir/src/ngx_http_lua_async_fs.c \
+             $ngx_addon_dir/src/ngx_http_lua_resolver.c \
              "
  
- HTTP_LUA_DEPS=" \
 @@ -372,6 +373,7 @@
              $ngx_addon_dir/src/ngx_http_lua_input_filters.h \
              $ngx_addon_dir/src/ngx_http_lua_pipe.h \
@@ -1363,8 +1363,8 @@ diff --git a/src/ngx_http_lua_util.c b/src/ngx_http_lua_util.c
 index ee41d28f8e1027fd9c033cc2fc6e65ca71b637eb..ef0871cbaa179c6a3fba2773f909edf423cfffa8 100644
 --- a/src/ngx_http_lua_util.c
 +++ b/src/ngx_http_lua_util.c
-@@ -48,6 +48,7 @@
- #include "ngx_http_lua_log_ringbuf.h"
+@@ -54,6 +54,7 @@
+ #endif
  #if (NGX_THREADS)
  #include "ngx_http_lua_worker_thread.h"
 +#include "ngx_http_lua_async_fs.h"
