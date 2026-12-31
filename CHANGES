@@ -1,3 +1,24 @@
+Changes with OpenResty bundle 1.31.11.1.412                      01 Jan 2027
+
+    *) Change: updated to OpenResty 1.31.11.1 with ngx_http_lua_module
+       0.10.32rc9, ngx_stream_lua_module 0.0.20rc5, lua-resty-core
+       0.1.35rc4, and lua-resty-openssl 1.10.1-1.
+
+    *) Change: the ngx.resolver module replaces ngx.resolve() in HTTP and
+       Stream. resolve() returns one address and defaults to IPv4.
+       resolve_all() returns address records for both families by default.
+       reverse() performs a PTR lookup.
+
+    *) Bugfix: the DNS resolver keeps stale addresses within stale_valid
+       after negative replies and waits for a new CNAME target to resolve
+       before switching to it. A lookup can use a valid A or AAAA answer
+       even when the other family returns an error.
+
+    *) Bugfix: implicit upstream keepalive no longer overrides connection
+       pools configured by the Lua balancer.
+
+    *) Change: removed ngx_http_qrcode_module from the bundle.
+
 Changes with OpenResty bundle 1.31.11.1.411                      28 Dec 2026
 
     *) Feature: memc-nginx-module supports conditional upstream directives
